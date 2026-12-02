@@ -14,7 +14,7 @@ import {
 import { supabase } from '../supabaseClient';
 import './EnesenciaCheckout.css';
 
-const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || 'APP_USR-3b961bcb-9278-4e21-bcb4-1d04539cb2da';
+const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || 'APP_USR-cabe2831-625a-4d84-8ffb-0a00174e9094';
 
 try {
   initMercadoPago(MP_PUBLIC_KEY, { locale: 'es-CO' });

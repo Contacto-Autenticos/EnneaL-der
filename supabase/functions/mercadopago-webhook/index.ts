@@ -46,9 +46,9 @@ serve(async (req) => {
   try {
     const supabase = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
-    let MP_ACCESS_TOKEN = Deno.env.get("MP_ACCESS_TOKEN_MLT");
+    let MP_ACCESS_TOKEN = Deno.env.get("MP_ACCESS_TOKEN_PAGOS_UNICOS");
     if (!MP_ACCESS_TOKEN) {
-      const { data: vaultToken } = await supabase.rpc("get_mp_access_token_mlt");
+      const { data: vaultToken } = await supabase.rpc("get_mp_access_token_pagos_unicos");
       if (typeof vaultToken === "string" && vaultToken.trim()) {
         MP_ACCESS_TOKEN = vaultToken.trim();
       }
@@ -63,12 +63,16 @@ serve(async (req) => {
       },
     });
 
-    if (!mpResponse.ok && MP_ACCESS_TOKEN_LEGACY && MP_ACCESS_TOKEN_LEGACY !== MP_ACCESS_TOKEN) {
-      mpResponse = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-        headers: {
-          Authorization: `Bearer ${MP_ACCESS_TOKEN_LEGACY}`,
-        },
-      });
+    if (!mpResponse.ok) {
+      const { data: fallbackMltToken } = await supabase.rpc("get_mp_access_token_mlt");
+      const fallbackToken = (typeof fallbackMltToken === "string" && fallbackMltToken.trim()) ? fallbackMltToken.trim() : MP_ACCESS_TOKEN_LEGACY;
+      if (fallbackToken && fallbackToken !== MP_ACCESS_TOKEN) {
+        mpResponse = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+          headers: {
+            Authorization: `Bearer ${fallbackToken}`,
+          },
+        });
+      }
     }
 
     if (!mpResponse.ok) {

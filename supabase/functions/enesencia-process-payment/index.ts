@@ -251,10 +251,10 @@ serve(async (req) => {
 
     if (!formData) throw new Error("Faltan los datos del formulario de pago.");
 
-    // Obtener Access Token encriptado desde Supabase Vault
-    let MP_ACCESS_TOKEN = Deno.env.get("MP_ACCESS_TOKEN_MLT");
+    // Obtener Access Token encriptado desde Supabase Vault (Auténticos Pagos Únicos)
+    let MP_ACCESS_TOKEN = Deno.env.get("MP_ACCESS_TOKEN_PAGOS_UNICOS");
     if (!MP_ACCESS_TOKEN) {
-      const { data: vaultToken } = await supabaseAdmin.rpc("get_mp_access_token_mlt");
+      const { data: vaultToken } = await supabaseAdmin.rpc("get_mp_access_token_pagos_unicos");
       if (typeof vaultToken === "string" && vaultToken.trim()) {
         MP_ACCESS_TOKEN = vaultToken.trim();
       }
@@ -263,7 +263,7 @@ serve(async (req) => {
       MP_ACCESS_TOKEN = Deno.env.get("MP_ACCESS_TOKEN");
     }
     if (!MP_ACCESS_TOKEN) {
-      throw new Error("Falta el secret MP_ACCESS_TOKEN en Supabase Vault.");
+      throw new Error("Falta el secret MP_ACCESS_TOKEN_PAGOS_UNICOS en Supabase Vault.");
     }
 
     const cleanEmail = String(reqEmail || formData?.payer?.email || "cliente@autenticos.co")
