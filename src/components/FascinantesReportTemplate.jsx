@@ -346,9 +346,9 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                             const isCritical = score.score <= 36;
 
                             return (
-                                <div key={score.id} className="pdf-domain-card" style={{ borderLeft: `8px solid #d1d5db` }}>
+                                <div key={score.id} className="pdf-domain-card" style={{ borderLeft: `8px solid ${style.color}` }}>
                                     <div className="pdf-domain-header">
-                                        <div className="pdf-domain-title" style={{ color: '#4b5563' }}>
+                                        <div className="pdf-domain-title" style={{ color: style.color }}>
                                             {getDomainIcon(score.id)}
                                             <span>{score.domain.includes('Dominio') ? score.domain : `Dominio ${score.domain}`}</span>
                                         </div>
@@ -464,7 +464,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                     El plan de acción no viene a darte respuestas mágicas. Viene a ponerte frente a algo más simple y retador: empezar a actuar distinto en aquello que ya lograste ver. No necesitas cambiar todo al mismo tiempo, solo debes dejar de mirar hacia otro lado en lo que hoy ya es evidente. Al final, no se trata de tener un buen diagnóstico. Aquí vinimos a elegir a qué quieres darle prioridad, y eso solo depende de ti.
                 </p>
 
-                <div className="pdf-page-number">11</div>
+                <div className="pdf-page-number">{hideQAPages ? 5 : 11}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
                     <img src="/logo-azul.png" alt="Logo" />
                 </footer>
@@ -473,7 +473,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
             {/* PAGE 12: ACCION FASE 1 */}
             <div className="pdf-page" id="pdf-page-12">
                 <div style={{ borderBottom: '2px solid #ddbe3d', paddingBottom: '15px', marginBottom: '30px' }}>
-                    <h2 style={{ fontSize: '28px', fontWeight: '900', color: '#ddbe3d', textTransform: 'none !important', marginBottom: '0', marginTop: '0' }}>
+                    <h2 style={{ fontSize: '28px', fontWeight: '900', color: '#ddbe3d', textTransform: 'none', marginBottom: '0', marginTop: '0' }}>
                         Lo que sigue después de verlo
                     </h2>
                 </div>
@@ -522,9 +522,9 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                     </div>
                 </div>
 
-                <div className="pdf-page-number">12</div>
+                <div className="pdf-page-number">{hideQAPages ? 6 : 12}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" style={{ filter: 'brightness(0) saturate(100%) invert(8%) sepia(87%) saturate(5412%) hue-rotate(205deg) brightness(85%) contrast(100%)' }} />
+                    <img src="/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -595,9 +595,9 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                     </p>
                 </div>
 
-                <div className="pdf-page-number">13</div>
+                <div className="pdf-page-number">{hideQAPages ? 7 : 13}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" style={{ filter: 'brightness(0) saturate(100%) invert(8%) sepia(87%) saturate(5412%) hue-rotate(205deg) brightness(85%) contrast(100%)' }} />
+                    <img src="/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 

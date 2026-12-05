@@ -1020,6 +1020,7 @@ const FascinantesResult = () => {
                     userAnswers={userAnswers}
                     userName={userData?.name}
                     date={new Date().toLocaleDateString()}
+                    hideQAPages={true}
                 />
                 
                 <div ref={actionPlanRef}>
