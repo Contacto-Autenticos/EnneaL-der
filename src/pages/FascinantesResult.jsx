@@ -44,6 +44,7 @@ const FascinantesResult = () => {
     const reportRef = React.useRef(null);
     const actionPlanRef = React.useRef(null);
     const reportTemplateRef = React.useRef(null);
+    const pdfBuildLockRef = React.useRef(null);
 
     useEffect(() => {
         const isPaid = localStorage.getItem('autodiagPaid') === 'true';
@@ -481,182 +482,189 @@ const FascinantesResult = () => {
         }
     };
 
-    const buildPdfDocument = async (customScale = 2.5) => {
-        const bgColor = '#ffffff';
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = 210;
-        const pdfHeight = 297;
-        const template = reportTemplateRef.current;
-        if (!template) return null;
-        
-        // Mostrar temporalmente para poder capturarlo (está en left -9999px)
-        template.style.left = '0';
-        template.style.opacity = '1';
-        
-        // Esperar un ciclo de renderizado del navegador para asegurar que los estilos aplican y no capture en blanco
-        await new Promise(resolve => setTimeout(resolve, 200));
-        
-        // Preservar el scroll actual
-        const originalScrollY = window.scrollY;
-        // Mover arriba temporalmente para evitar bugs de html2canvas con absolute positioning y smooth scrolling
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    const collectSameOriginCss = () => {
+        const chunks = [];
+        for (const sheet of Array.from(document.styleSheets)) {
+            try {
+                const rules = sheet.cssRules;
+                if (!rules) continue;
+                for (const rule of Array.from(rules)) {
+                    chunks.push(rule.cssText);
+                }
+            } catch {
+                // Cross-origin stylesheets (e.g. Google Fonts) cannot be read via cssRules.
+            }
+        }
+        return chunks.join('\n');
+    };
+
+    const waitForTemplateAssets = async (container, extraImageUrls = []) => {
+        const fontPromise = document.fonts?.ready
+            ? Promise.race([
+                document.fonts.ready,
+                new Promise((resolve) => setTimeout(resolve, 2000))
+            ])
+            : Promise.resolve();
+
+        const imgs = Array.from(container.querySelectorAll('img'));
+        const imgPromises = imgs.map((img) => {
+            if (img.complete && img.naturalWidth > 0) {
+                return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+            }
+            return new Promise((resolve) => {
+                const done = () => resolve();
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+                setTimeout(done, 4000);
+            });
+        });
+
+        const extraPromises = extraImageUrls.map((url) => new Promise((resolve) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            const done = () => resolve();
+            img.onload = done;
+            img.onerror = done;
+            img.src = url;
+            if (img.complete) done();
+        }));
+
+        await Promise.all([fontPromise, ...imgPromises, ...extraPromises]);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    };
+
+    const buildPdfDocument = async (customScale = 1.6) => {
+        if (pdfBuildLockRef.current) {
+            await pdfBuildLockRef.current.catch(() => {});
+        }
+
+        const runBuild = async () => {
+            const bgColor = '#ffffff';
+            const pdf = new jsPDF('p', 'mm', 'a4');
+            const pdfWidth = 210;
+            const pdfHeight = 297;
+            const template = reportTemplateRef.current;
+            if (!template) return null;
+
+            const pages = Array.from(template.querySelectorAll('.pdf-page'));
+            if (pages.length === 0) return null;
+
+            await waitForTemplateAssets(template, ['/Monta%C3%B1as%2001.jpg']);
+            const inlinedCss = collectSameOriginCss();
 
             const addLinksToPDF = (pageElement) => {
                 const pageRect = pageElement.getBoundingClientRect();
-                const scaleX = pdfWidth / pageRect.width;
-                const scaleY = pdfHeight / pageRect.height;
+                if (!pageRect.width || !pageRect.height) return;
                 const links = pageElement.querySelectorAll('[data-pdf-link]');
                 links.forEach(link => {
                     const rect = link.getBoundingClientRect();
-                    
                     const percentX = (rect.left - pageRect.left) / pageRect.width;
                     const percentY = (rect.top - pageRect.top) / pageRect.height;
                     const percentW = rect.width / pageRect.width;
                     const percentH = rect.height / pageRect.height;
 
-                    const finalX = percentX * pdfWidth;
-                    const finalY = percentY * pdfHeight;
-                    const finalW = percentW * pdfWidth;
-                    const finalH = percentH * pdfHeight;
-
-                    pdf.link(finalX, finalY, finalW, finalH, { url: link.getAttribute('data-pdf-link') });
+                    pdf.link(
+                        percentX * pdfWidth,
+                        percentY * pdfHeight,
+                        percentW * pdfWidth,
+                        percentH * pdfHeight,
+                        { url: link.getAttribute('data-pdf-link') }
+                    );
                 });
             };
 
-            // --- PAGE 0 (COVER) ---
-            const page0 = template.querySelector('#pdf-page-0');
-            if (page0) {
-                const canvas0 = await html2canvas(page0, {
-                    backgroundColor: bgColor,
-                    scale: customScale, // Optimizado: balance nitidez/velocidad
-                    useCORS: true,
-                    width: 800,
-                    height: 1131
-                });
-                const imgData0 = canvas0.toDataURL('image/jpeg', 0.92);
-                pdf.addImage(imgData0, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-                addLinksToPDF(page0);
-            }
+            for (let i = 0; i < pages.length; i++) {
+                const page = pages[i];
+                if (i > 0) pdf.addPage();
 
-            // --- PAGE 1 ---
-            pdf.addPage();
-            const page1 = template.querySelector('#pdf-page-1');
-            const canvas1 = await html2canvas(page1, {
-                backgroundColor: bgColor,
-                scale: customScale,
-                useCORS: true,
-                width: 800,
-                height: 1131
-            });
-
-            const imgData1 = canvas1.toDataURL('image/jpeg', 0.92);
-            pdf.addImage(imgData1, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-            addLinksToPDF(page1);
-
-            // --- PAGE 2 ---
-            pdf.addPage();
-            const page2 = template.querySelector('#pdf-page-2');
-            const canvas2 = await html2canvas(page2, {
-                backgroundColor: bgColor,
-                scale: customScale,
-                useCORS: true,
-                width: 800,
-                height: 1131
-            });
-
-            const imgData2 = canvas2.toDataURL('image/jpeg', 0.92);
-            pdf.addImage(imgData2, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-            addLinksToPDF(page2);
-
-            // --- PAGE 3 ---
-            pdf.addPage();
-            const page3 = template.querySelector('#pdf-page-3');
-            const canvas3 = await html2canvas(page3, {
-                backgroundColor: bgColor,
-                scale: customScale,
-                useCORS: true,
-                width: 800,
-                height: 1131
-            });
-
-            const imgData3 = canvas3.toDataURL('image/jpeg', 0.92);
-            pdf.addImage(imgData3, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-            addLinksToPDF(page3);
-
-            // --- PAGE 4 ---
-            pdf.addPage();
-            const page4 = template.querySelector('#pdf-page-4');
-            const canvas4 = await html2canvas(page4, {
-                backgroundColor: bgColor,
-                scale: customScale,
-                useCORS: true,
-                width: 800,
-                height: 1131
-            });
-
-            const imgData4 = canvas4.toDataURL('image/jpeg', 0.92);
-            pdf.addImage(imgData4, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-            addLinksToPDF(page4);
-
-            // --- PAGES 5 TO 10 (QA Tables) ---
-            for (let i = 5; i <= 10; i++) {
-                const qaPage = template.querySelector(`#pdf-page-${i}`);
-                if (qaPage) {
-                    pdf.addPage();
-                    const canvasQA = await html2canvas(qaPage, {
+                page.setAttribute('data-pdf-capture-active', 'true');
+                let canvas;
+                try {
+                    canvas = await html2canvas(page, {
                         backgroundColor: bgColor,
                         scale: customScale,
                         useCORS: true,
+                        allowTaint: false,
+                        logging: false,
                         width: 800,
-                        height: 1131
+                        height: 1131,
+                        scrollX: 0,
+                        scrollY: 0,
+                        windowWidth: 800,
+                        windowHeight: 1131,
+                        ignoreElements: (el) => {
+                            if (!el || el.nodeType !== 1) return false;
+                            if (el.tagName === 'SCRIPT' || el.tagName === 'IFRAME') return true;
+                            if (
+                                el.classList?.contains('result-content') ||
+                                el.classList?.contains('result-footer-minimal') ||
+                                el.classList?.contains('domain-modal-overlay') ||
+                                el === actionPlanRef.current
+                            ) {
+                                return true;
+                            }
+                            return false;
+                        },
+                        onclone: (clonedDoc) => {
+                            if (inlinedCss) {
+                                const styleEl = clonedDoc.createElement('style');
+                                styleEl.setAttribute('data-pdf-inlined', 'true');
+                                styleEl.textContent = inlinedCss;
+                                clonedDoc.head.appendChild(styleEl);
+                            }
+
+                            const wrapper = clonedDoc.getElementById('enesencia-pdf-template-wrapper');
+                            if (wrapper) {
+                                wrapper.style.position = 'fixed';
+                                wrapper.style.left = '0';
+                                wrapper.style.top = '0';
+                                wrapper.style.width = '800px';
+                                wrapper.style.opacity = '1';
+                                wrapper.style.visibility = 'visible';
+                            }
+
+                            const clonedTemplate = clonedDoc.querySelector('.fascinantes-pdf-template');
+                            if (clonedTemplate) {
+                                clonedTemplate.style.position = 'relative';
+                                clonedTemplate.style.left = '0';
+                                clonedTemplate.style.top = '0';
+                                clonedTemplate.style.opacity = '1';
+                            }
+
+                            clonedDoc.querySelectorAll('.pdf-page').forEach((p) => {
+                                if (p.getAttribute('data-pdf-capture-active') !== 'true') {
+                                    p.style.display = 'none';
+                                }
+                            });
+                        }
                     });
-                    const imgDataQA = canvasQA.toDataURL('image/jpeg', 0.92);
-                    pdf.addImage(imgDataQA, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-                    addLinksToPDF(qaPage);
+                } finally {
+                    page.removeAttribute('data-pdf-capture-active');
                 }
-            }
 
-            // --- PAGE 11 ---
-            const page11 = template.querySelector('#pdf-page-11');
-            if (page11) {
-                pdf.addPage();
-                const canvas11 = await html2canvas(page11, {
-                    backgroundColor: bgColor,
-                    scale: customScale,
-                    useCORS: true,
-                    width: 800,
-                    height: 1131
-                });
-                const imgData11 = canvas11.toDataURL('image/jpeg', 0.92);
-                pdf.addImage(imgData11, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-                addLinksToPDF(page11);
-            }
-
-            // --- PAGE 12 & 13 ---
-            for (let i = 12; i <= 13; i++) {
-                const actionPage = template.querySelector(`#pdf-page-${i}`);
-                if (actionPage) {
-                    pdf.addPage();
-                    const canvasAction = await html2canvas(actionPage, {
-                        backgroundColor: bgColor,
-                        scale: customScale,
-                        useCORS: true,
-                        width: 800,
-                        height: 1131
-                    });
-                    const imgDataAction = canvasAction.toDataURL('image/jpeg', 0.92);
-                    pdf.addImage(imgDataAction, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-                    addLinksToPDF(actionPage);
+                if (!canvas || canvas.width === 0 || canvas.height === 0) {
+                    throw new Error(`No se pudo renderizar la página ${i + 1} del PDF.`);
                 }
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.88);
+                pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
+                addLinksToPDF(page);
+
+                await new Promise((resolve) => setTimeout(resolve, 0));
             }
 
-            // Ocultar de nuevo
-            template.style.left = '-9999px';
-            
-            // Restaurar scroll
-            window.scrollTo({ top: originalScrollY, left: 0, behavior: 'instant' });
-            
             return pdf;
+        };
+
+        const promise = runBuild();
+        pdfBuildLockRef.current = promise;
+        try {
+            return await promise;
+        } finally {
+            if (pdfBuildLockRef.current === promise) {
+                pdfBuildLockRef.current = null;
+            }
+        }
     };
 
     const handleDownloadPDF = async () => {
@@ -664,7 +672,7 @@ const FascinantesResult = () => {
         setIsDownloading(true);
 
         try {
-            const pdf = await buildPdfDocument();
+            const pdf = await buildPdfDocument(1.6);
             if (pdf) {
                 pdf.save('Reporte-Autodiagnostico.pdf');
             }
@@ -1012,7 +1020,10 @@ const FascinantesResult = () => {
             </footer>
 
             {/* Hidden Templates for PDF Generation */}
-            <div style={{ position: 'absolute', left: '-9999px', top: '-9999px' }}>
+            <div
+                id="enesencia-pdf-template-wrapper"
+                style={{ position: 'fixed', left: '-99999px', top: 0, width: '800px', pointerEvents: 'none', zIndex: -9999 }}
+            >
                 <FascinantesReportTemplate 
                     ref={reportTemplateRef} 
                     domainScores={domainScores} 
