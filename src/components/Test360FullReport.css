@@ -1,0 +1,250 @@
+/* ==========================================================================
+   TEST 360 — REPORTE INDIVIDUAL COMPLETO (9 SECCIONES) + ESCALA DE GRISES T24
+   ========================================================================== */
+
+.t360-portada-grupos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+}
+
+.t360-portada-chip {
+  background: rgba(255, 255, 255, 0.14);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.t360-print-btn {
+  margin-top: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ddbe3d;
+  color: #002d44;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Leyenda y formas geométricas distinguibles en escala de grises (T24) */
+.t360-legend-series {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.t360-marker-jefe {
+  width: 0;
+  height: 0;
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 13px solid #b45309;
+  background: transparent;
+}
+
+.t360-marker-laboral {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #0d9488;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px #0d9488;
+}
+
+.t360-marker-personal {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ffffff;
+  border: 3px solid #7c3aed;
+}
+
+.t360-legend-range-line {
+  display: inline-block;
+  width: 22px;
+  height: 3px;
+  background: #64748b;
+  border-radius: 2px;
+}
+
+.t360-range-bar {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: #94a3b8;
+  border-radius: 999px;
+  z-index: 1;
+}
+
+.t360-row-score-pair {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #002d44;
+  white-space: nowrap;
+}
+
+.t360-cat-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.t360-cat-FORTALEZA_VISIBLE { color: #065f46; background: #ecfdf5; }
+.t360-cat-PUNTO_CIEGO { color: #9a3412; background: #fff7ed; }
+.t360-cat-FORTALEZA_OCULTA { color: #1d4ed8; background: #eff6ff; }
+.t360-cat-AREA_PRIORITARIA { color: #991b1b; background: #fef2f2; }
+.t360-cat-EN_CONSOLIDACION { color: #475569; background: #f1f5f9; }
+.t360-cat-EVIDENCIA_INSUFICIENTE { color: #64748b; background: #f8fafc; }
+
+.t360-div-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #854d0e;
+  background: #fef9c3;
+  border: 1px solid #facc15;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.t360-detail-item-vals {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.t360-detail-item-subval {
+  font-size: 0.76rem;
+  color: #475569;
+}
+
+/* Listas de conversación */
+.t360-conv-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 680px) {
+  .t360-conv-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.t360-conv-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  background: #ffffff;
+}
+
+.t360-list-fv { border-top: 4px solid #059669; }
+.t360-list-pc { border-top: 4px solid #ea580c; }
+.t360-list-fo { border-top: 4px solid #2563eb; }
+.t360-list-ap { border-top: 4px solid #dc2626; }
+
+.t360-conv-desc {
+  font-size: 0.82rem;
+  color: #475569;
+  margin: 0 0 12px;
+  line-height: 1.45;
+}
+
+/* Sostenibilidad */
+.t360-sustain-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t360-sustain-pill {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+.t360-comments-ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.t360-rec-link {
+  color: #002d44;
+  font-weight: 700;
+  font-size: 0.84rem;
+  text-decoration: underline;
+}
+
+.t360-reflexion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.t360-reflexion-item {
+  background: #f8fafc;
+  border-left: 3px solid #002d44;
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+
+.t360-reflexion-item strong {
+  font-size: 0.88rem;
+  color: #002d44;
+}
+
+.t360-reflexion-item p {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  color: #334155;
+  line-height: 1.45;
+}
+
+.t360-select-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 11px 13px;
+  font-size: 0.92rem;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+/* Impresión / PDF limpio */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .t360-report-page {
+    background: #ffffff !important;
+    padding-bottom: 0;
+  }
+  .t360-section-card,
+  .t360-conv-card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

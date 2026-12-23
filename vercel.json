@@ -29,6 +29,10 @@
             "destination": "/liderazgo-results.html"
         },
         {
+            "source": "/test-360(.*)",
+            "destination": "/test-360.html"
+        },
+        {
             "source": "/inscripcion-haz-que-suceda(.*)",
             "destination": "/haz-que-suceda.html"
         },

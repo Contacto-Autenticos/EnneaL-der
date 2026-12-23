@@ -77,6 +77,11 @@ const LiderazgoTest = lazy(() => lazyRetry(() => import('./pages/LiderazgoTest')
 const LiderazgoResults = lazy(() => lazyRetry(() => import('./pages/LiderazgoResults')));
 const Agenda = lazy(() => lazyRetry(() => import('./pages/Agenda')));
 const LiderazgoTestIntro = lazy(() => lazyRetry(() => import('./pages/LiderazgoTestIntro')));
+const Test360Espejo = lazy(() => lazyRetry(() => import('./pages/Test360Espejo')));
+const Test360Evaluador = lazy(() => lazyRetry(() => import('./pages/Test360Evaluador')));
+const Test360Baja = lazy(() => lazyRetry(() => import('./pages/Test360Baja')));
+const Test360Facilitador = lazy(() => lazyRetry(() => import('./pages/Test360Facilitador')));
+const Test360Seguimiento = lazy(() => lazyRetry(() => import('./pages/Test360Seguimiento')));
 const BusinessScan = lazy(() => lazyRetry(() => import('./pages/BusinessScan')));
 const PostulacionMlt = lazy(() => lazyRetry(() => import('./pages/PostulacionMlt')));
 const PartnerGateway = lazy(() => lazyRetry(() => import('./pages/PartnerGateway')));
@@ -346,6 +351,11 @@ Deseo Básico: ${details.motivations.desire}
         <Route path="/liderazgo-test-intro" element={<LiderazgoTestIntro />} />
         <Route path="/liderazgo-test" element={<LiderazgoTest />} />
         <Route path="/liderazgo-results" element={<LiderazgoResults />} />
+        <Route path="/test-360" element={<Test360Espejo />} />
+        <Route path="/test-360/evaluar/:token" element={<Test360Evaluador />} />
+        <Route path="/test-360/baja/:token" element={<Test360Baja />} />
+        <Route path="/test-360/facilitador" element={<Test360Facilitador />} />
+        <Route path="/test-360/seguimiento/:token" element={<Test360Seguimiento />} />
         <Route path="/test-temperamento-intro" element={<TemperamentoTestIntro />} />
         <Route path="/test-temperamento" element={<TemperamentoTest />} />
         <Route path="/test-temperamento-resultado" element={<TemperamentoResult />} />
