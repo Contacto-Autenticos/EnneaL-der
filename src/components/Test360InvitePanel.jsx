@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   Clock,
   RefreshCw,
+  Mail,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { GRUPOS_EVALUADOR } from '../utils/test360Utils';
@@ -18,15 +19,28 @@ import { GRUPOS_EVALUADOR } from '../utils/test360Utils';
 const MENSAJE_SUGERIDO =
   'Hola, te va a llegar una invitación de Auténticos a un test de liderazgo mío. Me sirve mucho tu mirada. Son unos minutos y lo más útil es que respondas con total sinceridad. Gracias.';
 
+async function extractFunctionError(error, data, fallback) {
+  if (data?.error) return data.error;
+  try {
+    if (error?.context && typeof error.context.json === 'function') {
+      const parsed = await error.context.json();
+      if (parsed?.error) return parsed.error;
+    }
+  } catch {
+    // ignore parse error
+  }
+  return error?.message || fallback;
+}
+
 /**
- * Panel de carga de invitados del líder (6 a 15 personas) y vista de progreso durante ventana abierta.
+ * Panel de carga de invitados del líder (3 a 10 personas adicionales), reenvío y progreso.
  * - Regla T19: durante ventana abierta muestra SOLO conteos por grupo ("3 de 5 respondieron"),
  *   nunca quién falta ni resultados parciales.
- * - Envía correos reales vía Edge Function t360-send-invitations (Brevo).
+ * - Envía y reenvía correos reales vía Edge Function t360-send-invitations (Brevo).
  */
 const Test360InvitePanel = ({ token, params }) => {
-  const minInv = params?.INVITADOS_MIN ?? 6;
-  const maxInv = params?.INVITADOS_MAX ?? 15;
+  const minInv = params?.INVITADOS_MIN ?? 3;
+  const maxInv = params?.INVITADOS_MAX ?? 10;
   const minGrupo = params?.MIN_GRUPO ?? 3;
 
   const [progreso, setProgreso] = useState(null);
@@ -35,16 +49,19 @@ const Test360InvitePanel = ({ token, params }) => {
   const [filas, setFilas] = useState([
     { nombre: '', contacto: '', grupo: 'J' },
     { nombre: '', contacto: '', grupo: 'P' },
-    { nombre: '', contacto: '', grupo: 'P' },
-    { nombre: '', contacto: '', grupo: 'P' },
     { nombre: '', contacto: '', grupo: 'E' },
-    { nombre: '', contacto: '', grupo: 'F' },
   ]);
 
   const [copiedMsg, setCopiedMsg] = useState(false);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  // Reenvío de invitación pendiente
+  const [resendEmail, setResendEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendMsg, setResendMsg] = useState('');
+  const [resendError, setResendError] = useState('');
 
   const cargarProgreso = useCallback(async () => {
     if (!token) return;
@@ -93,7 +110,6 @@ const Test360InvitePanel = ({ token, params }) => {
     }
   };
 
-  // Calcular avisos no bloqueantes de grupos < MIN_GRUPO (excepto Jefe J)
   const validRows = filas.filter(
     (f) => f.contacto.trim().includes('@') && f.contacto.trim().includes('.')
   );
@@ -119,7 +135,7 @@ const Test360InvitePanel = ({ token, params }) => {
     }
 
     if (!yaTieneInvitados && validRows.length < minInv) {
-      setErrorMsg(`Para iniciar el 360 necesitas invitar al menos ${minInv} personas.`);
+      setErrorMsg(`Para iniciar el 360 necesitas invitar al menos ${minInv} personas adicionales.`);
       return;
     }
 
@@ -143,11 +159,21 @@ const Test360InvitePanel = ({ token, params }) => {
         },
       });
 
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      if (error || data?.error) {
+        const cleanMsg = await extractFunctionError(
+          error,
+          data,
+          'No se pudieron enviar las invitaciones. Intenta de nuevo.'
+        );
+        throw new Error(cleanMsg);
+      }
 
       setSuccessMsg(
         `¡Listo! Se enviaron ${data.enviados} invitaciones por correo.${
+          data.duplicados?.length
+            ? ` Ya estaban invitados: ${data.duplicados.join(', ')}.`
+            : ''
+        }${
           data.fallidos?.length ? ` No se pudo enviar a: ${data.fallidos.join(', ')}.` : ''
         }`
       );
@@ -158,6 +184,48 @@ const Test360InvitePanel = ({ token, params }) => {
       setErrorMsg(err.message || 'No se pudieron enviar las invitaciones. Intenta de nuevo.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleReenviar = async (e) => {
+    e.preventDefault();
+    setResendError('');
+    setResendMsg('');
+
+    const cleanEmail = resendEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setResendError('Escribe el correo del invitado al que quieres reenviarle el enlace.');
+      return;
+    }
+
+    try {
+      setResending(true);
+      const { data, error } = await supabase.functions.invoke('t360-send-invitations', {
+        body: {
+          leader_token: token,
+          origin_url: window.location.origin,
+          action: 'resend',
+          resend_email: cleanEmail,
+        },
+      });
+
+      if (error || data?.error) {
+        const cleanMsg = await extractFunctionError(
+          error,
+          data,
+          'No se pudo reenviar el correo.'
+        );
+        throw new Error(cleanMsg);
+      }
+
+      setResendMsg(
+        `¡Correo reenviado a ${cleanEmail}! Se generó un enlace nuevo (el anterior quedó anulado). Pídele revisar también Spam o Promociones.`
+      );
+      setResendEmail('');
+    } catch (err) {
+      setResendError(err.message || 'No se pudo reenviar el correo.');
+    } finally {
+      setResending(false);
     }
   };
 
@@ -213,21 +281,76 @@ const Test360InvitePanel = ({ token, params }) => {
           <p className="t360-privacy-foot">
             Por confidencialidad, mientras la ventana está abierta solo ves conteos por grupo — nunca quién falta ni puntajes parciales.
           </p>
+
+          {/* Módulo de Reenvío de correo sin revelar estados individuales */}
+          {progreso?.estado === 'abierto' && (
+            <div className="t360-resend-box">
+              <div className="t360-resend-head">
+                <Mail size={16} color="#c9a227" />
+                <strong>¿Alguien no recibió su correo o perdió el enlace?</strong>
+              </div>
+              <p className="t360-resend-sub">
+                Ingresa su correo para reenviarle una nueva invitación (anula el enlace anterior).
+              </p>
+
+              {resendError && (
+                <div className="t360-alert-error" role="alert">
+                  <AlertTriangle size={15} />
+                  <span>{resendError}</span>
+                </div>
+              )}
+
+              {resendMsg && (
+                <div className="t360-alert-success" role="status">
+                  <CheckCircle2 size={15} />
+                  <span>{resendMsg}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleReenviar} className="t360-resend-form">
+                <div className="t360-float-field t360-invite-float">
+                  <input
+                    id="t360-resend-email"
+                    type="email"
+                    inputMode="email"
+                    className="t360-float-input"
+                    placeholder=" "
+                    value={resendEmail}
+                    onChange={(e) => setResendEmail(e.target.value)}
+                  />
+                  <label htmlFor="t360-resend-email" className="t360-float-label">
+                    Correo del invitado
+                  </label>
+                </div>
+                <button type="submit" className="t360-btn-primary t360-resend-btn" disabled={resending}>
+                  {resending ? (
+                    <>
+                      <Loader2 size={16} className="t360-spin" /> Reenviando...
+                    </>
+                  ) : (
+                    <>
+                      <Send size={15} /> Reenviar correo
+                    </>
+                  )}
+                </button>
+              </form>
+            </div>
+          )}
         </section>
       )}
 
-      {/* Formulario de carga de invitados */}
+      {/* Formulario de carga de invitados (3 a 10 personas adicionales) */}
       {cupoRestante > 0 && progreso?.estado !== 'cerrado' && progreso?.estado !== 'liberado' && (
         <section className="t360-section-card">
           <div className="t360-section-head">
             <h2>
-              <Users size={20} style={{ verticalAlign: 'middle', marginRight: 8 }} />
+              <Users size={20} style={{ verticalAlign: 'middle', marginRight: 8, color: '#c9a227' }} />
               {yaTieneInvitados ? 'Agregar más evaluadores' : 'Invita a quienes te conocen'}
             </h2>
             <p>
               {yaTieneInvitados
-                ? `Puedes invitar hasta ${cupoRestante} personas más (máximo ${maxInv} en total).`
-                : `Agrega entre ${minInv} y ${maxInv} personas de distintos contextos. Cada una recibirá un correo con su enlace personal y confidencial.`}
+                ? `Puedes invitar hasta ${cupoRestante} personas más (máximo ${maxInv} evaluadores en total).`
+                : `Agrega entre ${minInv} y ${maxInv} personas adicionales de distintos contextos (contigo serían al menos ${minInv + 1} personas). Cada una recibirá un correo con su enlace personal y confidencial.`}
             </p>
           </div>
 
@@ -261,42 +384,40 @@ const Test360InvitePanel = ({ token, params }) => {
             <div className="t360-invite-rows">
               {filas.map((fila, idx) => (
                 <div key={idx} className="t360-invite-row">
-                  <div className="t360-float-field">
+                  <div className="t360-float-field t360-invite-float">
                     <input
                       id={`inv-nombre-${idx}`}
                       type="text"
                       className="t360-float-input"
-                      style={{ paddingLeft: 16, paddingRight: 16 }}
                       placeholder=" "
                       enterKeyHint="next"
                       value={fila.nombre}
                       onChange={(e) => handleUpdateFila(idx, 'nombre', e.target.value)}
                     />
-                    <label htmlFor={`inv-nombre-${idx}`} className="t360-float-label" style={{ left: 16 }}>
+                    <label htmlFor={`inv-nombre-${idx}`} className="t360-float-label">
                       Nombre
                     </label>
                   </div>
-                  <div className="t360-float-field">
+                  <div className="t360-float-field t360-invite-float">
                     <input
                       id={`inv-correo-${idx}`}
                       type="email"
                       inputMode="email"
                       className="t360-float-input"
-                      style={{ paddingLeft: 16, paddingRight: 16 }}
                       placeholder=" "
                       enterKeyHint="next"
                       value={fila.contacto}
                       onChange={(e) => handleUpdateFila(idx, 'contacto', e.target.value)}
                     />
-                    <label htmlFor={`inv-correo-${idx}`} className="t360-float-label" style={{ left: 16 }}>
+                    <label htmlFor={`inv-correo-${idx}`} className="t360-float-label">
                       Correo electrónico
                     </label>
                   </div>
                   <select
+                    className="t360-invite-select"
                     value={fila.grupo}
                     onChange={(e) => handleUpdateFila(idx, 'grupo', e.target.value)}
                     aria-label="Grupo del evaluador"
-                    style={{ height: 56, borderRadius: 16 }}
                   >
                     {GRUPOS_EVALUADOR.map((g) => (
                       <option key={g.codigo} value={g.codigo}>
@@ -310,7 +431,6 @@ const Test360InvitePanel = ({ token, params }) => {
                       className="t360-row-del-btn"
                       onClick={() => handleRemoveFila(idx)}
                       title="Quitar"
-                      style={{ height: 56, width: 46, borderRadius: 14 }}
                     >
                       <Trash2 size={16} />
                     </button>
@@ -325,7 +445,6 @@ const Test360InvitePanel = ({ token, params }) => {
               </button>
             )}
 
-            {/* Aviso no bloqueante de grupos con menos de MIN_GRUPO (pág. 4) */}
             {gruposPequenos.length > 0 && (
               <div className="t360-detail-note">
                 <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />

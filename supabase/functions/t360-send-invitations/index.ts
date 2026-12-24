@@ -101,17 +101,57 @@ function buildInvitationHtml({
   `;
 }
 
+async function sendViaBrevo({
+  apiKey,
+  toEmail,
+  toName,
+  subject,
+  htmlContent,
+}: {
+  apiKey: string;
+  toEmail: string;
+  toName: string;
+  subject: string;
+  htmlContent: string;
+}) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'api-key': apiKey,
+    },
+    body: JSON.stringify({
+      sender: { name: 'Auténticos · Test 360', email: 'hola@autenticos.co' },
+      replyTo: { name: 'Auténticos', email: 'contacto@autenticos.co' },
+      to: [{ email: toEmail, name: toName }],
+      subject,
+      htmlContent,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    console.error('Brevo error:', res.status, toEmail, errText);
+    return { ok: false, error: errText };
+  }
+
+  const data = await res.json().catch(() => ({}));
+  return { ok: true, messageId: data?.messageId || null };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const { leader_token, origin_url, invitados } = await req.json();
+    const body = await req.json();
+    const { leader_token, origin_url, invitados, action, resend_email } = body;
 
-    if (!leader_token || !Array.isArray(invitados) || invitados.length === 0) {
+    if (!leader_token) {
       return new Response(
-        JSON.stringify({ error: 'Faltan datos requeridos (leader_token e invitados).' }),
+        JSON.stringify({ error: 'Sesión de líder no válida.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -143,7 +183,7 @@ Deno.serve(async (req: Request) => {
 
     if (['cerrado', 'liberado', 'cancelado'].includes(proceso.estado)) {
       return new Response(
-        JSON.stringify({ error: 'Este proceso ya está cerrado y no admite nuevos invitados.' }),
+        JSON.stringify({ error: 'Este proceso ya está cerrado y no admite nuevos envíos.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -155,12 +195,116 @@ Deno.serve(async (req: Request) => {
     const paramMap: Record<string, string> = {};
     for (const r of paramRows || []) paramMap[r.nombre] = r.valor;
 
-    const invMin = Number(paramMap.INVITADOS_MIN || 6);
-    const invMax = Number(paramMap.INVITADOS_MAX || 15);
+    const invMin = Number(paramMap.INVITADOS_MIN || 3);
+    const invMax = Number(paramMap.INVITADOS_MAX || 10);
     const ventanaDias = Number(paramMap.VENTANA_DIAS || 10);
     const minutos = Number(paramMap.MINUTOS_ESTIMADOS || 12);
 
-    // 3. Validar conteo total y duplicados existentes
+    const { data: lider } = await supabase
+      .from('t360_lider')
+      .select('nombre')
+      .eq('id', proceso.lider_id)
+      .single();
+    const liderNombre = lider?.nombre || 'tu colega';
+    const baseUrl = String(origin_url || 'https://enesencia.autenticos.co').replace(/\/+$/, '');
+
+    // ========================================================================
+    // MODO REENVIAR INVITACIÓN (anula token anterior y envía uno nuevo — pág. 4)
+    // ========================================================================
+    if (action === 'resend') {
+      const targetEmail = String(resend_email || '').trim().toLowerCase();
+      if (!targetEmail || !targetEmail.includes('@')) {
+        return new Response(
+          JSON.stringify({ error: 'Ingresa un correo electrónico válido para reenviar.' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { data: invExistente } = await supabase
+        .from('t360_invitacion')
+        .select('id, nombre, contacto, grupo, token_hash, estado')
+        .eq('proceso_id', proceso.id)
+        .ilike('contacto', targetEmail)
+        .in('estado', ['invitado', 'abierto'])
+        .limit(1)
+        .maybeSingle();
+
+      if (!invExistente) {
+        return new Response(
+          JSON.stringify({
+            error: 'No encontramos una invitación pendiente con ese correo (puede que ya haya respondido o no esté en la lista).',
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const newRawToken = generateRandomToken();
+      const newHash = await sha256Hex(newRawToken);
+
+      // Mantener borrador si el evaluador ya había empezado
+      await supabase
+        .from('t360_sesion')
+        .update({ borrador_token_hash: newHash })
+        .eq('borrador_token_hash', invExistente.token_hash)
+        .eq('estado', 'borrador');
+
+      await supabase
+        .from('t360_invitacion')
+        .update({ token_hash: newHash })
+        .eq('id', invExistente.id);
+
+      const fechaLimiteStr = formatFechaLimite(
+        proceso.fecha_cierre || new Date(Date.now() + ventanaDias * 86400000).toISOString()
+      );
+      const enlace = `${baseUrl}/test-360/evaluar/${newRawToken}`;
+      const enlaceBaja = `${baseUrl}/test-360/baja/${newRawToken}`;
+
+      const htmlContent = buildInvitationHtml({
+        liderNombre,
+        invitadoNombre: invExistente.nombre || 'Evaluador',
+        grupo: invExistente.grupo,
+        enlace,
+        enlaceBaja,
+        fechaLimite: fechaLimiteStr,
+        minutos,
+      });
+
+      const sendRes = await sendViaBrevo({
+        apiKey: BREVO_API_KEY,
+        toEmail: targetEmail,
+        toName: invExistente.nombre || 'Evaluador',
+        subject: `Recordatorio · Tu mirada para el liderazgo de ${liderNombre} (${minutos} min)`,
+        htmlContent,
+      });
+
+      if (!sendRes.ok) {
+        return new Response(
+          JSON.stringify({ error: 'Brevo rechazó el reenvío de este correo. Revisa la dirección e intenta de nuevo.' }),
+          { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          reenviado: true,
+          email: targetEmail,
+          messageId: sendRes.messageId,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // ========================================================================
+    // MODO INVITAR NUEVOS EVALUADORES (3 a 10 personas)
+    // ========================================================================
+    if (!Array.isArray(invitados) || invitados.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'Agrega al menos un invitado para continuar.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { data: existentes } = await supabase
       .from('t360_invitacion')
       .select('id, contacto, estado')
@@ -173,6 +317,7 @@ Deno.serve(async (req: Request) => {
 
     const gruposValidos = new Set(['J', 'P', 'E', 'A', 'F']);
     const limpios: Array<{ nombre: string; contacto: string; grupo: string }> = [];
+    const duplicados: string[] = [];
     const vistosNuevos = new Set<string>();
 
     for (const inv of invitados) {
@@ -182,15 +327,23 @@ Deno.serve(async (req: Request) => {
 
       if (!email || !email.includes('@') || !email.includes('.')) continue;
       if (!gruposValidos.has(grupo)) continue;
-      if (emailsExistentes.has(email) || vistosNuevos.has(email)) continue;
+      if (emailsExistentes.has(email)) {
+        duplicados.push(email);
+        continue;
+      }
+      if (vistosNuevos.has(email)) continue;
 
       vistosNuevos.add(email);
       limpios.push({ nombre: nombre || 'Evaluador', contacto: email, grupo });
     }
 
     if (limpios.length === 0) {
+      const msg =
+        duplicados.length > 0
+          ? `El correo ${duplicados.join(', ')} ya fue invitado anteriormente. Usa el botón «Reenviar correo» si no lo recibió.`
+          : 'No hay correos válidos o nuevos para invitar.';
       return new Response(
-        JSON.stringify({ error: 'No hay correos válidos o nuevos para invitar.' }),
+        JSON.stringify({ error: msg }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -210,15 +363,6 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // 4. Obtener nombre del líder
-    const { data: lider } = await supabase
-      .from('t360_lider')
-      .select('nombre')
-      .eq('id', proceso.lider_id)
-      .single();
-    const liderNombre = lider?.nombre || 'tu colega';
-
-    // 5. Abrir ventana de 10 días si aún no estaba abierta
     const now = new Date();
     const fechaEnvio = proceso.fecha_envio || now.toISOString();
     const fechaCierre =
@@ -236,13 +380,10 @@ Deno.serve(async (req: Request) => {
       })
       .eq('id', proceso.id);
 
-    const baseUrl = String(origin_url || 'https://enesencia.autenticos.co').replace(/\/+$/, '');
     const fechaLimiteStr = formatFechaLimite(fechaCierre);
-
     let enviados = 0;
     const fallidos: string[] = [];
 
-    // 6. Crear invitaciones con token hasheado y enviar por Brevo
     for (const inv of limpios) {
       const rawToken = generateRandomToken();
       const tokenHash = await sha256Hex(rawToken);
@@ -276,26 +417,17 @@ Deno.serve(async (req: Request) => {
         minutos,
       });
 
-      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          'Content-Type': 'application/json',
-          'api-key': BREVO_API_KEY,
-        },
-        body: JSON.stringify({
-          sender: { name: 'Auténticos · Test 360', email: 'hola@autenticos.co' },
-          to: [{ email: inv.contacto, name: inv.nombre }],
-          subject: `Tu mirada para el desarrollo de liderazgo de ${liderNombre} (${minutos} min)`,
-          htmlContent,
-        }),
+      const sendRes = await sendViaBrevo({
+        apiKey: BREVO_API_KEY,
+        toEmail: inv.contacto,
+        toName: inv.nombre,
+        subject: `Tu mirada para el desarrollo de liderazgo de ${liderNombre} (${minutos} min)`,
+        htmlContent,
       });
 
-      if (brevoRes.ok) {
+      if (sendRes.ok) {
         enviados++;
       } else {
-        const errBody = await brevoRes.text();
-        console.error('Brevo error:', brevoRes.status, errBody);
         fallidos.push(inv.contacto);
       }
     }
@@ -305,6 +437,7 @@ Deno.serve(async (req: Request) => {
         ok: true,
         enviados,
         fallidos,
+        duplicados,
         fecha_cierre: fechaCierre,
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
