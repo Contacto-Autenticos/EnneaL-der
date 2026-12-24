@@ -152,7 +152,8 @@ Deno.serve(async (req: Request) => {
             'api-key': BREVO_API_KEY,
           },
           body: JSON.stringify({
-            sender: { name: 'Auténticos · Test 360', email: 'hola@autenticos.co' },
+            sender: { name: 'Auténticos · Test 360', email: 'contacto@autenticos.co' },
+            replyTo: { name: 'Auténticos', email: 'contacto@autenticos.co' },
             to: [{ email: inv.contacto, name: inv.nombre || 'Evaluador' }],
             subject,
             htmlContent: `

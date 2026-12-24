@@ -122,7 +122,7 @@ async function sendViaBrevo({
       'api-key': apiKey,
     },
     body: JSON.stringify({
-      sender: { name: 'Auténticos · Test 360', email: 'hola@autenticos.co' },
+      sender: { name: 'Auténticos · Test 360', email: 'contacto@autenticos.co' },
       replyTo: { name: 'Auténticos', email: 'contacto@autenticos.co' },
       to: [{ email: toEmail, name: toName }],
       subject,
@@ -137,6 +137,7 @@ async function sendViaBrevo({
   }
 
   const data = await res.json().catch(() => ({}));
+  console.log('Brevo sent:', toEmail, data?.messageId || null);
   return { ok: true, messageId: data?.messageId || null };
 }
 
