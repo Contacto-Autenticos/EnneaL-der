@@ -811,14 +811,14 @@
   }
 }
 
-/* Campos proporcionados de 52px con etiqueta flotante centrada sin solapamiento */
+/* Campos proporcionados de 52px alineados a la izquierda con texto ligero */
 .t360-invite-float .t360-float-input {
   height: 52px;
-  padding: 21px 14px 6px;
-  text-align: center;
-  font-size: 0.96rem;
-  font-weight: 600;
-  color: #002d44;
+  padding: 20px 14px 6px;
+  text-align: left;
+  font-size: 0.89rem;
+  font-weight: 400;
+  color: #0f172a;
   border: 1.5px solid #cbd5e1;
   border-radius: 12px;
   background: #ffffff;
@@ -832,19 +832,22 @@
 }
 
 .t360-invite-float .t360-float-label {
-  left: 0;
-  right: 0;
-  max-width: 100%;
-  text-align: center;
-  padding: 0 12px;
-  font-size: 0.9rem;
+  left: 14px;
+  right: auto;
+  max-width: calc(100% - 28px);
+  text-align: left;
+  padding: 0;
+  font-size: 0.88rem;
+  font-weight: 400;
 }
 
 .t360-invite-float .t360-float-input:focus + .t360-float-label,
 .t360-invite-float .t360-float-input:not(:placeholder-shown) + .t360-float-label {
   top: 6px;
+  left: 14px;
   font-size: 0.68rem;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 /* Selector de relación integrado al mismo sistema visual */
@@ -856,12 +859,12 @@
 .t360-select-label {
   position: absolute;
   top: 6px;
-  left: 0;
-  right: 18px;
-  text-align: center;
+  left: 14px;
+  right: auto;
+  text-align: left;
   font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
   color: #b58d1b;
   pointer-events: none;
   z-index: 1;
@@ -875,13 +878,13 @@
   -webkit-appearance: none;
   border: 1.5px solid #cbd5e1;
   border-radius: 12px;
-  padding: 21px 32px 6px 14px;
-  font-size: 0.94rem;
-  font-weight: 600;
-  text-align: center;
-  text-align-last: center;
+  padding: 20px 32px 6px 14px;
+  font-size: 0.89rem;
+  font-weight: 400;
+  text-align: left;
+  text-align-last: left;
   background: #ffffff;
-  color: #002d44;
+  color: #0f172a;
   cursor: pointer;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -961,28 +964,29 @@
   }
 }
 
-/* Botón secundario corporativo (no compite con el CTA dorado principal) */
+/* Botón dorado corporativo Auténticos (52px proporcionado) */
 .t360-resend-btn {
   height: 52px;
-  padding: 0 20px;
+  padding: 0 22px;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: #002d44;
-  color: #ffffff;
-  border: 1.5px solid #002d44;
+  background: linear-gradient(135deg, #c9a227 0%, #ddbe3d 55%, #f0d86c 100%);
+  color: #002d44;
+  border: none;
   border-radius: 12px;
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+  box-shadow: 0 4px 12px rgba(201, 162, 39, 0.28);
+  transition: filter 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
 }
 
 .t360-resend-btn:hover:not(:disabled) {
-  background: #003e5e;
-  box-shadow: 0 4px 12px rgba(0, 45, 68, 0.18);
+  filter: brightness(1.03);
+  box-shadow: 0 6px 16px rgba(201, 162, 39, 0.36);
   transform: translateY(-1px);
 }
 
