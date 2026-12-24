@@ -12,6 +12,7 @@ import {
   Clock,
   RefreshCw,
   Mail,
+  ChevronDown,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { GRUPOS_EVALUADOR } from '../utils/test360Utils';
@@ -247,7 +248,14 @@ const Test360InvitePanel = ({ token, params }) => {
         <section className="t360-section-card t360-progress-360-card">
           <div className="t360-progress-360-head">
             <div>
-              <span className="t360-pill-gold">VENTANA 360 {progreso.estado?.toUpperCase()}</span>
+              <span className="t360-pill-gold">
+                VENTANA 360{' '}
+                {progreso.estado === 'abierto'
+                  ? 'ABIERTA'
+                  : progreso.estado === 'cerrado'
+                  ? 'CERRADA'
+                  : progreso.estado?.toUpperCase()}
+              </span>
               <h2>Avance de tus evaluadores</h2>
               {progreso.fecha_cierre && (
                 <p className="t360-cierre-note">
@@ -322,10 +330,10 @@ const Test360InvitePanel = ({ token, params }) => {
                     Correo del invitado
                   </label>
                 </div>
-                <button type="submit" className="t360-btn-primary t360-resend-btn" disabled={resending}>
+                <button type="submit" className="t360-resend-btn" disabled={resending}>
                   {resending ? (
                     <>
-                      <Loader2 size={16} className="t360-spin" /> Reenviando...
+                      <Loader2 size={15} className="t360-spin" /> Reenviando...
                     </>
                   ) : (
                     <>
@@ -413,24 +421,32 @@ const Test360InvitePanel = ({ token, params }) => {
                       Correo electrónico
                     </label>
                   </div>
-                  <select
-                    className="t360-invite-select"
-                    value={fila.grupo}
-                    onChange={(e) => handleUpdateFila(idx, 'grupo', e.target.value)}
-                    aria-label="Grupo del evaluador"
-                  >
-                    {GRUPOS_EVALUADOR.map((g) => (
-                      <option key={g.codigo} value={g.codigo}>
-                        {g.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="t360-invite-select-wrap">
+                    <label htmlFor={`inv-grupo-${idx}`} className="t360-select-label">
+                      Relación
+                    </label>
+                    <select
+                      id={`inv-grupo-${idx}`}
+                      className="t360-invite-select"
+                      value={fila.grupo}
+                      onChange={(e) => handleUpdateFila(idx, 'grupo', e.target.value)}
+                      aria-label="Relación del evaluador"
+                    >
+                      {GRUPOS_EVALUADOR.map((g) => (
+                        <option key={g.codigo} value={g.codigo}>
+                          {g.nombre}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={16} className="t360-select-chevron" aria-hidden="true" />
+                  </div>
                   {filas.length > 1 && (
                     <button
                       type="button"
                       className="t360-row-del-btn"
                       onClick={() => handleRemoveFila(idx)}
-                      title="Quitar"
+                      title="Quitar fila"
+                      aria-label="Quitar fila"
                     >
                       <Trash2 size={16} />
                     </button>
@@ -465,7 +481,13 @@ const Test360InvitePanel = ({ token, params }) => {
                 </>
               ) : (
                 <>
-                  <Send size={17} /> Enviar {validRows.length > 0 ? `${validRows.length} ` : ''}invitaciones por correo
+                  <Send size={17} /> Enviar{' '}
+                  {validRows.length === 1
+                    ? '1 invitación'
+                    : validRows.length > 1
+                    ? `${validRows.length} invitaciones`
+                    : 'invitaciones'}{' '}
+                  por correo
                 </>
               )}
             </button>
