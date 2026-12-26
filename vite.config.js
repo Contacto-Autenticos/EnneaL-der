@@ -4,10 +4,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { resolve } from 'path'
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   server: {
     port: 5174
   },
+  esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
   plugins: [
     react(),
     VitePWA({
@@ -56,6 +57,7 @@ export default defineConfig({
         liderazgoTest: resolve(__dirname, 'liderazgo-test.html'),
         liderazgoResults: resolve(__dirname, 'liderazgo-results.html'),
         test360: resolve(__dirname, 'test-360.html'),
+        temperamento: resolve(__dirname, 'test-temperamento-intro.html'),
         hazQueSuceda: resolve(__dirname, 'haz-que-suceda.html')
       },
       output: {
@@ -69,4 +71,4 @@ export default defineConfig({
       }
     }
   }
-})
+}))

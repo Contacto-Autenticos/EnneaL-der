@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import { executiveKitData } from '../data/executiveKitInfo';
 import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, CreditCard, Calendar, Filter, Menu, User, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
@@ -20,12 +21,15 @@ import './Admin.css';
 const Admin = () => {
     const navigate = useNavigate();
     
-    // Auth State
+    // Auth State (Supabase Auth + lista blanca de administradores autorizados)
     const [isAuthenticated, setIsAuthenticated] = useState(false);
+    const [authChecking, setAuthChecking] = useState(true);
+    const [adminEmail, setAdminEmail] = useState('');
     const [usernameInput, setUsernameInput] = useState('');
     const [passwordInput, setPasswordInput] = useState('');
     const [showPassword, setShowPassword] = useState(false);
     const [loginError, setLoginError] = useState('');
+    const [loggingIn, setLoggingIn] = useState(false);
 
     // Dashboard State
     const [activeSection, setActiveSection] = useState('inscripciones');
@@ -150,11 +154,64 @@ const Admin = () => {
     const [loadingChart, setLoadingChart] = useState(false);
 
     useEffect(() => {
-        // Check local storage for persistent auth
-        const savedAuth = localStorage.getItem('adminAuth');
-        if (savedAuth === 'true') {
-            setIsAuthenticated(true);
-        }
+        let mounted = true;
+        // Limpiar llaves heredadas inseguras si existían
+        localStorage.removeItem('adminAuth');
+        localStorage.removeItem('adminUser');
+
+        const verifyAdminSession = async (candidateSession) => {
+            if (!candidateSession) {
+                if (mounted) {
+                    setIsAuthenticated(false);
+                    setAdminEmail('');
+                    setAuthChecking(false);
+                }
+                return;
+            }
+
+            try {
+                const { data: isAllowed, error } = await supabase.rpc('t360_es_facilitador');
+                if (error || isAllowed !== true) {
+                    const rejected = candidateSession.user?.email || 'esta cuenta';
+                    await supabase.auth.signOut();
+                    if (mounted) {
+                        setIsAuthenticated(false);
+                        setAdminEmail('');
+                        setLoginError(`Acceso denegado: ${rejected} no está autorizado como administrador.`);
+                        setAuthChecking(false);
+                    }
+                    return;
+                }
+
+                if (mounted) {
+                    setLoginError('');
+                    setAdminEmail(candidateSession.user?.email || '');
+                    setIsAuthenticated(true);
+                    setAuthChecking(false);
+                }
+            } catch {
+                await supabase.auth.signOut();
+                if (mounted) {
+                    setIsAuthenticated(false);
+                    setAdminEmail('');
+                    setLoginError('No se pudo verificar tu autorización de administrador.');
+                    setAuthChecking(false);
+                }
+            }
+        };
+
+        supabase.auth.getSession().then(({ data }) => {
+            verifyAdminSession(data?.session || null);
+        });
+
+        const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+            verifyAdminSession(newSession);
+        });
+
+        return () => {
+            mounted = false;
+            listener?.subscription?.unsubscribe();
+        };
     }, []);
 
     useEffect(() => {
@@ -799,35 +856,46 @@ const Admin = () => {
         }
     };
 
-    const ADMIN_USERS = [
-        { username: 'Felipe-7', password: 'AdminAutenticos2026*' },
-        { username: 'Carlos-9', password: 'AdminAutenticos2026*' },
-        { username: 'Lorena-1', password: 'AdminAutenticos2026*' }
-    ];
-
-    const handleLogin = (e) => {
-        e.preventDefault();
-
-        const user = ADMIN_USERS.find(
-            (u) => u.username === usernameInput.trim() && u.password === passwordInput
-        );
-
-        if (user) {
-            setIsAuthenticated(true);
-            setLoginError('');
-            localStorage.setItem('adminAuth', 'true');
-            localStorage.setItem('adminUser', user.username);
-        } else {
-            setLoginError('Usuario o contraseña incorrectos. Inténtalo de nuevo.');
+    const handleGoogleLogin = async () => {
+        setLoginError('');
+        try {
+            setLoggingIn(true);
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: `${window.location.origin}/admin`,
+                },
+            });
+            if (error) throw error;
+        } catch (err) {
+            setLoginError(err.message || 'No se pudo iniciar sesión con Google.');
+            setLoggingIn(false);
         }
     };
 
-    const handleLogout = () => {
+    const handleLogin = async (e) => {
+        e.preventDefault();
+        setLoginError('');
+        try {
+            setLoggingIn(true);
+            const { error } = await supabase.auth.signInWithPassword({
+                email: usernameInput.trim(),
+                password: passwordInput,
+            });
+            if (error) throw error;
+        } catch (err) {
+            setLoginError(err.message || 'Correo o contraseña incorrectos. Inténtalo de nuevo.');
+        } finally {
+            setLoggingIn(false);
+        }
+    };
+
+    const handleLogout = async () => {
+        await supabase.auth.signOut();
         setIsAuthenticated(false);
+        setAdminEmail('');
         setUsernameInput('');
         setPasswordInput('');
-        localStorage.removeItem('adminAuth');
-        localStorage.removeItem('adminUser');
     };
 
     const fetchCodes = async () => {
@@ -1353,6 +1421,17 @@ const Admin = () => {
         }
     };
 
+    if (authChecking) {
+        return (
+            <div className="admin-login-wrapper">
+                <div className="admin-login-card">
+                    <img src="/Logo-admin.png" alt="Enesencia Logo" className="admin-login-logo" />
+                    <p style={{ color: '#cbd5e1', marginTop: 12 }}>Verificando sesión segura...</p>
+                </div>
+            </div>
+        );
+    }
+
     if (!isAuthenticated) {
         return (
             <div className="admin-login-wrapper">
@@ -1363,25 +1442,62 @@ const Admin = () => {
                         className="admin-login-logo"
                     />
                     <h2>Acceso Administrativo</h2>
-                    <form onSubmit={handleLogin}>
-                        {loginError && <div className="admin-login-error">{loginError}</div>}
-                        <input
-                            type="text"
-                            className="admin-login-input"
-                            placeholder="Usuario"
+                    {loginError && <div className="admin-login-error">{loginError}</div>}
 
+                    <button
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={loggingIn}
+                        style={{
+                            width: '100%',
+                            height: '48px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '10px',
+                            background: '#ffffff',
+                            color: '#002d44',
+                            border: '1.5px solid #cbd5e1',
+                            borderRadius: '12px',
+                            fontSize: '0.94rem',
+                            fontWeight: 700,
+                            cursor: loggingIn ? 'not-allowed' : 'pointer',
+                            marginBottom: '16px',
+                        }}
+                    >
+                        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+                        </svg>
+                        Continuar con Google
+                    </button>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.06em' }}>
+                        <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.16)' }} />
+                        <span>O CON CORREO Y CONTRASEÑA</span>
+                        <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.16)' }} />
+                    </div>
+
+                    <form onSubmit={handleLogin}>
+                        <input
+                            type="email"
+                            className="admin-login-input"
+                            placeholder="Correo de administrador"
                             value={usernameInput}
                             onChange={(e) => setUsernameInput(e.target.value)}
-                            autoFocus
+                            required
                             style={{ marginBottom: '15px' }}
                         />
                         <div className="password-input-container">
                             <input
                                 type={showPassword ? "text" : "password"}
                                 className="admin-login-input"
-                                placeholder="Contraseña de Administrador"
+                                placeholder="Contraseña"
                                 value={passwordInput}
                                 onChange={(e) => setPasswordInput(e.target.value)}
+                                required
                             />
                             <button
                                 type="button"
@@ -1393,8 +1509,8 @@ const Admin = () => {
                                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                             </button>
                         </div>
-                        <button type="submit" className="admin-btn-login">
-                            Iniciar Sesión
+                        <button type="submit" className="admin-btn-login" disabled={loggingIn}>
+                            {loggingIn ? 'Ingresando...' : 'Iniciar Sesión'}
                         </button>
                     </form>
                 </div>
@@ -1402,10 +1518,10 @@ const Admin = () => {
         );
     }
     const getAdminLogo = () => {
-        const user = localStorage.getItem('adminUser');
-        if (user === 'Felipe-7') return '/eneatipo-7.png';
-        if (user === 'Carlos-9') return '/eneatipo-9.png';
-        if (user === 'Lorena-1') return '/eneatipo-1.png';
+        const emailLower = (adminEmail || '').toLowerCase();
+        if (emailLower === 'felipebeltranh@gmail.com') return '/eneatipo-7.png';
+        if (emailLower === 'carlose.orozcob@gmail.com') return '/eneatipo-9.png';
+        if (emailLower === 'lorenaorozcob@gmail.com') return '/eneatipo-1.png';
         return '/Circulo_Eneagrama_Autenticos_01.jpg';
     };
 
@@ -1632,11 +1748,11 @@ const Admin = () => {
                         fontWeight: 'bold',
                         flexShrink: 0
                     }}>
-                        {localStorage.getItem('adminUser') ? localStorage.getItem('adminUser').charAt(0).toUpperCase() : 'A'}
+                        {adminEmail ? adminEmail.charAt(0).toUpperCase() : 'A'}
                     </div>
                     <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>
                         <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Conectado como</div>
-                        <div style={{ fontWeight: '500' }}>{localStorage.getItem('adminUser') || 'Administrador'}</div>
+                        <div style={{ fontWeight: '500' }}>{adminEmail || 'Administrador'}</div>
                     </div>
                     <ChevronDown size={16} style={{ transform: isUserMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#94a3b8' }} />
                 </div>
@@ -2565,7 +2681,7 @@ const Admin = () => {
                                             </div>
                                             <button
                                                 className="btn-ver-static"
-                                                onClick={() => window.open(`/pdfs/Plan-de-Accion-Eneatipo-${num}.pdf`, '_blank')}
+                                                onClick={() => window.open(getEnesenciaMediaUrl(`pdfs/Plan-de-Accion-Eneatipo-${num}.pdf`), '_blank')}
                                                 title="Ver PDF guardado actualmente en el servidor"
                                             >
                                                 <ExternalLink size={16} /> Ver actual
@@ -3602,7 +3718,7 @@ const Admin = () => {
                     activeSection === 'transacciones' && (
                         <div className="admin-card">
                             <div className="admin-card-header transactions-header">
-                                <h2><CreditCard size={20} /> Transacciones Wompi</h2>
+                                <h2><CreditCard size={20} /> Transacciones Mercado Pago</h2>
                                 <div className="transaction-filters">
                                     <div className="filter-group">
                                         <label><Calendar size={14} /> Desde: </label>

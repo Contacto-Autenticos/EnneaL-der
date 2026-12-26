@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import html2canvas from 'html2canvas';
 import { useNavigate, useParams } from 'react-router-dom';
+import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import {
     Target,
     Layers,
@@ -346,16 +347,28 @@ const AdvancedAnalysisResult = ({ result, user: propUser }) => {
         }
     };
 
-    const handleDownloadExecutiveKit = () => {
+    const handleDownloadExecutiveKit = async () => {
         if (isDownloadingKit) return;
         setIsDownloadingKit(true);
-        setTimeout(() => {
+        const fileUrl = getEnesenciaMediaUrl(`pdfs/Plan-de-Accion-Eneatipo-${type}.pdf`);
+        const fileName = `Plan-de-Accion-Eneatipo-${type}.pdf`;
+        try {
+            const response = await fetch(fileUrl);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const blob = await response.blob();
+            const blobUrl = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.href = `/pdfs/Plan-de-Accion-Eneatipo-${type}.pdf`;
-            link.download = `Plan-de-Accion-Eneatipo-${type}.pdf`;
+            link.href = blobUrl;
+            link.download = fileName;
+            document.body.appendChild(link);
             link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        } catch {
+            window.open(fileUrl, '_blank', 'noopener,noreferrer');
+        } finally {
             setIsDownloadingKit(false);
-        }, 800);
+        }
     };
 
     const handleShare = async () => {

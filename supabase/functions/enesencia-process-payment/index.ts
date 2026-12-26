@@ -1,14 +1,33 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.38.4";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGINS = new Set([
+  "https://enesencia.autenticos.co",
+  "https://academia.autenticos.co",
+  "https://www.autenticos.co",
+  "http://localhost:5174",
+]);
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  return {
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin)
+      ? origin
+      : "https://enesencia.autenticos.co",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Vary": "Origin",
+  };
+}
+
+let activeCorsHeaders: Record<string, string> = {
+  "Access-Control-Allow-Origin": "https://enesencia.autenticos.co",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Vary": "Origin",
 };
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...activeCorsHeaders, "Content-Type": "application/json" },
     status,
   });
 
@@ -50,8 +69,9 @@ async function getPreviousPurchasesDiscountCOP(
 }
 
 serve(async (req) => {
+  activeCorsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: activeCorsHeaders });
   }
 
   try {

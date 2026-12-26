@@ -12,6 +12,7 @@ import {
   DEFAULT_PARAMETROS,
   FAMILIAS_T360,
   NOTAS_DESBALANCE_COMPONENTES,
+  formatComponenteNombre,
 } from './test360Utils.js';
 
 export const CATEGORIAS_BRECHA = {
@@ -186,7 +187,9 @@ export function calculate360Report({ items = [], sesiones = [], params = DEFAULT
         competenciaNombre: it.competencia_nombre,
         componenteCodigo: it.componente_codigo,
         componenteNombre: it.componente_nombre,
-        nombre: isComp ? `${it.competencia_nombre} — ${it.componente_nombre}` : it.competencia_nombre,
+        nombre: isComp
+          ? formatComponenteNombre(it.componente_codigo, it.componente_nombre, it.competencia_nombre)
+          : it.competencia_nombre,
         tieneVersionHogar: false,
         items: [],
       };

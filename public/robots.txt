@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /test-360/facilitador
+Disallow: /test-360/evaluar/
+Disallow: /test-360/baja/
+Disallow: /test-360/seguimiento/
+Disallow: /dominios-payment
+Disallow: /dominios-payment-status
+Disallow: /eneagrama-payment
+Disallow: /eneagrama-payment-status
+Disallow: /checkout
+Disallow: /pago
+Disallow: /presentaciones
+
+Sitemap: https://enesencia.autenticos.co/sitemap.xml

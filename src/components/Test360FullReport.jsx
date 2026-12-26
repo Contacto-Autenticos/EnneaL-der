@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import Test360DotMap from './Test360DotMap';
-import { formatScore1, formatScore2, FAMILIAS_T360 } from '../utils/test360Utils';
+import { formatScore1, formatScore2, FAMILIAS_T360, COMPONENT_SHORT_LABELS } from '../utils/test360Utils';
 import { CATEGORIAS_BRECHA } from '../utils/test360Engine';
 import './Test360EspejoReport.css';
 import './Test360FullReport.css';
@@ -227,7 +227,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
                       {rows.map((r) => (
                         <li key={r.id}>
                           <div>
-                            <span className="t360-hl-name">{r.nombre}</span>
+                            <span className="t360-hl-name">{COMPONENT_SHORT_LABELS[r.id] || r.nombre}</span>
                             <span className="t360-hl-family">{r.familia}</span>
                           </div>
                           <strong className="t360-hl-score">
@@ -256,7 +256,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
           <div className="t360-sustain-rows">
             {filasSostenibilidad.map((f) => (
               <div key={f.id} className="t360-sustain-pill">
-                <span>{f.nombre}</span>
+                <span>{COMPONENT_SHORT_LABELS[f.id] || f.nombre}</span>
                 <strong>
                   L: {formatScore1(f.pLider)}
                   {!f.evidenciaInsuficiente ? ` · T: ${formatScore1(f.pTerceros)}` : ''}

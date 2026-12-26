@@ -30,6 +30,20 @@ Deno.serve(async (req: Request) => {
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const BREVO_API_KEY = Deno.env.get('BREVO_API_KEY')?.trim();
+    const CRON_SECRET = Deno.env.get('T360_CRON_SECRET')?.trim();
+
+    // Exigir autenticación de cron/servidor (Bearer service_role o header x-cron-secret)
+    const authHeader = req.headers.get('Authorization') || '';
+    const cronHeader = req.headers.get('x-cron-secret') || '';
+    const isServiceRole = authHeader === `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`;
+    const isValidCron = Boolean(CRON_SECRET && cronHeader === CRON_SECRET);
+
+    if (!isServiceRole && !isValidCron) {
+      return new Response(
+        JSON.stringify({ error: 'Acceso no autorizado.' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (!BREVO_API_KEY) {
       throw new Error('Missing BREVO_API_KEY');

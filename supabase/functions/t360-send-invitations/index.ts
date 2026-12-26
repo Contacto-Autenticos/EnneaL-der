@@ -1,9 +1,31 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const ALLOWED_ORIGINS = new Set([
+  'https://enesencia.autenticos.co',
+  'https://academia.autenticos.co',
+  'https://www.autenticos.co',
+  'http://localhost:5174',
+]);
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get('origin') || '';
+  return {
+    'Access-Control-Allow-Origin': ALLOWED_ORIGINS.has(origin)
+      ? origin
+      : 'https://enesencia.autenticos.co',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Vary': 'Origin',
+  };
+}
+
+function escapeHtml(input: string): string {
+  return String(input || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 async function sha256Hex(input: string): Promise<string> {
   const data = new TextEncoder().encode(input);
@@ -48,11 +70,13 @@ function buildInvitationHtml({
   fechaLimite: string;
   minutos: number;
 }): string {
-  const saludo = invitadoNombre ? `Hola ${invitadoNombre},` : 'Hola,';
+  const safeLider = escapeHtml(liderNombre);
+  const safeInvitado = escapeHtml(invitadoNombre);
+  const saludo = safeInvitado ? `Hola ${safeInvitado},` : 'Hola,';
   const parrafoJefe =
     grupo === 'J'
       ? `<p style="background:#fefce8;border-left:4px solid #ddbe3d;padding:12px 14px;border-radius:6px;color:#713f12;">
-           <strong>Nota importante:</strong> Como jefe de ${liderNombre}, tus respuestas se mostrarán como una serie aparte y ${liderNombre} sabrá que son tuyas.
+           <strong>Nota importante:</strong> Como jefe de ${safeLider}, tus respuestas se mostrarán como una serie aparte y ${safeLider} sabrá que son tuyas.
          </p>`
       : '';
 
@@ -66,9 +90,9 @@ function buildInvitationHtml({
       <p>${saludo}</p>
 
       <p>
-        <strong>${liderNombre}</strong> participa en el Test 360 de competencias de liderazgo de Auténticos y te invitó porque valora tu criterio.
+        <strong>${safeLider}</strong> participa en el Test 360 de competencias de liderazgo de Auténticos y te invitó porque valora tu criterio.
         El propósito es formativo: ayudarle a ver sus fortalezas y sus oportunidades.
-        ${liderNombre} nos compartió tu nombre y tu correo solo para esta invitación.
+        ${safeLider} nos compartió tu nombre y tu correo solo para esta invitación.
       </p>
 
       <p>
@@ -80,7 +104,7 @@ function buildInvitationHtml({
 
       <div style="text-align: center; margin: 28px 0;">
         <a href="${enlace}" style="display: inline-block; background: #002d44; color: #ffffff; text-decoration: none; font-weight: 700; padding: 14px 26px; border-radius: 10px; font-size: 15px;">
-          Responder Test 360 de ${liderNombre}
+          Responder Test 360 de ${safeLider}
         </a>
       </div>
 
@@ -142,6 +166,7 @@ async function sendViaBrevo({
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }

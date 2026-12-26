@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Key } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { DOMINIOS_FREE_ACCESS } from '../config/dominiosConfig';
 import './AdvancedIntro.css';
 
 const AutodiagRegister = () => {
@@ -101,60 +102,24 @@ const AutodiagRegister = () => {
             birth_date: formattedDate
         };
 
-        // Si hay código de acceso, validarlo primero
+        // Si hay código de acceso, validarlo vía RPC segura en servidor
         if (accessCode.trim()) {
             setIsValidating(true);
             try {
                 const cleanCode = accessCode.trim().toUpperCase();
-                
-                // Buscar el código en la BD
-                const { data: codeData, error: fetchError } = await supabase
-                    .from('access_codes')
-                    .select('*')
-                    .eq('code', cleanCode)
-                    .single();
+                const { data: redeemData, error: redeemError } = await supabase.rpc('redeem_access_code', {
+                    p_code: cleanCode,
+                    p_email: userData.email,
+                    p_program: 'Fascinantes',
+                });
 
-                if (fetchError || !codeData) {
-                    throw new Error('El código ingresado no es válido.');
+                if (redeemError) {
+                    throw new Error('Error al procesar el código. Intenta de nuevo.');
                 }
 
-                const now = new Date();
-
-                // Validación de expiración (para ambos tipos)
-                if (codeData.expires_at && new Date(codeData.expires_at) < now) {
-                    throw new Error('El código ha expirado.');
+                if (!redeemData?.ok) {
+                    throw new Error(redeemData?.message || 'El código ingresado no es válido.');
                 }
-
-                // Validación de uso
-                if (!codeData.is_multi_use && codeData.is_used) {
-                    throw new Error('El código ya ha sido utilizado.');
-                }
-                
-                // Actualizar registro de uso (para ambos tipos)
-                console.log('Registrando uso del código (Fascinantes):', { cleanCode, email: userData.email });
-                const { error: updateError } = await supabase
-                    .from('access_codes')
-                    .update({ 
-                        is_used: true, 
-                        used_by: userData.email,
-                        used_at: now.toISOString(),
-                        used_in_program: 'Fascinantes'
-                    })
-                    .eq('code', cleanCode);
-
-                if (!updateError) {
-                    console.log('Uso registrado exitosamente en Supabase (Fascinantes)');
-                    // NUEVO: Registrar en el historial de usos
-                    await supabase.from('access_code_usages').insert([{
-                        code: cleanCode,
-                        user_email: userData.email,
-                        program: 'Fascinantes'
-                    }]);
-                } else {
-                    console.error('Error al actualizar uso en Supabase:', updateError);
-                }
-
-                if (updateError) throw new Error('Error al procesar el código. Intenta de nuevo.');
 
                 // Registrar al usuario en leads
                 await supabase.from('user_leads').insert([{
@@ -190,6 +155,28 @@ const AutodiagRegister = () => {
             }]);
 
             // Guardar datos y autorizar el acceso
+            localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
+            localStorage.setItem('autodiagPaid', 'true');
+            navigate('/dominios-intro');
+            return;
+        }
+
+        // Si el acceso gratuito está activo, registrar lead y pasar directo al test
+        if (DOMINIOS_FREE_ACCESS) {
+            setIsValidating(true);
+            try {
+                await supabase.from('user_leads').insert([{
+                    full_name: userData.name,
+                    email: userData.email,
+                    birth_date: userData.birth_date,
+                    source: 'dominios_free_access'
+                }]);
+            } catch (err) {
+                console.warn('Error registrando lead gratuito de 6 Dominios:', err);
+            } finally {
+                setIsValidating(false);
+            }
+
             localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
             localStorage.setItem('autodiagPaid', 'true');
             navigate('/dominios-intro');
@@ -304,6 +291,7 @@ const AutodiagRegister = () => {
                                 />
                             </div>
 
+                            {!DOMINIOS_FREE_ACCESS && (
                             <div className="form-group-adv">
                                 {!showAccessCode ? (
                                     <div 
@@ -350,6 +338,7 @@ const AutodiagRegister = () => {
                                     </>
                                 )}
                             </div>
+                            )}
 
                             <p className="privacy-note">
                                 🔒 Tus datos están protegidos y no serán compartidos con terceros sin tu autorización.

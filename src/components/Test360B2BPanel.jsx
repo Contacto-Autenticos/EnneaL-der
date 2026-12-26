@@ -14,6 +14,7 @@ const Test360B2BPanel = () => {
   const [programa, setPrograma] = useState('');
   const [cohorte, setCohorte] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [rawB2B, setRawB2B] = useState(null);
   const [agg, setAgg] = useState(null);
 
@@ -22,6 +23,7 @@ const Test360B2BPanel = () => {
     if (!org.trim()) return;
     try {
       setLoading(true);
+      setErrorMsg('');
       const { data, error } = await supabase.rpc('t360_facilitador_reporte_b2b', {
         p_organizacion: org.trim(),
         p_programa: programa.trim() || null,
@@ -36,45 +38,84 @@ const Test360B2BPanel = () => {
       }
     } catch (err) {
       console.error('Error consultando reporte B2B:', err);
+      setErrorMsg(err?.message || 'No se pudo consultar el reporte B2B.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section className="t360-fac-card">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <Building2 size={21} color="#c9a227" />
-        <h2 style={{ margin: 0 }}>Reporte B2B Agregado y Medición M0 / M1</h2>
+    <section className="t360-fac-card t360-b2b-card">
+      <div className="t360-fac-card-head">
+        <div className="t360-fac-card-title">
+          <span className="t360-fac-icon-badge">
+            <Building2 size={18} />
+          </span>
+          <div>
+            <h2>Reporte B2B Agregado y Medición M0 / M1</h2>
+            <p className="t360-fac-sub">
+              Consulta el reporte organizacional agregado (mínimo 5 líderes con 360 completo; sin nombres ni rankings individuales).
+            </p>
+          </div>
+        </div>
       </div>
-      <p className="t360-fac-sub" style={{ marginBottom: 14 }}>
-        Consulta el reporte organizacional agregado (mínimo 5 líderes con 360 completo; sin nombres ni rankings individuales).
-      </p>
 
-      <form onSubmit={handleConsultar} className="t360-invite-row" style={{ marginBottom: 16 }}>
-        <input
-          type="text"
-          placeholder="Organización (obligatorio)"
-          value={org}
-          onChange={(e) => setOrg(e.target.value)}
-          required
-        />
-        <input
-          type="text"
-          placeholder="Programa (opcional)"
-          value={programa}
-          onChange={(e) => setPrograma(e.target.value)}
-        />
-        <input
-          type="text"
-          placeholder="Cohorte (opcional)"
-          value={cohorte}
-          onChange={(e) => setCohorte(e.target.value)}
-        />
-        <button type="submit" className="t360-fac-btn-action" disabled={loading}>
-          {loading ? <Loader2 size={15} className="t360-spin" /> : <Search size={15} />} Consultar
+      <form onSubmit={handleConsultar} className="t360-b2b-filter-bar">
+        <div className="t360-float-field t360-b2b-float">
+          <input
+            id="b2b-org"
+            type="text"
+            className="t360-float-input"
+            placeholder=" "
+            value={org}
+            onChange={(e) => setOrg(e.target.value)}
+            required
+          />
+          <label htmlFor="b2b-org" className="t360-float-label">
+            Organización (obligatorio)
+          </label>
+        </div>
+
+        <div className="t360-float-field t360-b2b-float">
+          <input
+            id="b2b-programa"
+            type="text"
+            className="t360-float-input"
+            placeholder=" "
+            value={programa}
+            onChange={(e) => setPrograma(e.target.value)}
+          />
+          <label htmlFor="b2b-programa" className="t360-float-label">
+            Programa (opcional)
+          </label>
+        </div>
+
+        <div className="t360-float-field t360-b2b-float">
+          <input
+            id="b2b-cohorte"
+            type="text"
+            className="t360-float-input"
+            placeholder=" "
+            value={cohorte}
+            onChange={(e) => setCohorte(e.target.value)}
+          />
+          <label htmlFor="b2b-cohorte" className="t360-float-label">
+            Cohorte (opcional)
+          </label>
+        </div>
+
+        <button type="submit" className="t360-b2b-submit-btn" disabled={loading || !org.trim()}>
+          {loading ? <Loader2 size={15} className="t360-spin" /> : <Search size={15} />}
+          <span>{loading ? 'Consultando...' : 'Consultar'}</span>
         </button>
       </form>
+
+      {errorMsg && (
+        <div className="t360-alert-error" style={{ marginBottom: 14 }}>
+          <AlertCircle size={16} style={{ flexShrink: 0 }} />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {rawB2B && !rawB2B.disponible && (
         <div className="t360-detail-note">

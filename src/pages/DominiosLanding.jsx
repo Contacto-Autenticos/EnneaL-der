@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { DOMINIOS_FREE_ACCESS } from '../config/dominiosConfig';
 import {
     Star,
+    Sparkles,
     ShieldCheck,
     Zap,
     Target,
@@ -231,7 +233,7 @@ const DominiosLanding = ({ result, setTestResult }) => {
     // Scroll listener removed to prevent performance issues and white screen crashes
 
     const handleAction = () => {
-        navigate('/dominios-payment');
+        navigate(DOMINIOS_FREE_ACCESS ? '/dominios' : '/dominios-payment');
     };
 
     return (
@@ -250,7 +252,7 @@ const DominiosLanding = ({ result, setTestResult }) => {
                         <a href="#inicio" className="dl-nav-link">Inicio</a>
                         <a href="#dominios" className="dl-nav-link">Dominios</a>
                         <a href="#preguntas" className="dl-nav-link">Preguntas</a>
-                        <a href="#precios" className="dl-nav-link">Inversión</a>
+                        <a href="#precios" className="dl-nav-link">{DOMINIOS_FREE_ACCESS ? 'Acceso' : 'Inversión'}</a>
                     </div>
                 </div>
             </nav>
@@ -751,12 +753,18 @@ const DominiosLanding = ({ result, setTestResult }) => {
                                         boxShadow: '0 4px 15px rgba(0,0,0,0.3)',
                                         border: '1px solid rgba(255,255,255,0.1)'
                                     }}>
-                                        Aprovecha el precio de lanzamiento
+                                        {DOMINIOS_FREE_ACCESS
+                                            ? 'Acceso gratuito por tiempo limitado'
+                                            : 'Aprovecha el precio de lanzamiento'}
                                     </div>
                                     <br />
                                     <span className="dl-old-price">$150.000 COP</span>
                                     <div className="dl-current-price">
-                                        $75.000 <span className="dl-currency">COP</span>
+                                        {DOMINIOS_FREE_ACCESS ? (
+                                            <>GRATIS</>
+                                        ) : (
+                                            <>$75.000 <span className="dl-currency">COP</span></>
+                                        )}
                                     </div>
                                 </div>
 
@@ -777,23 +785,26 @@ const DominiosLanding = ({ result, setTestResult }) => {
 
                                 <div className="dl-btn-buy-wrapper">
                                     <button onClick={handleAction} className="dl-btn-buy">
-                                        QUIERO MI MAPA DE CLARIDAD <Lock size={24} />
+                                        QUIERO MI MAPA DE CLARIDAD{' '}
+                                        {DOMINIOS_FREE_ACCESS ? <ArrowRight size={24} /> : <Lock size={24} />}
                                     </button>
                                     
-                                    {/* Iconos de Pago */}
-                                    <div style={{ 
-                                        display: 'flex', 
-                                        justifyContent: 'center', 
-                                        alignItems: 'center', 
-                                        gap: '20px', 
-                                        marginTop: '25px',
-                                        opacity: '0.9'
-                                    }}>
-                                        <img src="/Icono - Visa.png" alt="Visa" style={{ height: '28px', width: 'auto' }} />
-                                        <img src="/Icono - Mastercard.png" alt="Mastercard" style={{ height: '24px', width: 'auto' }} />
-                                        <img src="/Icono - Mercado pago.png" alt="Mercado Pago" style={{ height: '28px', width: 'auto' }} />
-                                        <img src="/Icono - Wompi.png" alt="Wompi" style={{ height: '24px', width: 'auto' }} />
-                                    </div>
+                                    {/* Iconos de Pago (solo visibles cuando el pago está activo) */}
+                                    {!DOMINIOS_FREE_ACCESS && (
+                                        <div style={{ 
+                                            display: 'flex', 
+                                            justifyContent: 'center', 
+                                            alignItems: 'center', 
+                                            gap: '20px', 
+                                            marginTop: '25px',
+                                            opacity: '0.9'
+                                        }}>
+                                            <img src="/Icono - Visa.png" alt="Visa" style={{ height: '28px', width: 'auto' }} />
+                                            <img src="/Icono - Mastercard.png" alt="Mastercard" style={{ height: '24px', width: 'auto' }} />
+                                            <img src="/Icono - Mercado pago.png" alt="Mercado Pago" style={{ height: '28px', width: 'auto' }} />
+                                            <img src="/Icono - Wompi.png" alt="Wompi" style={{ height: '24px', width: 'auto' }} />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -820,7 +831,9 @@ const DominiosLanding = ({ result, setTestResult }) => {
                             margin: '0 auto'
                         }}>
                             {[
-                                { icon: <CreditCard size={32} />, title: "1. Compra segura", desc: "Realizas el pago de forma segura a través de nuestra plataforma." },
+                                DOMINIOS_FREE_ACCESS
+                                    ? { icon: <Sparkles size={32} />, title: "1. Acceso gratuito", desc: "Ingresas sin costo para descubrir tu mapa de claridad hoy mismo." }
+                                    : { icon: <CreditCard size={32} />, title: "1. Compra segura", desc: "Realizas el pago de forma segura a través de nuestra plataforma." },
                                 { icon: <UserPlus size={32} />, title: "2. Registro rápido", desc: "Creas tu perfil básico para que podamos personalizar tus resultados." },
                                 { icon: <PlayCircle size={32} />, title: "3. Autodiagnóstico", desc: "Inicias la experiencia de reflexión profunda (toma 30-45 min)." },
                                 { icon: <Mail size={32} />, title: "4. Reporte al instante", desc: "Recibes tu análisis por correo o lo descargas en el momento." }

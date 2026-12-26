@@ -1073,7 +1073,9 @@ const Test360Espejo = () => {
       )}
 
       <footer className="t360-micro-footer">
-        © {new Date().getFullYear()} Auténticos · Todos los derechos reservados
+        © {new Date().getFullYear()} Auténticos ·{' '}
+        <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+        <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
       </footer>
     </div>
   );

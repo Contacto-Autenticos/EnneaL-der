@@ -109,6 +109,22 @@ export const NOTAS_DESBALANCE_COMPONENTES = {
   },
 };
 
+export const COMPONENT_SHORT_LABELS = {
+  'C04-A': 'Negociación',
+  'C04-B': 'Persuasión ética',
+  'C14-A': 'Creatividad',
+  'C14-B': 'Innovación aplicada',
+  'C17-A': 'Manejo sostenible del estrés',
+  'C17-B': 'Resiliencia',
+};
+
+export function formatComponenteNombre(componenteCodigo, componenteNombre, competenciaNombre) {
+  if (componenteCodigo && COMPONENT_SHORT_LABELS[componenteCodigo]) {
+    return COMPONENT_SHORT_LABELS[componenteCodigo];
+  }
+  return componenteNombre || competenciaNombre || '';
+}
+
 export function parseParametros(rows = []) {
   const result = { ...DEFAULT_PARAMETROS };
   for (const row of rows) {
@@ -233,7 +249,7 @@ export function calculateEspejoReport(items = [], respuestas = {}, abiertas = {}
     const rowId = item.componente_codigo || item.competencia_codigo;
     const isComponent = Boolean(item.componente_codigo);
     const nombre = isComponent
-      ? `${item.competencia_nombre} — ${item.componente_nombre}`
+      ? formatComponenteNombre(item.componente_codigo, item.componente_nombre, item.competencia_nombre)
       : item.competencia_nombre;
 
     if (!rowMap.has(rowId)) {

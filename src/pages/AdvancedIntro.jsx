@@ -85,68 +85,31 @@ const AdvancedIntro = ({ onRegister, user: existingUser, targetRoute = '/advance
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        // Validate access code if provided (forced or optional)
+        // Validate access code via secure server-side RPC
         if (requireAccessCode || accessCode.trim()) {
             try {
                 const cleanCode = accessCode.trim().toUpperCase();
-                const { data: codeData, error: fetchError } = await supabase
-                    .from('access_codes')
-                    .select('*')
-                    .eq('code', cleanCode)
-                    .single();
+                const { data: redeemData, error: redeemError } = await supabase.rpc('redeem_access_code', {
+                    p_code: cleanCode,
+                    p_email: normalizedEmail,
+                    p_program: 'Genuinos',
+                });
 
-                if (fetchError || !codeData) {
-                    setCodeError({ type: 'invalid', message: 'El código de acceso ingresado no existe o es inválido.' });
-                    setLoading(false);
-                    return;
-                }
-
-                const now = new Date();
-
-                // Validación de expiración
-                if (codeData.expires_at && new Date(codeData.expires_at) < now) {
-                    setCodeError({ type: 'invalid', message: 'El código de acceso ha expirado.' });
-                    setLoading(false);
-                    return;
-                }
-
-                // Validación de uso (solo para códigos de un solo uso)
-                if (!codeData.is_multi_use && codeData.is_used) {
-                    setCodeError({
-                        type: 'used',
-                        message: 'Este código de acceso ya fue utilizado. Puedes adquirir un nuevo acceso aquí.'
-                    });
-                    setLoading(false);
-                    return;
-                }
-
-                // Registrar uso (para ambos tipos)
-                console.log('Registrando uso del código:', { cleanCode, email: normalizedEmail });
-                const { error: updateError } = await supabase
-                    .from('access_codes')
-                    .update({
-                        is_used: true,
-                        used_by: normalizedEmail,
-                        used_at: now.toISOString(),
-                        used_in_program: 'Genuinos'
-                    })
-                    .eq('code', cleanCode);
-                
-                if (!updateError) {
-                    console.log('Uso registrado exitosamente en Supabase');
-                    // NUEVO: Registrar en el historial de usos
-                    await supabase.from('access_code_usages').insert([{
-                        code: cleanCode,
-                        user_email: normalizedEmail,
-                        program: 'Genuinos'
-                    }]);
-                } else {
-                    console.error('Error al actualizar uso del código:', updateError);
-                }
-
-                if (updateError) {
-                    console.error('Error updating access code:', updateError);
+                if (redeemError) {
+                    console.error('Error redeeming access code:', redeemError);
                     setCodeError({ type: 'invalid', message: 'Error procesando el código. Intenta nuevamente.' });
+                    setLoading(false);
+                    return;
+                }
+
+                if (!redeemData?.ok) {
+                    setCodeError({
+                        type: redeemData?.error_type === 'used' ? 'used' : 'invalid',
+                        message:
+                            redeemData?.error_type === 'used'
+                                ? 'Este código de acceso ya fue utilizado. Puedes adquirir un nuevo acceso aquí.'
+                                : redeemData?.message || 'El código de acceso ingresado no existe o es inválido.',
+                    });
                     setLoading(false);
                     return;
                 }

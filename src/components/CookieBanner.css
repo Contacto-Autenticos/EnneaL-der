@@ -1,0 +1,108 @@
+.t360-cookie-banner {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 950;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+.t360-cookie-inner {
+  pointer-events: auto;
+  max-width: 780px;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: 0 16px 40px rgba(0, 28, 44, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.t360-cookie-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 320px;
+}
+
+.t360-cookie-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(221, 190, 61, 0.18);
+  color: #8f6d0d;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.t360-cookie-copy strong {
+  display: block;
+  font-size: 0.85rem;
+  color: #002d44;
+  margin-bottom: 2px;
+}
+
+.t360-cookie-copy p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+.t360-cookie-copy a {
+  color: #002d44;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.t360-cookie-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.t360-cookie-btn-ghost {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.t360-cookie-btn-ghost:hover {
+  background: #e2e8f0;
+}
+
+.t360-cookie-btn-accept {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #c9a227 0%, #ddbe3d 55%, #f0d86c 100%);
+  color: #002d44;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.t360-cookie-btn-accept:hover {
+  filter: brightness(1.03);
+}

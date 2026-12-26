@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import {
-  Shield,
   LogOut,
   RefreshCw,
   Download,
@@ -19,6 +18,14 @@ import {
   ArrowRight,
   ShieldCheck,
   BarChart3,
+  Search,
+  Users,
+  MessageSquareWarning,
+  Building2,
+  ClipboardList,
+  X,
+  Trash2,
+  Phone,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { parseParametros, DEFAULT_PARAMETROS } from '../utils/test360Utils';
@@ -56,19 +63,116 @@ const Test360Facilitador = () => {
   const [tipoEvidencia, setTipoEvidencia] = useState('');
   const [cambiosContexto, setCambiosContexto] = useState('');
 
+  // Navegación por pestañas y filtros del listado
+  const [activeTab, setActiveTab] = useState('procesos'); // 'procesos' | 'b2b'
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('todos'); // 'todos' | 'activos_360' | 'por_moderar' | 'espejo' | 'liberados'
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+
+  const stats = useMemo(() => {
+    const total = procesos.length;
+    const activos360 = procesos.filter((p) => p.tipo === '360' && p.estado === 'abierto').length;
+    const porModerar = procesos.reduce((acc, p) => acc + Number(p.abiertas_pendientes || 0), 0);
+    const liberados = procesos.filter((p) => p.reporte_liberado).length;
+    return { total, activos360, porModerar, liberados };
+  }, [procesos]);
+
+  const filteredProcesos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return procesos.filter((p) => {
+      if (statusFilter === 'activos_360' && !(p.tipo === '360' && p.estado === 'abierto')) return false;
+      if (statusFilter === 'por_moderar' && !(Number(p.abiertas_pendientes || 0) > 0)) return false;
+      if (statusFilter === 'espejo' && p.tipo !== 'espejo') return false;
+      if (statusFilter === 'liberados' && !p.reporte_liberado) return false;
+      if (!q) return true;
+      const haystack = `${p.lider_nombre || ''} ${p.lider_apellido || ''} ${p.lider_email || ''} ${p.lider_telefono || ''} ${p.organizacion || ''}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [procesos, searchQuery, statusFilter]);
+
+  const buildWhatsAppUrl = (rawPhone) => {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (!digits) return null;
+    const normalized = digits.length === 10 && digits.startsWith('3') ? `57${digits}` : digits;
+    return `https://wa.me/${normalized}`;
+  };
+
+  const getEstadoBadge = (p) => {
+    if (p.reporte_liberado || p.estado === 'liberado') {
+      return { label: 'Reporte liberado', cls: 't360-status-liberado' };
+    }
+    if (p.tipo === '360' && p.estado === 'abierto') {
+      return { label: '360 Abierto', cls: 't360-status-abierto' };
+    }
+    if (p.tipo === '360' && p.estado === 'cerrado') {
+      return { label: '360 Cerrado', cls: 't360-status-cerrado' };
+    }
+    if (p.estado === 'espejo_completado') {
+      return { label: 'Espejo completado', cls: 't360-status-espejo' };
+    }
+    if (p.estado === 'borrador') {
+      return { label: 'En borrador', cls: 't360-status-borrador' };
+    }
+    return { label: `${p.tipo} · ${p.estado}`, cls: 't360-status-borrador' };
+  };
+
   useEffect(() => {
     document.title = 'Panel Facilitador · Test 360 | Auténticos';
 
+    let mounted = true;
+
+    const verifyAndSetSession = async (candidateSession) => {
+      if (!candidateSession) {
+        if (mounted) {
+          setSession(null);
+          setAuthLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const { data: isAllowed, error } = await supabase.rpc('t360_es_facilitador');
+        if (error || isAllowed !== true) {
+          const rejectedEmail = candidateSession.user?.email || 'esta cuenta';
+          await supabase.auth.signOut();
+          if (mounted) {
+            setSession(null);
+            setLoginError(
+              `Acceso denegado: la cuenta ${rejectedEmail} no está autorizada como facilitador de Auténticos.`
+            );
+            setAuthLoading(false);
+          }
+          return;
+        }
+
+        if (mounted) {
+          setLoginError('');
+          setSession(candidateSession);
+          setAuthLoading(false);
+        }
+      } catch {
+        await supabase.auth.signOut();
+        if (mounted) {
+          setSession(null);
+          setLoginError('No se pudo verificar tu autorización de facilitador.');
+          setAuthLoading(false);
+        }
+      }
+    };
+
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data?.session || null);
-      setAuthLoading(false);
+      verifyAndSetSession(data?.session || null);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
+      verifyAndSetSession(newSession);
     });
 
-    return () => listener?.subscription?.unsubscribe();
+    return () => {
+      mounted = false;
+      listener?.subscription?.unsubscribe();
+    };
   }, []);
 
   const loadDashboard = useCallback(async () => {
@@ -226,6 +330,31 @@ const Test360Facilitador = () => {
     } catch (err) {
       console.error('Error liberando reporte:', err);
       setActionMsg('Error al liberar el reporte.');
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeletingId(deleteTarget.id);
+      const { data, error } = await supabase.rpc('t360_facilitador_eliminar_proceso', {
+        p_proceso_id: deleteTarget.id,
+      });
+      if (error) throw error;
+      if (data?.deleted) {
+        setProcesos((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+        if (selectedProcesoId === deleteTarget.id) {
+          setSelectedProcesoId(null);
+          setInsumos(null);
+          setPreviewReporte(null);
+        }
+      }
+      setDeleteTarget(null);
+    } catch (err) {
+      console.error('Error eliminando proceso:', err);
+      alert(err?.message || 'No se pudo eliminar el proceso.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -421,7 +550,9 @@ const Test360Facilitador = () => {
         </main>
 
         <footer className="t360-micro-footer">
-          © {new Date().getFullYear()} Auténticos · Todos los derechos reservados
+          © {new Date().getFullYear()} Auténticos ·{' '}
+          <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+          <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
         </footer>
       </div>
     );
@@ -430,107 +561,282 @@ const Test360Facilitador = () => {
   return (
     <div className="t360-fac-shell">
       <header className="t360-fac-header">
-        <div className="t360-fac-header-left">
-          <Shield size={22} color="#ddbe3d" />
-          <div>
-            <h1>Panel de Facilitador · Test 360</h1>
-            <span>{session.user.email}</span>
+        <div className="t360-fac-header-inner">
+          <div className="t360-fac-header-left">
+            <img
+              src="/isotipo-test-360.webp"
+              alt="Test 360"
+              className="t360-fac-header-logo"
+            />
+            <div>
+              <h1>Panel de Facilitador · Test 360</h1>
+              <span>{session.user.email}</span>
+            </div>
           </div>
-        </div>
-        <div className="t360-fac-header-actions">
-          <button
-            type="button"
-            className="t360-fac-btn-gold"
-            onClick={handleExportPiloto}
-            disabled={exportingPiloto}
-          >
-            <Download size={15} /> {exportingPiloto ? 'Exportando...' : 'Exportar Piloto (.xlsx)'}
-          </button>
-          <button type="button" className="t360-fac-btn-light" onClick={loadDashboard}>
-            <RefreshCw size={15} />
-          </button>
-          <button
-            type="button"
-            className="t360-fac-btn-light t360-fac-btn-logout"
-            onClick={() => supabase.auth.signOut()}
-          >
-            <LogOut size={15} /> Salir
-          </button>
+          <div className="t360-fac-header-actions">
+            <button
+              type="button"
+              className="t360-fac-btn-gold"
+              onClick={handleExportPiloto}
+              disabled={exportingPiloto}
+              title="Exportar reporte de calibración (.xlsx)"
+            >
+              <Download size={14} /> {exportingPiloto ? 'Exportando...' : 'Excel'}
+            </button>
+            <button
+              type="button"
+              className="t360-fac-btn-light"
+              onClick={loadDashboard}
+              title="Actualizar listado"
+              aria-label="Actualizar listado"
+            >
+              <RefreshCw size={14} className={loadingList ? 't360-spin' : ''} />
+            </button>
+            <button
+              type="button"
+              className="t360-fac-btn-light t360-fac-btn-logout"
+              onClick={() => supabase.auth.signOut()}
+            >
+              <LogOut size={14} /> Salir
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="t360-fac-main">
         {!selectedProcesoId ? (
           <>
-          <Test360B2BPanel />
-          <section className="t360-fac-card">
-            <h2>Procesos registrados ({procesos.length})</h2>
-            {loadingList ? (
-              <p>Cargando procesos...</p>
-            ) : procesos.length === 0 ? (
-              <p className="t360-empty-note">Aún no hay procesos de Test 360 registrados.</p>
-            ) : (
-              <div className="t360-fac-table-wrap">
-                <table className="t360-fac-table">
-                  <thead>
-                    <tr>
-                      <th>Líder</th>
-                      <th>Tipo / Estado</th>
-                      <th>Evaluadores</th>
-                      <th>Alertas</th>
-                      <th>Reporte</th>
-                      <th>Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {procesos.map((p) => (
-                      <tr key={p.id}>
-                        <td>
-                          <strong>{p.lider_nombre} {p.lider_apellido || ''}</strong>
-                          <div className="t360-fac-sub">{p.lider_email}</div>
-                          {p.organizacion && <span className="t360-fac-org">{p.organizacion}</span>}
-                        </td>
-                        <td>
-                          <span className="t360-fac-badge">{p.tipo} · {p.estado}</span>
-                        </td>
-                        <td>
-                          <strong>{p.total_completados}</strong> / {p.total_invitados}
-                        </td>
-                        <td>
-                          {p.alertas_patron_uniforme > 0 && (
-                            <span className="t360-fac-warn">
-                              <AlertTriangle size={12} /> {p.alertas_patron_uniforme} patrón uniforme
-                            </span>
-                          )}
-                          {p.abiertas_pendientes > 0 && (
-                            <span className="t360-fac-pending">
-                              {p.abiertas_pendientes} abiertas por revisar
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          {p.reporte_liberado ? (
-                            <span className="t360-fac-ok"><CheckCircle2 size={14} /> Liberado</span>
-                          ) : (
-                            <span className="t360-fac-sub">Pendiente</span>
-                          )}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="t360-fac-btn-action"
-                            onClick={() => openProceso(p.id)}
-                          >
-                            <Eye size={14} /> Revisar
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* KPIs ejecutivos de resumen */}
+            <section className="t360-fac-kpi-grid" aria-label="Resumen de procesos">
+              <div className="t360-fac-kpi-card">
+                <span className="t360-fac-kpi-icon">
+                  <ClipboardList size={18} />
+                </span>
+                <div>
+                  <span className="t360-fac-kpi-label">Total procesos</span>
+                  <strong className="t360-fac-kpi-value">{stats.total}</strong>
+                </div>
               </div>
+              <div className="t360-fac-kpi-card">
+                <span className="t360-fac-kpi-icon t360-kpi-icon-gold">
+                  <Users size={18} />
+                </span>
+                <div>
+                  <span className="t360-fac-kpi-label">Ventanas 360 activas</span>
+                  <strong className="t360-fac-kpi-value">{stats.activos360}</strong>
+                </div>
+              </div>
+              <div className={`t360-fac-kpi-card ${stats.porModerar > 0 ? 't360-kpi-card-alert' : ''}`}>
+                <span className="t360-fac-kpi-icon t360-kpi-icon-amber">
+                  <MessageSquareWarning size={18} />
+                </span>
+                <div>
+                  <span className="t360-fac-kpi-label">Abiertas por moderar</span>
+                  <strong className="t360-fac-kpi-value">{stats.porModerar}</strong>
+                </div>
+              </div>
+              <div className="t360-fac-kpi-card">
+                <span className="t360-fac-kpi-icon t360-kpi-icon-green">
+                  <CheckCircle2 size={18} />
+                </span>
+                <div>
+                  <span className="t360-fac-kpi-label">Reportes liberados</span>
+                  <strong className="t360-fac-kpi-value">{stats.liberados}</strong>
+                </div>
+              </div>
+            </section>
+
+            {/* Pestañas principales */}
+            <nav className="t360-fac-tabs" aria-label="Secciones del panel">
+              <button
+                type="button"
+                className={`t360-fac-tab ${activeTab === 'procesos' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('procesos')}
+              >
+                <ClipboardList size={15} />
+                <span>Procesos registrados</span>
+                <span className="t360-fac-tab-count">{procesos.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`t360-fac-tab ${activeTab === 'b2b' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('b2b')}
+              >
+                <Building2 size={15} />
+                <span>Reporte B2B y M0 / M1</span>
+              </button>
+            </nav>
+
+            {activeTab === 'b2b' ? (
+              <Test360B2BPanel />
+            ) : (
+              <section className="t360-fac-card">
+                <div className="t360-fac-list-toolbar">
+                  <div className="t360-fac-search-box">
+                    <Search size={15} className="t360-fac-search-icon" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por líder, correo, celular u organización..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        className="t360-fac-search-clear"
+                        onClick={() => setSearchQuery('')}
+                        aria-label="Limpiar búsqueda"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="t360-fac-filter-pills" role="group" aria-label="Filtrar por estado">
+                    {[
+                      { id: 'todos', label: 'Todos' },
+                      { id: 'activos_360', label: '360 Activos' },
+                      { id: 'por_moderar', label: 'Por moderar' },
+                      { id: 'espejo', label: 'Solo espejo' },
+                      { id: 'liberados', label: 'Liberados' },
+                    ].map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        className={`t360-fac-filter-pill ${statusFilter === f.id ? 'is-active' : ''}`}
+                        onClick={() => setStatusFilter(f.id)}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {loadingList ? (
+                  <div className="t360-fac-empty-state">
+                    <Loader2 size={22} className="t360-spin" />
+                    <span>Cargando procesos...</span>
+                  </div>
+                ) : filteredProcesos.length === 0 ? (
+                  <div className="t360-fac-empty-state">
+                    <span>
+                      {procesos.length === 0
+                        ? 'Aún no hay procesos de Test 360 registrados.'
+                        : 'No hay procesos que coincidan con el filtro actual.'}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="t360-fac-table-wrap">
+                    <table className="t360-fac-table">
+                      <thead>
+                        <tr>
+                          <th>Líder</th>
+                          <th>Estado</th>
+                          <th>Evaluadores</th>
+                          <th>Moderación / Alertas</th>
+                          <th>Reporte</th>
+                          <th style={{ textAlign: 'right' }}>Acción</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredProcesos.map((p) => {
+                          const badge = getEstadoBadge(p);
+                          const totalInv = Number(p.total_invitados || 0);
+                          const totalComp = Number(p.total_completados || 0);
+                          const pct = totalInv > 0 ? Math.min(100, Math.round((totalComp / totalInv) * 100)) : 0;
+
+                          return (
+                            <tr key={p.id}>
+                              <td>
+                                <div className="t360-fac-leader-name">
+                                  {p.lider_nombre} {p.lider_apellido || ''}
+                                </div>
+                                <div className="t360-fac-sub">{p.lider_email}</div>
+                                {p.lider_telefono && (
+                                  <a
+                                    href={buildWhatsAppUrl(p.lider_telefono)}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="t360-fac-phone-link"
+                                    title="Escribir por WhatsApp"
+                                  >
+                                    <Phone size={12} /> {p.lider_telefono}
+                                  </a>
+                                )}
+                                {p.organizacion && <span className="t360-fac-org">{p.organizacion}</span>}
+                              </td>
+                              <td>
+                                <span className={`t360-fac-status-badge ${badge.cls}`}>
+                                  {badge.label}
+                                </span>
+                              </td>
+                              <td>
+                                {totalInv === 0 ? (
+                                  <span className="t360-fac-muted">Solo espejo</span>
+                                ) : (
+                                  <div className="t360-fac-eval-progress">
+                                    <span className="t360-fac-eval-nums">
+                                      <strong>{totalComp}</strong> / {totalInv}
+                                    </span>
+                                    <div className="t360-fac-eval-bar">
+                                      <div className="t360-fac-eval-fill" style={{ width: `${pct}%` }} />
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                              <td>
+                                <div className="t360-fac-alerts-cell">
+                                  {p.alertas_patron_uniforme > 0 && (
+                                    <span className="t360-fac-warn">
+                                      <AlertTriangle size={12} /> {p.alertas_patron_uniforme} patrón uniforme
+                                    </span>
+                                  )}
+                                  {p.abiertas_pendientes > 0 ? (
+                                    <span className="t360-fac-pending">
+                                      {p.abiertas_pendientes} abierta{p.abiertas_pendientes === 1 ? '' : 's'} por revisar
+                                    </span>
+                                  ) : (
+                                    !p.alertas_patron_uniforme && <span className="t360-fac-muted">Al día</span>
+                                  )}
+                                </div>
+                              </td>
+                              <td>
+                                {p.reporte_liberado ? (
+                                  <span className="t360-fac-ok"><CheckCircle2 size={14} /> Liberado</span>
+                                ) : (
+                                  <span className="t360-fac-muted">Pendiente</span>
+                                )}
+                              </td>
+                              <td style={{ textAlign: 'right' }}>
+                                <div className="t360-fac-row-actions">
+                                  <button
+                                    type="button"
+                                    className="t360-fac-btn-row"
+                                    onClick={() => openProceso(p.id)}
+                                  >
+                                    <Eye size={14} /> Revisar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="t360-fac-btn-delete"
+                                    onClick={() => setDeleteTarget(p)}
+                                    disabled={deletingId === p.id}
+                                    title="Eliminar proceso"
+                                    aria-label={`Eliminar proceso de ${p.lider_nombre}`}
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
             )}
-          </section>
           </>
         ) : (
           <div className="t360-fac-detail">
@@ -679,6 +985,57 @@ const Test360Facilitador = () => {
           </div>
         )}
       </main>
+
+      {/* Modal de confirmación para eliminar proceso */}
+      {deleteTarget && (
+        <div
+          className="t360-fac-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="t360-del-title"
+          onClick={() => !deletingId && setDeleteTarget(null)}
+        >
+          <div className="t360-fac-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="t360-fac-modal-icon">
+              <Trash2 size={20} />
+            </div>
+            <h3 id="t360-del-title">¿Eliminar este proceso de Supabase?</h3>
+            <p className="t360-fac-modal-desc">
+              Se eliminará permanentemente el registro de{' '}
+              <strong>
+                {deleteTarget.lider_nombre} {deleteTarget.lider_apellido || ''}
+              </strong>{' '}
+              ({deleteTarget.lider_email}), junto con sus invitaciones, respuestas y reportes asociados. Esta acción no se puede deshacer.
+            </p>
+            <div className="t360-fac-modal-actions">
+              <button
+                type="button"
+                className="t360-fac-btn-secondary"
+                onClick={() => setDeleteTarget(null)}
+                disabled={Boolean(deletingId)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="t360-fac-btn-danger"
+                onClick={handleConfirmDelete}
+                disabled={Boolean(deletingId)}
+              >
+                {deletingId ? (
+                  <>
+                    <Loader2 size={14} className="t360-spin" /> Eliminando...
+                  </>
+                ) : (
+                  <>
+                    <Trash2 size={14} /> Sí, eliminar
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

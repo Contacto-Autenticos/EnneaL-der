@@ -12,6 +12,7 @@ import {
   Check
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
+import { DOMINIOS_FREE_ACCESS } from '../config/dominiosConfig';
 import './EnesenciaCheckout.css';
 
 const MP_PUBLIC_KEY = import.meta.env.VITE_MP_PUBLIC_KEY || 'APP_USR-cabe2831-625a-4d84-8ffb-0a00174e9094';
@@ -121,6 +122,12 @@ const CheckoutFloatingField = ({
 export default function AutodiagPayment() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (DOMINIOS_FREE_ACCESS) {
+      navigate('/dominios', { replace: true });
+    }
+  }, [navigate]);
 
   const BASE_PRICE_COP = 75000;
   const REGULAR_PRICE_COP = 150000;

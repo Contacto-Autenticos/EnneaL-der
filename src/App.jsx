@@ -32,6 +32,7 @@ import { advancedEnneagramInfo } from './data/advancedInfo';
 import ScrollToTop from './components/ScrollToTop';
 import FloatingScrollToTop from './components/FloatingScrollToTop';
 import PwaInstallBanner from './components/PwaInstallBanner';
+import CookieBanner from './components/CookieBanner';
 import Analytics from './components/Analytics';
 import ErrorBoundary from './components/ErrorBoundary';
 import { sendWebPushNotification } from './utils/notifications';
@@ -91,6 +92,8 @@ const TemperamentoResult = lazy(() => lazyRetry(() => import('./pages/Temperamen
 const PresentationsDashboard = lazy(() => lazyRetry(() => import('./pages/PresentationsDashboard')));
 const PresentationEditorPage = lazy(() => lazyRetry(() => import('./pages/PresentationEditorPage')));
 const EnesenciaProgramCheckout = lazy(() => lazyRetry(() => import('./pages/EnesenciaProgramCheckout')));
+const LegalPage = lazy(() => lazyRetry(() => import('./pages/LegalPage')));
+const NotFound = lazy(() => lazyRetry(() => import('./pages/NotFound')));
 
 function App() {
   const [user, setUser] = useState(null);
@@ -302,6 +305,7 @@ Deseo Básico: ${details.motivations.desire}
       <ScrollToTop />
       <FloatingScrollToTop />
       <PwaInstallBanner />
+      <CookieBanner />
       <ErrorBoundary fallback={
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#002d44', color: '#ffffff', textAlign: 'center', padding: '20px' }}>
           <h2 style={{ color: '#ddbe3d', marginBottom: '10px' }}>Actualización de Sistema</h2>
@@ -523,8 +527,11 @@ Deseo Básico: ${details.motivations.desire}
           }
         />
 
-        {/* Redirect any other route to home */}
-        <Route path="*" element={<Navigate to="/eneagrama" replace />} />
+        <Route path="/politica-privacidad" element={<LegalPage type="privacidad" />} />
+        <Route path="/terminos-y-condiciones" element={<LegalPage type="terminos" />} />
+
+        {/* Página 404 personalizada */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Suspense>
       </ErrorBoundary>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
+import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import { sendWebPushNotification } from '../utils/notifications';
 import { Star, Shield, Target, BookOpen, Users, ArrowRight, CheckCircle2, Check, Play, ArrowLeft, Lock, Rocket, ChevronLeft, ChevronRight, ClipboardList, UserSearch, RefreshCw, Instagram, Linkedin, Globe } from 'lucide-react';
 import './CourseLanding.css';
@@ -599,7 +600,7 @@ const GenuinosLanding = () => {
 
                         {/* Right Column: Video */}
                         <div className="map-video-column mobile-img-top">
-                            <VideoLoopWithFlash src="/Videos/Eneagrama-Autenticos.mp4" />
+                            <VideoLoopWithFlash src={getEnesenciaMediaUrl("Videos/Eneagrama-Autenticos.mp4")} />
                         </div>
                     </div>
                 </div>

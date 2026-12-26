@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import {
     Star,
     ShieldCheck,
@@ -268,7 +269,7 @@ const EneagramaLanding = ({ result, setTestResult }) => {
                         <div className="el-hero-video-section">
                             <div className="el-video-square-wrapper">
                                 <video 
-                                    src="/Videos/Eneagrama-Autenticos-landing.mp4" 
+                                    src={getEnesenciaMediaUrl("Videos/Eneagrama-Autenticos-landing.mp4")} 
                                     className="el-hero-video"
                                     autoPlay 
                                     loop 
