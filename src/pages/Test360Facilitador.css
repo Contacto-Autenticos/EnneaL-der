@@ -973,3 +973,50 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Modo embebido dentro de /admin */
+.t360-fac-embedded {
+  min-height: auto;
+  background: transparent;
+  padding-bottom: 12px;
+}
+
+.t360-fac-main-embedded {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.t360-fac-embedded-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 16px rgba(0, 45, 68, 0.04);
+}
+
+.t360-fac-embedded-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.t360-fac-embedded-title h2 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 800;
+  color: #002d44;
+  line-height: 1.2;
+}
+
+.t360-fac-embedded-title p {
+  margin: 3px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}

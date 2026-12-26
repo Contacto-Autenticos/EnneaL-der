@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import { executiveKitData } from '../data/executiveKitInfo';
-import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, CreditCard, Calendar, Filter, Menu, User, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2 } from 'lucide-react';
+import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, BarChart3, CreditCard, Calendar, Filter, Menu, User, Users, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2, ShieldCheck, AlertTriangle, ArrowRight, Lock, Loader2, Search, Compass } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import ExecutiveKitTemplate from '../components/ExecutiveKitTemplate';
@@ -16,7 +16,11 @@ import {
 import { questions as staticQuestions } from '../data/questions';
 import { fascinantesDomains, fascinantesInterpretations } from '../data/fascinantesData';
 import { calculateDomainScores, getExpertAnalysis, DOMAIN_STYLES } from '../utils/fascinantesUtils';
+import './Test360Espejo.css';
+import './Test360Facilitador.css';
 import './Admin.css';
+
+const Test360Facilitador = React.lazy(() => import('./Test360Facilitador'));
 
 const Admin = () => {
     const navigate = useNavigate();
@@ -146,6 +150,15 @@ const Admin = () => {
     const [loadingWorkshop, setLoadingWorkshop] = useState(false);
     const [filterWorkshopName, setFilterWorkshopName] = useState('');
     const [filterWorkshopStatus, setFilterWorkshopStatus] = useState('');
+    const [filterWorkshopSearch, setFilterWorkshopSearch] = useState('');
+    const [filterSesionesSearch, setFilterSesionesSearch] = useState('');
+    const [filterBusinessSearch, setFilterBusinessSearch] = useState('');
+    const [filterCodesSearch, setFilterCodesSearch] = useState('');
+    const [workshopToDelete, setWorkshopToDelete] = useState(null);
+    const [deletingWorkshop, setDeletingWorkshop] = useState(false);
+    const [duplicatesCleanupTarget, setDuplicatesCleanupTarget] = useState(null);
+    const [cleaningDuplicates, setCleaningDuplicates] = useState(false);
+    const [workshopActionMsg, setWorkshopActionMsg] = useState('');
 
     // Chart State
     const [chartPeriod, setChartPeriod] = useState('days7'); // 'days7' | 'week' | 'month' | 'year'
@@ -302,19 +315,63 @@ const Admin = () => {
         }
     };
 
-    const fetchFascinantesResults = async () => {
+    const buildWhatsAppHref = (rawPhone) => {
+        const digits = String(rawPhone || '').replace(/\D/g, '');
+        if (!digits || digits.length < 7) return null;
+        const normalized = digits.length === 10 && digits.startsWith('3') ? `57${digits}` : digits;
+        return `https://wa.me/${normalized}`;
+    };
+
+    const handleDownloadWorkshopExcel = (rows, filename) => {
+        if (!rows || rows.length === 0) return;
+        const headers = ['Taller', 'Nombre', 'Correo', 'Celular', 'Ciudad', 'Fecha Registro', 'Estado', 'Valor Pagado'];
+        const csvLines = [headers.join(',')];
+        rows.forEach((r) => {
+            const normStatus = (r.payment_status || 'PENDING').toUpperCase();
+            const statusLabel = normStatus === 'APPROVED' ? 'PAGADO' : 'PENDIENTE';
+            const dateStr = r.created_at
+                ? new Date(r.created_at).toLocaleString('es-CO', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                })
+                : '';
+            const vals = [
+                r.workshop_name || 'Taller Eneagrama',
+                r.full_name || '',
+                r.email || '',
+                r.phone || '',
+                r.city || '',
+                dateStr,
+                statusLabel,
+                normStatus === 'APPROVED' && r.amount ? r.amount : ''
+            ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+            csvLines.push(vals.join(','));
+        });
+        const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${filename}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    };
+
+    const fetchFascinantesResults = async (overrideFrom, overrideTo) => {
         setLoadingFascinantes(true);
+        const fromVal = overrideFrom !== undefined ? overrideFrom : fascinantesDateFrom;
+        const toVal = overrideTo !== undefined ? overrideTo : fascinantesDateTo;
         try {
             let query = supabase
                 .from('fascinantes_results')
                 .select('*')
                 .order('created_at', { ascending: false });
 
-            if (fascinantesDateFrom) {
-                query = query.gte('created_at', `${fascinantesDateFrom}T00:00:00`);
+            if (fromVal) {
+                query = query.gte('created_at', `${fromVal}T00:00:00`);
             }
-            if (fascinantesDateTo) {
-                query = query.lte('created_at', `${fascinantesDateTo}T23:59:59`);
+            if (toVal) {
+                query = query.lte('created_at', `${toVal}T23:59:59`);
             }
 
             const { data, error } = await query;
@@ -346,19 +403,21 @@ const Admin = () => {
         }
     };
 
-    const fetchLiderazgoResults = async () => {
+    const fetchLiderazgoResults = async (overrideFrom, overrideTo) => {
         setLoadingLiderazgo(true);
+        const fromVal = overrideFrom !== undefined ? overrideFrom : liderazgoDateFrom;
+        const toVal = overrideTo !== undefined ? overrideTo : liderazgoDateTo;
         try {
             let query = supabase
                 .from('liderazgo_results')
                 .select('*')
                 .order('created_at', { ascending: false });
 
-            if (liderazgoDateFrom) {
-                query = query.gte('created_at', `${liderazgoDateFrom}T00:00:00`);
+            if (fromVal) {
+                query = query.gte('created_at', `${fromVal}T00:00:00`);
             }
-            if (liderazgoDateTo) {
-                query = query.lte('created_at', `${liderazgoDateTo}T23:59:59`);
+            if (toVal) {
+                query = query.lte('created_at', `${toVal}T23:59:59`);
             }
 
             const { data, error } = await query;
@@ -593,19 +652,21 @@ const Admin = () => {
         }
     };
 
-    const fetchTransactions = async () => {
+    const fetchTransactions = async (overrideFrom, overrideTo) => {
         setLoadingTransactions(true);
+        const fromVal = overrideFrom !== undefined ? overrideFrom : dateFrom;
+        const toVal = overrideTo !== undefined ? overrideTo : dateTo;
         try {
             let query = supabase
                 .from('transactions')
                 .select('*')
                 .order('created_at', { ascending: false });
 
-            if (dateFrom) {
-                query = query.gte('created_at', `${dateFrom}T00:00:00`);
+            if (fromVal) {
+                query = query.gte('created_at', `${fromVal}T00:00:00`);
             }
-            if (dateTo) {
-                query = query.lte('created_at', `${dateTo}T23:59:59`);
+            if (toVal) {
+                query = query.lte('created_at', `${toVal}T23:59:59`);
             }
 
             const { data, error } = await query;
@@ -690,66 +751,121 @@ const Admin = () => {
     const fetchWorkshopRegistrations = async () => {
         setLoadingWorkshop(true);
         try {
-            // Fetch workshop registrations from the specialized table
             const { data: registrations, error: registrationsError } = await supabase
                 .from('workshop_registrations')
                 .select('*')
                 .order('created_at', { ascending: false });
 
             if (registrationsError) throw registrationsError;
-            
-            let finalRegistrations = [];
-            if (registrations) {
-                const userHasApproved = new Set();
-                const latestPending = new Map();
-
-                // First pass: identify who has an APPROVED payment and find the latest PENDING for each user
-                registrations.forEach(reg => {
-                    const email = reg.email?.toLowerCase().trim();
-                    const wName = reg.workshop_name || '';
-                    if (email) {
-                        const key = `${email}_${wName}`;
-                        if (reg.payment_status === 'APPROVED') {
-                            userHasApproved.add(key);
-                        } else if (reg.payment_status === 'PENDING') {
-                            if (!latestPending.has(key)) {
-                                latestPending.set(key, reg.id); // since it's ordered by created_at desc, the first one we see is the latest
-                            }
-                        }
-                    }
-                });
-
-                // Second pass: filter the registrations
-                finalRegistrations = registrations.filter(reg => {
-                    const email = reg.email?.toLowerCase().trim();
-                    const wName = reg.workshop_name || '';
-                    if (!email) return true; // keep if no email
-
-                    const key = `${email}_${wName}`;
-
-                    if (reg.payment_status === 'APPROVED') {
-                        return true; // Always show all successful payments
-                    }
-
-                    if (reg.payment_status === 'PENDING') {
-                        // Hide if they eventually paid
-                        if (userHasApproved.has(key)) return false;
-                        
-                        // Hide if it's not their most recent pending attempt
-                        if (latestPending.get(key) !== reg.id) return false;
-                        
-                        return true;
-                    }
-                    
-                    return true;
-                });
-            }
-
-            setWorkshopRegistrations(finalRegistrations);
+            setWorkshopRegistrations(registrations || []);
         } catch (error) {
             console.error('Error fetching workshop registrations:', error);
         } finally {
             setLoadingWorkshop(false);
+        }
+    };
+
+    const isWorkshopRowPaid = (r) => {
+        const s = (r?.payment_status || 'PENDING').toUpperCase();
+        return s === 'APPROVED' || s === 'PAID';
+    };
+
+    const getWorkshopPersonKey = (r) => {
+        const email = (r?.email || '').trim().toLowerCase();
+        const phone = String(r?.phone || '').replace(/\D/g, '');
+        const person = email || phone;
+        if (!person) return null;
+        const wName = (r?.workshop_name || 'Taller Eneagrama').trim().toLowerCase();
+        return `${person}::${wName}`;
+    };
+
+    /**
+     * Identifica registros duplicados SIN pago confirmado (mismo contacto + mismo taller).
+     * - Nunca marca registros con pago confirmado (APPROVED/PAID).
+     * - Si el contacto ya pagó ese taller, marca todos sus intentos pendientes de ese taller.
+     * - Si no ha pagado, conserva el intento más reciente y marca los anteriores repetidos.
+     */
+    const findDuplicatePendingWorkshops = (rows) => {
+        const ordered = [...(rows || [])].sort(
+            (a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)
+        );
+        const paidKeys = new Set();
+        ordered.forEach((r) => {
+            if (isWorkshopRowPaid(r)) {
+                const key = getWorkshopPersonKey(r);
+                if (key) paidKeys.add(key);
+            }
+        });
+
+        const keptLatestPending = new Set();
+        const removable = [];
+
+        ordered.forEach((r) => {
+            if (isWorkshopRowPaid(r)) return;
+            const key = getWorkshopPersonKey(r);
+            if (!key) return;
+
+            if (paidKeys.has(key)) {
+                removable.push(r);
+                return;
+            }
+            if (keptLatestPending.has(key)) {
+                removable.push(r);
+            } else {
+                keptLatestPending.add(key);
+            }
+        });
+
+        return removable;
+    };
+
+    const handleConfirmDeleteWorkshop = async () => {
+        if (!workshopToDelete?.id) return;
+        setDeletingWorkshop(true);
+        try {
+            const { error } = await supabase
+                .from('workshop_registrations')
+                .delete()
+                .eq('id', workshopToDelete.id);
+
+            if (error) throw error;
+            setWorkshopRegistrations((prev) => prev.filter((item) => item.id !== workshopToDelete.id));
+            setWorkshopActionMsg(`Registro de "${workshopToDelete.full_name || workshopToDelete.email || 'participante'}" eliminado en Supabase.`);
+            setTimeout(() => setWorkshopActionMsg(''), 4500);
+            setWorkshopToDelete(null);
+        } catch (error) {
+            console.error('Error eliminando inscripción:', error);
+            alert('No se pudo eliminar el registro en Supabase. Verifica tu sesión e intenta nuevamente.');
+        } finally {
+            setDeletingWorkshop(false);
+        }
+    };
+
+    const handleConfirmCleanDuplicates = async () => {
+        const rowsToDelete = duplicatesCleanupTarget?.rows || [];
+        if (rowsToDelete.length === 0) return;
+        setCleaningDuplicates(true);
+        try {
+            const ids = rowsToDelete.map((r) => r.id).filter(Boolean);
+            // Borrado por lotes seguros de 50 en Supabase
+            for (let i = 0; i < ids.length; i += 50) {
+                const batch = ids.slice(i, i + 50);
+                const { error } = await supabase
+                    .from('workshop_registrations')
+                    .delete()
+                    .in('id', batch);
+                if (error) throw error;
+            }
+            const idSet = new Set(ids);
+            setWorkshopRegistrations((prev) => prev.filter((item) => !idSet.has(item.id)));
+            setWorkshopActionMsg(`Se eliminaron ${ids.length} inscripciones duplicadas pendientes en Supabase.`);
+            setTimeout(() => setWorkshopActionMsg(''), 5500);
+            setDuplicatesCleanupTarget(null);
+        } catch (error) {
+            console.error('Error limpiando duplicados:', error);
+            alert('Ocurrió un error al eliminar los duplicados en Supabase.');
+        } finally {
+            setCleaningDuplicates(false);
         }
     };
 
@@ -1423,97 +1539,179 @@ const Admin = () => {
 
     if (authChecking) {
         return (
-            <div className="admin-login-wrapper">
-                <div className="admin-login-card">
-                    <img src="/Logo-admin.png" alt="Enesencia Logo" className="admin-login-logo" />
-                    <p style={{ color: '#cbd5e1', marginTop: 12 }}>Verificando sesión segura...</p>
-                </div>
+            <div className="t360-fac-shell t360-fac-center">
+                <Loader2 size={28} className="t360-spin" />
             </div>
         );
     }
 
     if (!isAuthenticated) {
         return (
-            <div className="admin-login-wrapper">
-                <div className="admin-login-card">
-                    <img
-                        src="/Logo-admin.png"
-                        alt="Enesencia Logo"
-                        className="admin-login-logo"
-                    />
-                    <h2>Acceso Administrativo</h2>
-                    {loginError && <div className="admin-login-error">{loginError}</div>}
+            <div className="t360-shell">
+                <div className="t360-topbar">
+                    <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+                </div>
 
-                    <button
-                        type="button"
-                        onClick={handleGoogleLogin}
-                        disabled={loggingIn}
-                        style={{
-                            width: '100%',
-                            height: '48px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '10px',
-                            background: '#ffffff',
-                            color: '#002d44',
-                            border: '1.5px solid #cbd5e1',
-                            borderRadius: '12px',
-                            fontSize: '0.94rem',
-                            fontWeight: 700,
-                            cursor: loggingIn ? 'not-allowed' : 'pointer',
-                            marginBottom: '16px',
-                        }}
-                    >
-                        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-                        </svg>
-                        Continuar con Google
-                    </button>
+                <main className="t360-main t360-main-wide">
+                    <div className="t360-split-card">
+                        <aside className="t360-split-aside">
+                            <div className="t360-aside-top">
+                                <img
+                                    src="/logo-moneda.png"
+                                    alt="Auténticos Global Leadership"
+                                    className="t360-aside-faro"
+                                />
+                                <div className="t360-brand-lockup admin-login-lockup">
+                                    <h2 className="t360-aside-title admin-login-aside-title">
+                                        ENESENCIA <span>ADMIN</span>
+                                    </h2>
+                                    <span className="t360-brand-rule" aria-hidden="true" />
+                                    <p className="t360-aside-subtitle admin-login-aside-subtitle">GESTIÓN DE PROGRAMAS</p>
+                                </div>
+                                <p className="t360-aside-desc">
+                                    Espacio privado para el equipo administrador de Auténticos.
+                                </p>
+                            </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px', color: '#94a3b8', fontSize: '0.74rem', letterSpacing: '0.06em' }}>
-                        <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.16)' }} />
-                        <span>O CON CORREO Y CONTRASEÑA</span>
-                        <span style={{ flex: 1, height: '1px', background: 'rgba(255,255,255,0.16)' }} />
-                    </div>
+                            <div className="t360-aside-pillars">
+                                <div className="t360-pillar-item">
+                                    <span className="t360-pillar-icon"><ShieldCheck size={17} /></span>
+                                    <div className="t360-pillar-copy">
+                                        <strong>Programas y diagnósticos</strong>
+                                        <span>Gestiona Genuinos, Fascinantes, Liderazgo y Empresarial</span>
+                                    </div>
+                                </div>
+                                <div className="t360-pillar-item">
+                                    <span className="t360-pillar-icon"><CreditCard size={17} /></span>
+                                    <div className="t360-pillar-copy">
+                                        <strong>Códigos, cupones y pagos</strong>
+                                        <span>Administra accesos, descuentos, afiliados y transacciones</span>
+                                    </div>
+                                </div>
+                                <div className="t360-pillar-item">
+                                    <span className="t360-pillar-icon"><BarChart3 size={17} /></span>
+                                    <div className="t360-pillar-copy">
+                                        <strong>Reportes y analítica</strong>
+                                        <span>Consulta resultados, descarga PDFs y revisa métricas</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </aside>
 
-                    <form onSubmit={handleLogin}>
-                        <input
-                            type="email"
-                            className="admin-login-input"
-                            placeholder="Correo de administrador"
-                            value={usernameInput}
-                            onChange={(e) => setUsernameInput(e.target.value)}
-                            required
-                            style={{ marginBottom: '15px' }}
-                        />
-                        <div className="password-input-container">
-                            <input
-                                type={showPassword ? "text" : "password"}
-                                className="admin-login-input"
-                                placeholder="Contraseña"
-                                value={passwordInput}
-                                onChange={(e) => setPasswordInput(e.target.value)}
-                                required
-                            />
+                        <div className="t360-split-content">
+                            <h1 className="t360-title">
+                                Acceso <span className="t360-title-gold">Administrativo</span>
+                            </h1>
+                            <p className="t360-welcome-copy" style={{ marginBottom: 22 }}>
+                                Ingresa con tu cuenta autorizada de Auténticos para gestionar programas, diagnósticos, accesos y reportes.
+                            </p>
+
+                            {loginError && (
+                                <div className="t360-alert-error" role="alert">
+                                    <AlertTriangle size={16} />
+                                    <span>{loginError}</span>
+                                </div>
+                            )}
+
                             <button
                                 type="button"
-                                className="password-toggle-btn"
-                                onClick={() => setShowPassword(!showPassword)}
-                                tabIndex="-1"
-                                aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                                className="t360-google-btn"
+                                onClick={handleGoogleLogin}
+                                disabled={loggingIn}
                             >
-                                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.86z" />
+                                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z" />
+                                    <path fill="#FBBC05" d="M5.28 14.29A7.22 7.22 0 0 1 4.9 12c0-.79.14-1.56.38-2.29v-3.1H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z" />
+                                    <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.94 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z" />
+                                </svg>
+                                <span>Continuar con Google</span>
                             </button>
+
+                            <div className="t360-null-divider" style={{ margin: '18px 0' }}>
+                                <span>O ingresa con correo y contraseña</span>
+                            </div>
+
+                            <form onSubmit={handleLogin} className="t360-form">
+                                <div className="t360-float-field">
+                                    <span className="t360-float-icon"><Mail size={18} /></span>
+                                    <input
+                                        id="admin-email"
+                                        type="email"
+                                        inputMode="email"
+                                        autoComplete="email"
+                                        enterKeyHint="next"
+                                        className="t360-float-input"
+                                        placeholder=" "
+                                        value={usernameInput}
+                                        onChange={(e) => setUsernameInput(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                                                e.preventDefault();
+                                                document.getElementById('admin-pass')?.focus();
+                                            }
+                                        }}
+                                        required
+                                    />
+                                    <label htmlFor="admin-email" className="t360-float-label">
+                                        Correo de administrador
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="t360-field-next-btn"
+                                        onClick={() => document.getElementById('admin-pass')?.focus()}
+                                        title="Pasar a contraseña"
+                                    >
+                                        <ArrowRight size={16} />
+                                    </button>
+                                </div>
+
+                                <div className="t360-float-field">
+                                    <span className="t360-float-icon"><Lock size={18} /></span>
+                                    <input
+                                        id="admin-pass"
+                                        type={showPassword ? 'text' : 'password'}
+                                        autoComplete="current-password"
+                                        enterKeyHint="go"
+                                        className="t360-float-input"
+                                        placeholder=" "
+                                        value={passwordInput}
+                                        onChange={(e) => setPasswordInput(e.target.value)}
+                                        required
+                                    />
+                                    <label htmlFor="admin-pass" className="t360-float-label">
+                                        Contraseña
+                                    </label>
+                                    <button
+                                        type="button"
+                                        className="t360-field-next-btn"
+                                        onClick={() => setShowPassword((v) => !v)}
+                                        title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                        aria-label={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                                    >
+                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+
+                                <button type="submit" className="t360-btn-primary t360-btn-full" disabled={loggingIn}>
+                                    {loggingIn ? (
+                                        <>
+                                            <Loader2 size={17} className="t360-spin" /> Ingresando...
+                                        </>
+                                    ) : (
+                                        'Ingresar'
+                                    )}
+                                </button>
+                            </form>
                         </div>
-                        <button type="submit" className="admin-btn-login" disabled={loggingIn}>
-                            {loggingIn ? 'Ingresando...' : 'Iniciar Sesión'}
-                        </button>
-                    </form>
-                </div>
+                    </div>
+                </main>
+
+                <footer className="t360-micro-footer">
+                    © {new Date().getFullYear()} Auténticos ·{' '}
+                    <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+                    <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
+                </footer>
             </div>
         );
     }
@@ -1551,17 +1749,46 @@ const Admin = () => {
             {/* ── SIDEBAR ── */}
             <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}>
                 <div className="admin-sidebar-brand">
-                    <img src={getAdminLogo()} alt="Logo" className="admin-sidebar-logo" />
-                    <span className="admin-sidebar-brand-name">Enesencia Admin</span>
+                    <img src="/logo-moneda.png" alt="Auténticos" className="admin-sidebar-logo" />
+                    <div className="admin-sidebar-brand-copy">
+                        <span className="admin-sidebar-brand-name">ENESENCIA <span>ADMIN</span></span>
+                        <span className="admin-sidebar-brand-sub">Gestión de programas</span>
+                    </div>
                 </div>
 
                 <nav className="admin-sidebar-nav">
+                    <div className="admin-nav-group-label">Operación</div>
+                    <button className={`admin-nav-item ${activeSection === 'inscripciones' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('inscripciones'); setIsMobileSidebarOpen(false); }}>
+                        <Calendar size={16} /> Inscripciones Taller
+                    </button>
+                    <button className={`admin-nav-item ${activeSection === 'sesiones-info' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('sesiones-info'); setIsMobileSidebarOpen(false); }}>
+                        <Users size={16} /> Sesiones Info MLT
+                    </button>
                     <button className={`admin-nav-item ${activeSection === 'diagnostico-empresarial' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('diagnostico-empresarial'); setIsMobileSidebarOpen(false); }}
-                        style={{ marginBottom: '15px', backgroundColor: activeSection === 'diagnostico-empresarial' ? 'rgba(184, 155, 45, 0.2)' : 'transparent', border: '1px solid rgba(184, 155, 45, 0.3)' }}>
-                        <BarChart2 size={17} /> Diagnóstico Empr.
+                        onClick={() => { setActiveSection('diagnostico-empresarial'); setIsMobileSidebarOpen(false); }}>
+                        <BarChart2 size={16} /> Diagnóstico Empr.
+                    </button>
+                    <button
+                        type="button"
+                        className={`admin-nav-item admin-nav-item-360 ${activeSection === 'test-360' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('test-360'); setIsMobileSidebarOpen(false); }}
+                    >
+                        <Compass size={16} /> Panel Test 360
                     </button>
 
+                    <div className="admin-nav-group-label">Accesos y enlaces</div>
+                    <button className={`admin-nav-item ${activeSection === 'codigos' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('codigos'); setIsMobileSidebarOpen(false); }}>
+                        <Key size={16} /> Códigos de acceso
+                    </button>
+                    <button className={`admin-nav-item ${activeSection === 'compartir' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('compartir'); setIsMobileSidebarOpen(false); }}>
+                        <Link size={16} /> Links para compartir
+                    </button>
+
+                    <div className="admin-nav-group-label">Programas</div>
                     <button 
                         className={`admin-nav-program ${expandedProgram === 'genuinos' ? 'active' : ''}`}
                         onClick={() => setExpandedProgram(expandedProgram === 'genuinos' ? null : 'genuinos')}
@@ -1572,32 +1799,24 @@ const Admin = () => {
                     
                     {expandedProgram === 'genuinos' && (
                         <div className="admin-nav-program-content">
-                            <button className={`admin-nav-item ${activeSection === 'codigos' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('codigos'); setIsMobileSidebarOpen(false); }}>
-                                <Key size={17} /> Códigos de acceso
-                            </button>
                             <button className={`admin-nav-item ${activeSection === 'cupones' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('cupones'); setIsMobileSidebarOpen(false); }}>
-                                <Ticket size={17} /> Descuentos
+                                <Ticket size={16} /> Descuentos
                             </button>
                             <button className={`admin-nav-item ${activeSection === 'afiliados' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('afiliados'); setIsMobileSidebarOpen(false); }}>
-                                <Plus size={17} /> Afiliados
-                            </button>
-                            <button className={`admin-nav-item ${activeSection === 'compartir' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('compartir'); setIsMobileSidebarOpen(false); }}>
-                                <Link size={17} /> Compartir
+                                <Plus size={16} /> Afiliados
                             </button>
                             <button className={`admin-nav-item ${activeSection === 'plan' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('plan'); setIsMobileSidebarOpen(false); }}>
-                                <Download size={17} /> Plan de acción
+                                <Download size={16} /> Plan de acción
                             </button>
 
                             <button
                                 className={`admin-nav-item ${activeSection === 'preguntas-inicial' || activeSection === 'preguntas-avanzado' ? 'active' : ''}`}
                                 onClick={() => setPreguntasOpen(o => !o)}>
-                                <HelpCircle size={17} /> Preguntas
-                                <ChevronDown size={17} style={{ transform: preguntasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                                <HelpCircle size={16} /> Preguntas
+                                <ChevronDown size={15} style={{ transform: preguntasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
                             </button>
                             {preguntasOpen && (
                                 <div className="admin-nav-subitems">
@@ -1615,8 +1834,8 @@ const Admin = () => {
                             <button
                                 className={`admin-nav-item ${activeSection === 'respuestas-inicial' || activeSection === 'respuestas-avanzado' ? 'active' : ''}`}
                                 onClick={() => setRespuestasOpen(o => !o)}>
-                                <Lightbulb size={17} /> Respuestas
-                                <ChevronDown size={17} style={{ transform: respuestasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                                <Lightbulb size={16} /> Respuestas
+                                <ChevronDown size={15} style={{ transform: respuestasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
                             </button>
                             {respuestasOpen && (
                                 <div className="admin-nav-subitems">
@@ -1633,16 +1852,15 @@ const Admin = () => {
 
                             <button className={`admin-nav-item ${activeSection === 'graficas' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('graficas'); setIsMobileSidebarOpen(false); }}>
-                                <BarChart2 size={17} /> Gráficas
+                                <BarChart2 size={16} /> Gráficas
                             </button>
                             <button className={`admin-nav-item ${activeSection === 'transacciones' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('transacciones'); setIsMobileSidebarOpen(false); }}>
-                                <CreditCard size={17} /> Transacciones
+                                <CreditCard size={16} /> Transacciones
                             </button>
                         </div>
                     )}
 
-                    {/* --- OTHER PROGRAMS (Placeholders) --- */}
                     <button 
                         className={`admin-nav-program ${expandedProgram === 'fascinantes' ? 'active' : ''}`}
                         onClick={() => setExpandedProgram(expandedProgram === 'fascinantes' ? null : 'fascinantes')}
@@ -1652,17 +1870,13 @@ const Admin = () => {
                     </button>
                     {expandedProgram === 'fascinantes' && (
                         <div className="admin-nav-program-content">
-                            <button className={`admin-nav-item ${activeSection === 'codigos' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('codigos'); setIsMobileSidebarOpen(false); }}>
-                                <Key size={17} /> Códigos de acceso
-                            </button>
                             <button className={`admin-nav-item ${activeSection === 'fascinantes-anonimos' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('fascinantes-anonimos'); setIsMobileSidebarOpen(false); }}>
-                                Usuarios Anónimos
+                                <User size={15} /> Usuarios Anónimos
                             </button>
                             <button className={`admin-nav-item ${activeSection === 'fascinantes-registrados' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('fascinantes-registrados'); setIsMobileSidebarOpen(false); }}>
-                                Usuarios Registrados
+                                <Users size={15} /> Usuarios Registrados
                             </button>
                         </div>
                     )}
@@ -1678,95 +1892,63 @@ const Admin = () => {
                         <div className="admin-nav-program-content">
                             <button className={`admin-nav-item ${activeSection === 'extraordinarios-liderazgo' ? 'active' : ''}`}
                                 onClick={() => { setActiveSection('extraordinarios-liderazgo'); setIsMobileSidebarOpen(false); }}>
-                                <Award size={17} /> Test de Liderazgo
+                                <Award size={16} /> Test de Liderazgo
                             </button>
                         </div>
                     )}
 
                     <button 
-                        className={`admin-nav-program ${expandedProgram === 'trascendentes' ? 'active' : ''}`}
+                        className={`admin-nav-program admin-nav-program-muted ${expandedProgram === 'trascendentes' ? 'active' : ''}`}
                         onClick={() => setExpandedProgram(expandedProgram === 'trascendentes' ? null : 'trascendentes')}
                     >
-                        TRASCENDENTES
-                        <ChevronDown size={14} style={{ transform: expandedProgram === 'trascendentes' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                        <span>TRASCENDENTES</span>
+                        <span className="admin-nav-soon-pill">Pronto</span>
                     </button>
                     {expandedProgram === 'trascendentes' && (
                         <div className="admin-nav-program-content placeholder">
-                            <span>Próximamente...</span>
+                            <span>Módulo en preparación.</span>
                         </div>
                     )}
 
                     <button 
-                        className={`admin-nav-program ${expandedProgram === 'conscientes' ? 'active' : ''}`}
+                        className={`admin-nav-program admin-nav-program-muted ${expandedProgram === 'conscientes' ? 'active' : ''}`}
                         onClick={() => setExpandedProgram(expandedProgram === 'conscientes' ? null : 'conscientes')}
                     >
-                        CONSCIENTES
-                        <ChevronDown size={14} style={{ transform: expandedProgram === 'conscientes' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                        <span>CONSCIENTES</span>
+                        <span className="admin-nav-soon-pill">Pronto</span>
                     </button>
                     {expandedProgram === 'conscientes' && (
                         <div className="admin-nav-program-content placeholder">
-                            <span>Próximamente...</span>
+                            <span>Módulo en preparación.</span>
                         </div>
                     )}
-
-                    <div style={{ marginTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
-                        <button className={`admin-nav-item ${activeSection === 'inscripciones' ? 'active' : ''}`}
-                            onClick={() => { setActiveSection('inscripciones'); setIsMobileSidebarOpen(false); }}>
-                            <Calendar size={17} /> Inscripciones Taller
-                        </button>
-                        <button className={`admin-nav-item ${activeSection === 'sesiones-info' ? 'active' : ''}`}
-                            onClick={() => { setActiveSection('sesiones-info'); setIsMobileSidebarOpen(false); }}>
-                            <Calendar size={17} /> Sesiones Info MLT
-                        </button>
-                    </div>
                 </nav>
 
                 <div 
                     className="admin-sidebar-user-info" 
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    style={{
-                        padding: '15px 20px',
-                        borderTop: '1px solid rgba(255,255,255,0.1)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '10px',
-                        color: '#e2e8f0',
-                        fontSize: '0.9rem',
-                        marginTop: 'auto',
-                        cursor: 'pointer'
-                    }}
+                    title={adminEmail || 'Administrador'}
                 >
-                    <div style={{
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '50%',
-                        backgroundColor: '#b89b2d',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: '#0f172a',
-                        fontWeight: 'bold',
-                        flexShrink: 0
-                    }}>
+                    <div className="admin-sidebar-avatar">
                         {adminEmail ? adminEmail.charAt(0).toUpperCase() : 'A'}
                     </div>
-                    <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flexGrow: 1 }}>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Conectado como</div>
-                        <div style={{ fontWeight: '500' }}>{adminEmail || 'Administrador'}</div>
+                    <div className="admin-sidebar-user-meta">
+                        <div className="admin-sidebar-user-label">Administrador</div>
+                        <div className="admin-sidebar-user-email">{adminEmail || 'Administrador'}</div>
                     </div>
-                    <ChevronDown size={16} style={{ transform: isUserMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#94a3b8' }} />
+                    <ChevronDown size={15} style={{ transform: isUserMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#94a3b8', flexShrink: 0 }} />
                 </div>
                 
                 {isUserMenuOpen && (
-                    <div style={{ backgroundColor: 'rgba(0,0,0,0.2)', paddingBottom: '10px' }}>
-                        <button onClick={handleSubscribeToPush} className="admin-sidebar-logout" style={{ marginTop: '0', borderTop: 'none', color: '#10b981' }}>
-                            <Bell size={16} /> Suscribirse a alertas
+                    <div className="admin-sidebar-user-menu">
+                        <button onClick={handleSubscribeToPush} className="admin-sidebar-logout admin-sidebar-action-alert">
+                            <Bell size={15} /> Suscribirse a alertas
                         </button>
-                        <button onClick={() => navigate('/')} className="admin-sidebar-logout" style={{ marginTop: '0', borderTop: 'none', color: '#b89b2d' }}>
-                            <Home size={16} /> Volver a Inicio
+                        <button onClick={() => navigate('/')} className="admin-sidebar-logout admin-sidebar-action-home">
+                            <Home size={15} /> Volver al portal
                         </button>
-                        <button onClick={handleLogout} className="admin-sidebar-logout" style={{ marginTop: '0', borderTop: 'none' }}>
-                            <LogOut size={16} /> Cerrar sesión
+                        <button onClick={handleLogout} className="admin-sidebar-logout admin-sidebar-logout-danger">
+                            <LogOut size={15} /> Cerrar sesión
                         </button>
                     </div>
                 )}
@@ -1775,15 +1957,57 @@ const Admin = () => {
             {/* ── MAIN CONTENT ── */}
             <main className="admin-main">
 
+                {/* ── SECTION: Panel Test 360 (Embebido) ── */}
+                {activeSection === 'test-360' && (
+                    <React.Suspense
+                        fallback={
+                            <div className="admin-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '48px', color: '#002d44' }}>
+                                <Loader2 size={20} className="t360-spin" /> Cargando Panel Test 360...
+                            </div>
+                        }
+                    >
+                        <Test360Facilitador embedded />
+                    </React.Suspense>
+                )}
+
                 {/* ── SECTION: Diagnóstico Empresarial ── */}
-                {activeSection === 'diagnostico-empresarial' && (
+                {activeSection === 'diagnostico-empresarial' && (() => {
+                    const qBiz = filterBusinessSearch.trim().toLowerCase();
+                    const filteredBiz = businessResults.filter((r) => {
+                        if (!qBiz) return true;
+                        const haystack = `${r.company_name || ''} ${r.resp_name || ''} ${r.resp_lastname || ''} ${r.resp_role || ''} ${r.email || ''} ${r.phone || ''}`.toLowerCase();
+                        return haystack.includes(qBiz);
+                    });
+
+                    return (
                     <div className="admin-card">
-                        <div className="admin-card-header">
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
+                        <div className="admin-card-header responses-header-flex">
+                            <div>
                                 <h2><BarChart2 size={20} /> Diagnósticos Empresariales</h2>
-                                <button onClick={fetchBusinessResults} className="btn-refresh" disabled={loadingBusiness}>
+                                <p className="admin-section-subtitle">Empresas evaluadas y descarga de reportes ejecutivos PDF</p>
+                            </div>
+                            <div className="header-actions-group">
+                                <span className="registros-badge">{filteredBiz.length} registros</span>
+                                <button onClick={fetchBusinessResults} className="btn-refresh-boxed" disabled={loadingBusiness} title="Actualizar">
                                     <RefreshCw size={16} className={loadingBusiness ? 'spinning' : ''} />
                                 </button>
+                            </div>
+                        </div>
+
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar empresa, solicitante, cargo o correo..."
+                                    value={filterBusinessSearch}
+                                    onChange={(e) => setFilterBusinessSearch(e.target.value)}
+                                />
+                                {filterBusinessSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterBusinessSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
                             </div>
                         </div>
 
@@ -1794,40 +2018,62 @@ const Admin = () => {
                                         <th>Empresa</th>
                                         <th>Solicitante</th>
                                         <th>Cargo</th>
-                                        <th>Email</th>
+                                        <th>Correo</th>
                                         <th>Teléfono</th>
                                         <th style={{ textAlign: 'center' }}>Reporte</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {loadingBusiness ? (
-                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>Cargando diagnósticos...</td></tr>
-                                    ) : businessResults.length === 0 ? (
-                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado registros.</td></tr>
+                                        <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>Cargando diagnósticos...</td></tr>
+                                    ) : filteredBiz.length === 0 ? (
+                                        <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado registros.</td></tr>
                                     ) : (
-                                        businessResults.map((r) => (
+                                        filteredBiz.map((r) => {
+                                            const waHref = buildWhatsAppHref(r.phone);
+                                            return (
                                             <tr key={r.id}>
-                                                <td style={{ fontWeight: '600' }}>{r.company_name}</td>
+                                                <td style={{ fontWeight: '700', color: '#002d44' }}>{r.company_name}</td>
                                                 <td>{r.resp_name} {r.resp_lastname}</td>
                                                 <td>{r.resp_role}</td>
-                                                <td>{r.email}</td>
-                                                <td>{r.phone}</td>
+                                                <td>
+                                                    <div className="admin-email-cell">
+                                                        <span>{r.email}</span>
+                                                        {r.email && (
+                                                            <button
+                                                                type="button"
+                                                                className="admin-copy-inline"
+                                                                title="Copiar correo"
+                                                                onClick={() => {
+                                                                    navigator.clipboard.writeText(r.email);
+                                                                    setCopySuccess(`biz-${r.id}`);
+                                                                    setTimeout(() => setCopySuccess(''), 1800);
+                                                                }}
+                                                            >
+                                                                {copySuccess === `biz-${r.id}` ? <CheckCircle2 size={13} color="#10b981" /> : <Copy size={13} />}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {waHref ? (
+                                                        <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Abrir WhatsApp">
+                                                            <Phone size={13} /> {r.phone}
+                                                        </a>
+                                                    ) : (r.phone || '-')}
+                                                </td>
                                                 <td style={{ textAlign: 'center' }}>
                                                     <button 
                                                         onClick={() => handleDownloadBusinessPdf(r)}
-                                                        className="btn-download-pdf"
+                                                        className="admin-btn-gold-sm"
                                                         disabled={isGeneratingBusinessPdf === r.id}
-                                                        style={{ 
-                                                            padding: '6px 12px', 
-                                                            fontSize: '0.8rem',
-                                                            backgroundColor: isGeneratingBusinessPdf === r.id ? '#94a3b8' : '#b89b2d'
-                                                        }}
                                                     >
                                                         {isGeneratingBusinessPdf === r.id ? <RefreshCw size={14} className="spinning" /> : <Download size={14} />} PDF
                                                     </button>
                                                 </td>
                                             </tr>
-                                        ))
+                                            );
+                                        })
                                     )}
                                 </tbody>
                             </table>
@@ -1835,10 +2081,10 @@ const Admin = () => {
                         <div className="mobile-cards-list">
                             {loadingBusiness ? (
                                 <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando diagnósticos...</div>
-                            ) : businessResults.length === 0 ? (
+                            ) : filteredBiz.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No se han encontrado registros.</div>
                             ) : (
-                                businessResults.map((r) => (
+                                filteredBiz.map((r) => (
                                     <div className="mobile-card" key={r.id}>
                                         <div className="mobile-card-header">
                                             <span className="mobile-card-badge">{r.company_name}</span>
@@ -1854,15 +2100,9 @@ const Admin = () => {
                                         <div className="mobile-card-actions">
                                             <button 
                                                 onClick={() => handleDownloadBusinessPdf(r)}
-                                                className="btn-download-pdf"
+                                                className="admin-btn-gold-sm"
                                                 disabled={isGeneratingBusinessPdf === r.id}
-                                                style={{ 
-                                                    padding: '8px 12px', 
-                                                    fontSize: '0.85rem',
-                                                    backgroundColor: isGeneratingBusinessPdf === r.id ? '#94a3b8' : '#b89b2d',
-                                                    color: 'white', border: 'none', borderRadius: '6px',
-                                                    display: 'flex', alignItems: 'center', gap: '6px', width: '100%', justifyContent: 'center'
-                                                }}
+                                                style={{ width: '100%', justifyContent: 'center', height: '38px' }}
                                             >
                                                 {isGeneratingBusinessPdf === r.id ? <RefreshCw size={14} className="spinning" /> : <Download size={14} />} 
                                                 Descargar PDF
@@ -1873,7 +2113,8 @@ const Admin = () => {
                             )}
                         </div>
                     </div>
-                )}
+                    );
+                })()}
 
                 {/* ── SECTION: Códigos de acceso ── */}
                 {activeSection === 'codigos' && (
@@ -1912,12 +2153,28 @@ const Admin = () => {
 
                         <div className="codes-list-container">
                             <div className="codes-list-header">
-                                <h3>Últimos códigos</h3>
-                                <button onClick={fetchCodes} className="btn-refresh" disabled={loading} title="Actualizar">
-                                    <RefreshCw size={16} className={loading ? 'spinning' : ''} />
-                                </button>
+                                <h3>Últimos códigos <span className="admin-count-hint">({codes.length} en total)</span></h3>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+                                    <div className="admin-search-box" style={{ width: '270px', flex: '0 1 270px' }}>
+                                        <Search size={14} />
+                                        <input
+                                            type="text"
+                                            placeholder="Buscar código, correo o programa..."
+                                            value={filterCodesSearch}
+                                            onChange={(e) => setFilterCodesSearch(e.target.value)}
+                                        />
+                                        {filterCodesSearch && (
+                                            <button type="button" className="admin-search-clear" onClick={() => setFilterCodesSearch('')} aria-label="Limpiar búsqueda">
+                                                <X size={13} />
+                                            </button>
+                                        )}
+                                    </div>
+                                    <button onClick={fetchCodes} className="btn-refresh-boxed" disabled={loading} title="Actualizar" style={{ flexShrink: 0 }}>
+                                        <RefreshCw size={16} className={loading ? 'spinning' : ''} />
+                                    </button>
+                                </div>
                             </div>
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '400px' }}>
+                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '460px' }}>
                                 <table className="codes-table">
                                     <thead>
                                         <tr>
@@ -1932,12 +2189,20 @@ const Admin = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {codes.length === 0 ? (
-                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '10px' }}>
-                                                {loading ? 'Cargando...' : 'No hay códigos.'}
-                                            </td></tr>
-                                        ) : (
-                                            codes.slice(0, 50).map((item) => {
+                                        {(() => {
+                                            const qCode = filterCodesSearch.trim().toLowerCase();
+                                            const filteredCodes = codes.filter((item) => {
+                                                if (!qCode) return true;
+                                                return `${item.code || ''} ${item.used_by || ''} ${item.used_in_program || ''}`.toLowerCase().includes(qCode);
+                                            });
+                                            if (filteredCodes.length === 0) {
+                                                return (
+                                                    <tr><td colSpan="8" style={{ textAlign: 'center', padding: '18px' }}>
+                                                        {loading ? 'Cargando...' : 'No hay códigos que coincidan.'}
+                                                    </td></tr>
+                                                );
+                                            }
+                                            return filteredCodes.slice(0, qCode ? 100 : 50).map((item) => {
                                                 const usages = allCodeUsages.filter(u => u.code === item.code);
 
                                                 return (
@@ -2066,8 +2331,8 @@ const Admin = () => {
                                                         </td>
                                                     </tr>
                                                 );
-                                            })
-                                        )}
+                                            });
+                                        })()}
                                     </tbody>
                                 </table>
                             </div>
@@ -2670,7 +2935,7 @@ const Admin = () => {
                                     <Download size={18} /> Pdfs estáticos para descarga del usuario
                                 </h3>
                                 <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
-                                    Una vez generes los PDFs, deberás subirlos al servidor en la carpeta <code style={{ background: '#f0f0f0', padding: '2px 4px', borderRadius: '4px', color: '#002d44' }}>public/pdfs/</code> con los nombres correspondientes para que los usuarios puedan descargarlos automáticamente desde su página de resultados avanzados.
+                                    Los archivos PDF estáticos se sirven actualmente desde el bucket dedicado <code style={{ background: '#f0f0f0', padding: '2px 6px', borderRadius: '4px', color: '#002d44' }}>enesencia-media</code> en Cloudflare R2 (sin consumo de ancho de banda). Si regeneras algún PDF aquí, súbelo con el mismo nombre a ese bucket para actualizar la descarga de los usuarios.
                                 </p>
                                 <div className="static-pdfs-grid">
                                     {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
@@ -2756,119 +3021,68 @@ const Admin = () => {
                 )}
 
                 {/* ── SECTION: Compartir ── */}
-                {activeSection === 'compartir' && (
+                {activeSection === 'compartir' && (() => {
+                    const shareLinks = [
+                        { id: '/', label: 'Portal principal Enesencia', url: window.location.origin, tag: 'General' },
+                        { id: '/test-360', label: 'Test 360 — Competencias de Liderazgo', url: `${window.location.origin}/test-360`, tag: 'Nuevo' },
+                        { id: '/liderazgo-test-intro', label: 'Test de Liderazgo (Extraordinarios)', url: `${window.location.origin}/liderazgo-test-intro`, tag: 'Liderazgo' },
+                        { id: '/eneagrama', label: 'Eneagrama Personas (Test inicial)', url: `${window.location.origin}/eneagrama`, tag: 'Genuinos' },
+                        { id: '/eneagrama-empresas', label: 'Eneagrama Empresas (Corporativo con código)', url: `${window.location.origin}/eneagrama-empresas`, tag: 'Empresas' },
+                        { id: '/dominios-landing', label: '6 Dominios — Autodiagnóstico', url: `${window.location.origin}/dominios-landing`, tag: 'Fascinantes' },
+                        { id: '/diagnostico-empresarial', label: 'Diagnóstico Empresarial', url: `${window.location.origin}/diagnostico-empresarial`, tag: 'Empresas' },
+                        { id: '/test-temperamento-intro', label: 'Test de Temperamento', url: `${window.location.origin}/test-temperamento-intro`, tag: 'Personal' },
+                        { id: '/eneagrama-advanced-analysis-result/1', label: 'Ejemplo resultado análisis avanzado (Tipo 1)', url: `${window.location.origin}/eneagrama-advanced-analysis-result/1`, tag: 'Demo' },
+                        { id: 'ejemplo-plan-r2', label: 'Ejemplo Plan de Acción PDF (Tipo 1 · Cloudflare R2)', url: getEnesenciaMediaUrl('pdfs/Plan-de-Accion-Eneatipo-1.pdf'), tag: 'PDF' },
+                    ];
+
+                    return (
                     <div className="admin-card">
                         <div className="admin-card-header">
-                            <h2><Link size={20} /> Links para compartir</h2>
+                            <div>
+                                <h2><Link size={20} /> Links oficiales para compartir</h2>
+                                <p className="admin-section-subtitle">Todos los enlaces activos y verificados de la plataforma Enesencia</p>
+                            </div>
                         </div>
-                        <div className="sharing-links-section">
-                            <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
-                                Copia los enlaces para enviar a los usuarios.
-                            </p>
-                            <div className="share-link-item">
-                                <label style={{ fontWeight: 'bold' }}>Página de inicio (Test inicial)</label>
-                                <div className="link-input-group">
-                                    <input readOnly value={window.location.origin} />
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button
-                                            onClick={() => handleCopyLink('/')}
-                                            className="btn-action-admin"
-                                            title="Copiar"
-                                            style={{ color: copySuccess === '/' ? '#4ade80' : '#b89b2d' }}
-                                        >
-                                            {copySuccess === '/' ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-                                        </button>
-                                        <button
-                                            onClick={() => window.open(window.location.origin, '_blank')}
-                                            className="btn-action-admin"
-                                            title="Abrir en nueva ventana"
-                                            style={{ color: '#002d44' }}
-                                        >
-                                            <ExternalLink size={16} />
-                                        </button>
+                        <div className="sharing-links-section admin-share-grid">
+                            {shareLinks.map((item) => (
+                                <div className="share-link-item admin-share-card" key={item.id}>
+                                    <div className="admin-share-card-top">
+                                        <label>{item.label}</label>
+                                        <span className="admin-pill-workshop">{item.tag}</span>
+                                    </div>
+                                    <div className="link-input-group">
+                                        <input readOnly value={item.url} />
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(item.url);
+                                                    setCopySuccess(item.id);
+                                                    setTimeout(() => setCopySuccess(''), 2000);
+                                                }}
+                                                className="btn-action-admin"
+                                                title="Copiar enlace"
+                                                style={{ color: copySuccess === item.id ? '#10b981' : '#002d44' }}
+                                            >
+                                                {copySuccess === item.id ? <CheckCircle2 size={16} /> : <Copy size={16} />}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => window.open(item.url, '_blank', 'noopener,noreferrer')}
+                                                className="btn-action-admin"
+                                                title="Abrir en nueva pestaña"
+                                                style={{ color: '#002d44' }}
+                                            >
+                                                <ExternalLink size={16} />
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="share-link-item" style={{ marginTop: '15px' }}>
-                                <label style={{ fontWeight: 'bold' }}>Test liderazgo (Corporativo)</label>
-                                <div className="link-input-group">
-                                    <input readOnly value={`${window.location.origin}/test-liderazgo`} />
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button
-                                            onClick={() => handleCopyLink('/test-liderazgo')}
-                                            className="btn-action-admin"
-                                            title="Copiar"
-                                            style={{ color: copySuccess === '/test-liderazgo' ? '#4ade80' : '#b89b2d' }}
-                                        >
-                                            {copySuccess === '/test-liderazgo' ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-                                        </button>
-                                        <button
-                                            onClick={() => window.open(`${window.location.origin}/test-liderazgo`, '_blank')}
-                                            className="btn-action-admin"
-                                            title="Abrir en nueva ventana"
-                                            style={{ color: '#002d44' }}
-                                        >
-                                            <ExternalLink size={16} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="share-link-item" style={{ marginTop: '15px' }}>
-                                <label style={{ fontWeight: 'bold' }}>Ejemplo resultado análisis avanzado</label>
-                                <div className="link-input-group">
-                                    <input readOnly value={`${window.location.origin}/advanced-analysis-result/1`} />
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button
-                                            onClick={() => handleCopyLink('/advanced-analysis-result/1')}
-                                            className="btn-action-admin"
-                                            title="Copiar"
-                                            style={{ color: copySuccess === '/advanced-analysis-result/1' ? '#4ade80' : '#b89b2d' }}
-                                        >
-                                            {copySuccess === '/advanced-analysis-result/1' ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-                                        </button>
-                                        <button
-                                            onClick={() => window.open(`${window.location.origin}/advanced-analysis-result/1`, '_blank')}
-                                            className="btn-action-admin"
-                                            title="Abrir en nueva ventana"
-                                            style={{ color: '#002d44' }}
-                                        >
-                                            <ExternalLink size={16} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="share-link-item" style={{ marginTop: '15px' }}>
-                                <label style={{ fontWeight: 'bold' }}>Ejemplo plan de acción</label>
-                                <div className="link-input-group">
-                                    <input readOnly value="https://drive.google.com/file/d/1PxjaxcBWnH1g3gZYl1EVRS6FPF8PUs0S/view?usp=sharing" />
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        <button
-                                            onClick={() => {
-                                                navigator.clipboard.writeText("https://drive.google.com/file/d/1PxjaxcBWnH1g3gZYl1EVRS6FPF8PUs0S/view?usp=sharing");
-                                                setCopySuccess("ejemplo-plan");
-                                                setTimeout(() => setCopySuccess(''), 2000);
-                                            }}
-                                            className="btn-action-admin"
-                                            title="Copiar"
-                                            style={{ color: copySuccess === 'ejemplo-plan' ? '#4ade80' : '#b89b2d' }}
-                                        >
-                                            {copySuccess === 'ejemplo-plan' ? <CheckCircle2 size={16} /> : <Copy size={16} />}
-                                        </button>
-                                        <button
-                                            onClick={() => window.open("https://drive.google.com/file/d/1PxjaxcBWnH1g3gZYl1EVRS6FPF8PUs0S/view?usp=sharing", '_blank')}
-                                            className="btn-action-admin"
-                                            title="Abrir en nueva ventana"
-                                            style={{ color: '#002d44' }}
-                                        >
-                                            <ExternalLink size={16} />
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
+                            ))}
                         </div>
                     </div>
-                )
-                }
+                    );
+                })()}
 
                 {/* ── SECTION: Preguntas Test Inicial ── */}
                 {
@@ -3091,9 +3305,9 @@ const Admin = () => {
                                     </thead>
                                     <tbody>
                                         {loadingResponses ? (
-                                            <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
+                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
                                         ) : testResponses.length === 0 ? (
-                                            <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>No hay respuestas registradas aún.</td></tr>
+                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>No hay respuestas registradas aún.</td></tr>
                                         ) : (
                                             testResponses
                                                 .filter(r => {
@@ -3299,213 +3513,474 @@ const Admin = () => {
                 }
 
                 {/* ── SECTION: Inscripciones Taller ── */}
-                {activeSection === 'inscripciones' && (
-                    <div className="admin-card">
-                        <div className="admin-card-header responses-header-flex">
-                            <h2><Calendar size={20} /> Inscripciones al taller</h2>
-                            <div className="header-actions-group">
-                                <span className="registros-badge">
-                                    {workshopRegistrations.filter(r => r.workshop_name !== 'Sesión Informativa MLT Grupal').length} registros
-                                </span>
-                                <div className="header-buttons-wrapper">
-                                    <button onClick={fetchWorkshopRegistrations} className="btn-refresh-boxed" disabled={loadingWorkshop} title="Actualizar">
-                                        <RefreshCw size={18} className={loadingWorkshop ? 'spinning' : ''} />
-                                    </button>
+                {activeSection === 'inscripciones' && (() => {
+                    const baseWorkshops = workshopRegistrations.filter(
+                        (r) => r.workshop_name !== 'Sesión Informativa MLT Grupal'
+                    );
+                    const workshopOptions = Array.from(
+                        new Set(baseWorkshops.map((r) => r.workshop_name || 'Taller Eneagrama'))
+                    );
+                    const byWorkshop = baseWorkshops.filter(
+                        (r) => !filterWorkshopName || (r.workshop_name || 'Taller Eneagrama') === filterWorkshopName
+                    );
+                    const normStatusOf = (r) => {
+                        const s = (r.payment_status || 'PENDING').toUpperCase();
+                        return s === 'APPROVED' || s === 'PAID' ? 'APPROVED' : 'PENDING';
+                    };
+                    const paidCount = byWorkshop.filter((r) => normStatusOf(r) === 'APPROVED').length;
+                    const pendingCount = byWorkshop.filter((r) => normStatusOf(r) !== 'APPROVED').length;
+                    const totalRevenue = byWorkshop
+                        .filter((r) => normStatusOf(r) === 'APPROVED' && Number(r.amount))
+                        .reduce((acc, r) => acc + Number(r.amount || 0), 0);
+
+                    const keyCounts = new Map();
+                    byWorkshop.forEach((r) => {
+                        const k = getWorkshopPersonKey(r);
+                        if (k) keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+                    });
+                    const removableDuplicates = findDuplicatePendingWorkshops(byWorkshop);
+
+                    const qSearch = filterWorkshopSearch.trim().toLowerCase();
+                    const filteredWorkshops = byWorkshop.filter((r) => {
+                        const statusMatch = !filterWorkshopStatus || normStatusOf(r) === filterWorkshopStatus;
+                        if (!statusMatch) return false;
+                        if (!qSearch) return true;
+                        const hay = `${r.full_name || ''} ${r.email || ''} ${r.phone || ''} ${r.city || ''} ${r.workshop_name || ''}`.toLowerCase();
+                        return hay.includes(qSearch);
+                    });
+
+                    return (
+                    <div className="admin-section-stack">
+                        {workshopActionMsg && (
+                            <div className="admin-action-toast" role="status">
+                                <CheckCircle2 size={16} />
+                                <span>{workshopActionMsg}</span>
+                            </div>
+                        )}
+                        <div className="admin-kpi-grid">
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon"><Users size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Total inscritos</span>
+                                    <strong className="admin-kpi-value">{byWorkshop.length}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-green"><CheckCircle2 size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Pagados</span>
+                                    <strong className="admin-kpi-value">{paidCount}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-amber"><Clock size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Pendientes</span>
+                                    <strong className="admin-kpi-value">{pendingCount}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon"><DollarSign size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Recaudo confirmado</span>
+                                    <strong className="admin-kpi-value">${totalRevenue.toLocaleString('es-CO')}</strong>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="resp-filters">
-                            <select
-                                className="resp-filter-select"
-                                value={filterWorkshopName}
-                                onChange={e => setFilterWorkshopName(e.target.value)}
-                            >
-                                <option value="">Todos los talleres</option>
-                                {Array.from(new Set(
-                                    workshopRegistrations
-                                        .filter(r => r.workshop_name !== 'Sesión Informativa MLT Grupal')
-                                        .map(r => r.workshop_name || 'Taller Eneagrama')
-                                )).map(name => (
-                                    <option key={name} value={name}>{name}</option>
-                                ))}
-                            </select>
-                            <select
-                                className="resp-filter-select"
-                                value={filterWorkshopStatus}
-                                onChange={e => setFilterWorkshopStatus(e.target.value)}
-                            >
-                                <option value="">Todos los estados</option>
-                                <option value="APPROVED">PAGADO</option>
-                                <option value="PENDING">PENDIENTE</option>
-                            </select>
-                            {(filterWorkshopName || filterWorkshopStatus) && (
-                                <button className="resp-filter-clear" onClick={() => { setFilterWorkshopName(''); setFilterWorkshopStatus(''); }}>
-                                    ✕ Limpiar
-                                </button>
-                            )}
-                        </div>
+                        <div className="admin-card">
+                            <div className="admin-card-header responses-header-flex">
+                                <div>
+                                    <h2><Calendar size={20} /> Inscripciones al taller</h2>
+                                    <p className="admin-section-subtitle">Control de cohortes, estados de pago y contacto rápido por WhatsApp</p>
+                                </div>
+                                <div className="header-actions-group">
+                                    <span className="registros-badge">
+                                        {filteredWorkshops.length} {filteredWorkshops.length === 1 ? 'registro' : 'registros'}
+                                    </span>
+                                    {removableDuplicates.length > 0 && (
+                                        <button
+                                            type="button"
+                                            className="admin-btn-clean-dups"
+                                            onClick={() =>
+                                                setDuplicatesCleanupTarget({
+                                                    title: filterWorkshopName || 'Todos los talleres',
+                                                    rows: removableDuplicates,
+                                                })
+                                            }
+                                            title="Eliminar en Supabase los registros repetidos sin pago confirmado (conserva los pagos y el intento más reciente)"
+                                        >
+                                            <Trash2 size={14} /> Limpiar duplicados ({removableDuplicates.length})
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className="admin-btn-gold-sm"
+                                        disabled={filteredWorkshops.length === 0}
+                                        onClick={() => handleDownloadWorkshopExcel(filteredWorkshops, 'Inscripciones_Taller')}
+                                        title="Exportar tabla filtrada a Excel (.csv)"
+                                    >
+                                        <Download size={15} /> Excel
+                                    </button>
+                                    <button onClick={fetchWorkshopRegistrations} className="btn-refresh-boxed" disabled={loadingWorkshop} title="Actualizar">
+                                        <RefreshCw size={16} className={loadingWorkshop ? 'spinning' : ''} />
+                                    </button>
+                                </div>
+                            </div>
 
-                        <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
-                            <table className="codes-table">
-                                <thead>
-                                    <tr>
-                                        <th>Taller</th>
-                                        <th>Nombre</th>
-                                        <th>Correo</th>
-                                        <th>Celular</th>
-                                        <th>Ciudad</th>
-                                        <th>Fecha Registro</th>
-                                        <th>Estado</th>
-                                        <th>Valor Pagado</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {loadingWorkshop ? (
-                                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
-                                    ) : workshopRegistrations.filter(r => {
-                                        if (r.workshop_name === 'Sesión Informativa MLT Grupal') return false;
-                                        const nameMatch = !filterWorkshopName || (r.workshop_name || 'Taller Eneagrama').toLowerCase().includes(filterWorkshopName.toLowerCase());
-                                        const statusMatch = !filterWorkshopStatus || r.payment_status === filterWorkshopStatus;
-                                        return nameMatch && statusMatch;
-                                    }).length === 0 ? (
-                                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px' }}>No hay inscripciones registradas aún.</td></tr>
-                                    ) : (
-                                        workshopRegistrations
-                                            .filter(r => {
-                                                if (r.workshop_name === 'Sesión Informativa MLT Grupal') return false;
-                                                const nameMatch = !filterWorkshopName || (r.workshop_name || 'Taller Eneagrama').toLowerCase().includes(filterWorkshopName.toLowerCase());
-                                                const statusMatch = !filterWorkshopStatus || r.payment_status === filterWorkshopStatus;
-                                                return nameMatch && statusMatch;
-                                            })
-                                            .map(r => (
+                            <div className="admin-toolbar">
+                                <div className="admin-search-box">
+                                    <Search size={15} />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar por nombre, correo, celular o ciudad..."
+                                        value={filterWorkshopSearch}
+                                        onChange={(e) => setFilterWorkshopSearch(e.target.value)}
+                                    />
+                                    {filterWorkshopSearch && (
+                                        <button type="button" className="admin-search-clear" onClick={() => setFilterWorkshopSearch('')} aria-label="Limpiar búsqueda">
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                                <select
+                                    className="admin-compact-select"
+                                    value={filterWorkshopName}
+                                    onChange={(e) => setFilterWorkshopName(e.target.value)}
+                                >
+                                    <option value="">Todos los talleres ({workshopOptions.length})</option>
+                                    {workshopOptions.map((name) => (
+                                        <option key={name} value={name}>{name}</option>
+                                    ))}
+                                </select>
+                                <div className="admin-filter-pills" role="group" aria-label="Filtrar por estado">
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterWorkshopStatus === '' ? 'active' : ''}`}
+                                        onClick={() => setFilterWorkshopStatus('')}
+                                    >
+                                        Todos ({byWorkshop.length})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterWorkshopStatus === 'APPROVED' ? 'active' : ''}`}
+                                        onClick={() => setFilterWorkshopStatus('APPROVED')}
+                                    >
+                                        Pagados ({paidCount})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterWorkshopStatus === 'PENDING' ? 'active' : ''}`}
+                                        onClick={() => setFilterWorkshopStatus('PENDING')}
+                                    >
+                                        Pendientes ({pendingCount})
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
+                                <table className="codes-table admin-table-premium">
+                                    <thead>
+                                        <tr>
+                                            <th>Participante</th>
+                                            <th>Contacto</th>
+                                            <th>Taller / Cohorte</th>
+                                            <th>Fecha Registro</th>
+                                            <th>Estado</th>
+                                            <th style={{ textAlign: 'right' }}>Valor Pagado</th>
+                                            <th style={{ textAlign: 'center' }}>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {loadingWorkshop ? (
+                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '28px' }}>Cargando inscripciones...</td></tr>
+                                        ) : filteredWorkshops.length === 0 ? (
+                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '28px' }}>No hay inscripciones que coincidan con el filtro.</td></tr>
+                                        ) : (
+                                            filteredWorkshops.map((r) => {
+                                                const isApproved = normStatusOf(r) === 'APPROVED';
+                                                const waHref = buildWhatsAppHref(r.phone);
+                                                const personKey = getWorkshopPersonKey(r);
+                                                const isDup = !isApproved && personKey && (keyCounts.get(personKey) || 0) > 1;
+                                                return (
                                                 <tr key={r.id}>
-                                                    <td style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--color-primary)' }}>{r.workshop_name || 'Taller Eneagrama'}</td>
-                                                    <td style={{ fontWeight: '500' }}>{r.full_name || '-'}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.email || '-'}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.phone || '-'}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.city || '-'}</td>
-                                                    <td style={{ fontSize: '0.8rem' }}>
-                                                        {new Date(r.created_at).toLocaleString('es-CO', { 
-                                                            day: '2-digit', month: '2-digit', year: 'numeric', 
-                                                            hour: '2-digit', minute: '2-digit' 
+                                                    <td>
+                                                        <div className="admin-person-cell">
+                                                            <div className="admin-person-name-row">
+                                                                <strong className="admin-person-name">{r.full_name || 'Sin nombre'}</strong>
+                                                                {isDup && <span className="admin-dup-tag" title="Registro repetido sin pago confirmado en este taller">Duplicado</span>}
+                                                                {r.city && <span className="admin-city-tag"><MapPin size={11} /> {r.city}</span>}
+                                                            </div>
+                                                            <div className="admin-email-cell">
+                                                                <span>{r.email || '-'}</span>
+                                                                {r.email && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-copy-inline"
+                                                                        title="Copiar correo"
+                                                                        onClick={() => {
+                                                                            navigator.clipboard.writeText(r.email);
+                                                                            setCopySuccess(`ws-${r.id}`);
+                                                                            setTimeout(() => setCopySuccess(''), 1800);
+                                                                        }}
+                                                                    >
+                                                                        {copySuccess === `ws-${r.id}` ? <CheckCircle2 size={13} color="#10b981" /> : <Copy size={13} />}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {waHref ? (
+                                                            <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Escribir por WhatsApp">
+                                                                <Phone size={13} /> {r.phone}
+                                                            </a>
+                                                        ) : (
+                                                            <span style={{ color: '#94a3b8' }}>{r.phone || '-'}</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        <span className="admin-pill-workshop">{r.workshop_name || 'Taller Eneagrama'}</span>
+                                                    </td>
+                                                    <td style={{ fontSize: '0.8rem', color: '#475569' }}>
+                                                        {new Date(r.created_at).toLocaleString('es-CO', {
+                                                            day: '2-digit', month: '2-digit', year: 'numeric',
+                                                            hour: '2-digit', minute: '2-digit'
                                                         })}
                                                     </td>
                                                     <td>
-                                                        <span className={`status-badge ${r.payment_status === 'APPROVED' ? 'unused' : 'used'}`} style={{ fontSize: '0.7rem' }}>
-                                                            {r.payment_status === 'APPROVED' ? 'PAGADO' : 'PENDIENTE'}
+                                                        <span className={`admin-status-dot-badge ${isApproved ? 'approved' : 'pending'}`}>
+                                                            <span className="dot" aria-hidden="true" />
+                                                            {isApproved ? 'Pagado' : 'Pendiente'}
                                                         </span>
                                                     </td>
-                                                    <td style={{ fontWeight: '600', color: r.payment_status === 'APPROVED' ? '#10b981' : '#9ca3af' }}>
-                                                        {r.payment_status === 'APPROVED' && r.amount ? `$${r.amount.toLocaleString('es-CO')}` : '-'}
+                                                    <td style={{ textAlign: 'right', fontWeight: '700', color: isApproved ? '#047857' : '#94a3b8' }}>
+                                                        {isApproved && r.amount ? `$${Number(r.amount).toLocaleString('es-CO')}` : '—'}
+                                                    </td>
+                                                    <td style={{ textAlign: 'center' }}>
+                                                        <button
+                                                            type="button"
+                                                            className="admin-btn-delete-icon"
+                                                            onClick={() => setWorkshopToDelete(r)}
+                                                            title="Eliminar inscripción en Supabase"
+                                                            aria-label={`Eliminar inscripción de ${r.full_name || r.email || 'participante'}`}
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
                                                     </td>
                                                 </tr>
-                                            ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
-                        <div className="mobile-cards-list">
-                            {loadingWorkshop ? (
-                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando...</div>
-                            ) : workshopRegistrations.filter(r => {
-                                if (r.workshop_name === 'Sesión Informativa MLT Grupal') return false;
-                                const nameMatch = !filterWorkshopName || (r.workshop_name || 'Taller Eneagrama').toLowerCase().includes(filterWorkshopName.toLowerCase());
-                                const statusMatch = !filterWorkshopStatus || r.payment_status === filterWorkshopStatus;
-                                return nameMatch && statusMatch;
-                            }).length === 0 ? (
-                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No hay inscripciones registradas aún.</div>
-                            ) : (
-                                workshopRegistrations
-                                    .filter(r => {
-                                        if (r.workshop_name === 'Sesión Informativa MLT Grupal') return false;
-                                        const nameMatch = !filterWorkshopName || (r.workshop_name || 'Taller Eneagrama').toLowerCase().includes(filterWorkshopName.toLowerCase());
-                                        const statusMatch = !filterWorkshopStatus || r.payment_status === filterWorkshopStatus;
-                                        return nameMatch && statusMatch;
-                                    })
-                                    .map(r => (
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div className="mobile-cards-list">
+                                {loadingWorkshop ? (
+                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando...</div>
+                                ) : filteredWorkshops.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No hay inscripciones registradas aún.</div>
+                                ) : (
+                                    filteredWorkshops.map((r) => {
+                                        const isApproved = normStatusOf(r) === 'APPROVED';
+                                        const waHref = buildWhatsAppHref(r.phone);
+                                        return (
                                         <div className="mobile-card" key={r.id}>
                                             <div className="mobile-card-header">
-                                                <span className="mobile-card-badge">{r.workshop_name || 'Taller Eneagrama'}</span>
-                                                <span className={`status-badge mobile-card-status ${r.payment_status === 'APPROVED' ? 'unused' : 'used'}`} style={{ fontSize: '0.7rem' }}>
-                                                    {r.payment_status === 'APPROVED' ? 'PAGADO' : 'PENDIENTE'}
+                                                <span className="admin-pill-workshop">{r.workshop_name || 'Taller Eneagrama'}</span>
+                                                <span className={`admin-status-dot-badge ${isApproved ? 'approved' : 'pending'}`}>
+                                                    <span className="dot" aria-hidden="true" />
+                                                    {isApproved ? 'Pagado' : 'Pendiente'}
                                                 </span>
                                             </div>
                                             <h4 className="mobile-card-name">{r.full_name || '-'}</h4>
                                             <div className="mobile-card-details-row">
                                                 <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email || '-'}</span></div>
-                                                <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.phone || '-'}</span></div>
                                             </div>
                                             <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><MapPin size={14}/> <span>{r.city || '-'}</span></div>
+                                                {waHref ? (
+                                                    <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link">
+                                                        <Phone size={14} /> {r.phone}
+                                                    </a>
+                                                ) : (
+                                                    <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.phone || '-'}</span></div>
+                                                )}
                                                 <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                             </div>
-                                            {r.payment_status === 'APPROVED' && r.amount && (
+                                            {isApproved && r.amount && (
                                                 <div className="mobile-card-details-row" style={{ marginTop: '5px', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
-                                                    <div className="mobile-card-detail-item" style={{ color: '#10b981', fontWeight: '600' }}><DollarSign size={14}/> <span>Pago: ${r.amount.toLocaleString('es-CO')}</span></div>
+                                                    <div className="mobile-card-detail-item" style={{ color: '#047857', fontWeight: '700' }}><DollarSign size={14}/> <span>Pago: ${Number(r.amount).toLocaleString('es-CO')}</span></div>
                                                 </div>
                                             )}
+                                            <div className="mobile-card-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn-delete-icon"
+                                                    onClick={() => setWorkshopToDelete(r)}
+                                                    title="Eliminar inscripción"
+                                                    style={{ width: 'auto', padding: '0 12px', gap: '6px' }}
+                                                >
+                                                    <Trash2 size={14} /> <span>Eliminar</span>
+                                                </button>
+                                            </div>
                                         </div>
-                                    ))
-                            )}
+                                        );
+                                    })
+                                )}
+                            </div>
                         </div>
                     </div>
-                )}
+                    );
+                })()}
 
                 {/* ── SECTION: Sesiones Info MLT ── */}
-                {activeSection === 'sesiones-info' && (
+                {activeSection === 'sesiones-info' && (() => {
+                    const baseSesiones = workshopRegistrations.filter(
+                        (r) => r.workshop_name === 'Sesión Informativa MLT Grupal'
+                    );
+                    const sesRemovableDups = findDuplicatePendingWorkshops(baseSesiones);
+                    const qSes = filterSesionesSearch.trim().toLowerCase();
+                    const filteredSesiones = baseSesiones.filter((r) => {
+                        if (!qSes) return true;
+                        return `${r.full_name || ''} ${r.email || ''} ${r.phone || ''}`.toLowerCase().includes(qSes);
+                    });
+
+                    return (
                     <div className="admin-card">
+                        {workshopActionMsg && (
+                            <div className="admin-action-toast" role="status" style={{ marginBottom: '14px' }}>
+                                <CheckCircle2 size={16} />
+                                <span>{workshopActionMsg}</span>
+                            </div>
+                        )}
                         <div className="admin-card-header responses-header-flex">
-                            <h2><Calendar size={20} /> Sesiones Info MLT</h2>
+                            <div>
+                                <h2><Users size={20} /> Sesiones Info MLT</h2>
+                                <p className="admin-section-subtitle">Asistentes registrados a sesiones informativas grupales MLT</p>
+                            </div>
                             <div className="header-actions-group">
-                                <span className="registros-badge">
-                                    {workshopRegistrations.filter(r => r.workshop_name === 'Sesión Informativa MLT Grupal').length} registros
-                                </span>
-                                <div className="header-buttons-wrapper">
-                                    <button onClick={fetchWorkshopRegistrations} className="btn-refresh-boxed" disabled={loadingWorkshop} title="Actualizar">
-                                        <RefreshCw size={18} className={loadingWorkshop ? 'spinning' : ''} />
+                                <span className="registros-badge">{filteredSesiones.length} registros</span>
+                                {sesRemovableDups.length > 0 && (
+                                    <button
+                                        type="button"
+                                        className="admin-btn-clean-dups"
+                                        onClick={() =>
+                                            setDuplicatesCleanupTarget({
+                                                title: 'Sesiones Info MLT',
+                                                rows: sesRemovableDups,
+                                            })
+                                        }
+                                    >
+                                        <Trash2 size={14} /> Limpiar duplicados ({sesRemovableDups.length})
                                     </button>
-                                </div>
+                                )}
+                                <button
+                                    type="button"
+                                    className="admin-btn-gold-sm"
+                                    disabled={filteredSesiones.length === 0}
+                                    onClick={() => handleDownloadWorkshopExcel(filteredSesiones, 'Sesiones_Info_MLT')}
+                                >
+                                    <Download size={15} /> Excel
+                                </button>
+                                <button onClick={fetchWorkshopRegistrations} className="btn-refresh-boxed" disabled={loadingWorkshop} title="Actualizar">
+                                    <RefreshCw size={16} className={loadingWorkshop ? 'spinning' : ''} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar asistente por nombre, correo o celular..."
+                                    value={filterSesionesSearch}
+                                    onChange={(e) => setFilterSesionesSearch(e.target.value)}
+                                />
+                                {filterSesionesSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterSesionesSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
                             </div>
                         </div>
 
                         <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
-                            <table className="codes-table">
+                            <table className="codes-table admin-table-premium">
                                 <thead>
                                     <tr>
-                                        <th>Nombre</th>
-                                        <th>Correo</th>
+                                        <th>Asistente</th>
                                         <th>Celular</th>
                                         <th>Fecha Registro</th>
                                         <th>Estado</th>
+                                        <th style={{ textAlign: 'center' }}>Acción</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {loadingWorkshop ? (
-                                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
-                                    ) : workshopRegistrations.filter(r => r.workshop_name === 'Sesión Informativa MLT Grupal').length === 0 ? (
-                                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>No hay registros para sesiones informativas aún.</td></tr>
+                                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '24px' }}>Cargando...</td></tr>
+                                    ) : filteredSesiones.length === 0 ? (
+                                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '24px' }}>No hay registros para sesiones informativas aún.</td></tr>
                                     ) : (
-                                        workshopRegistrations
-                                            .filter(r => r.workshop_name === 'Sesión Informativa MLT Grupal')
-                                            .map(r => (
-                                                <tr key={r.id}>
-                                                    <td style={{ fontWeight: '500' }}>{r.full_name || '-'}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.email || '-'}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.phone || '-'}</td>
-                                                    <td style={{ fontSize: '0.8rem' }}>
-                                                        {new Date(r.created_at).toLocaleString('es-CO', { 
-                                                            day: '2-digit', month: '2-digit', year: 'numeric', 
-                                                            hour: '2-digit', minute: '2-digit' 
-                                                        })}
-                                                    </td>
-                                                    <td>
-                                                        <span className="status-badge unused" style={{ fontSize: '0.7rem' }}>
-                                                            REGISTRADO
-                                                        </span>
-                                                    </td>
-                                                </tr>
-                                            ))
+                                        filteredSesiones.map((r) => {
+                                            const waHref = buildWhatsAppHref(r.phone);
+                                            return (
+                                            <tr key={r.id}>
+                                                <td>
+                                                    <div className="admin-person-cell">
+                                                        <strong className="admin-person-name">{r.full_name || '-'}</strong>
+                                                        <div className="admin-email-cell">
+                                                            <span>{r.email || '-'}</span>
+                                                            {r.email && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-copy-inline"
+                                                                    title="Copiar correo"
+                                                                    onClick={() => {
+                                                                        navigator.clipboard.writeText(r.email);
+                                                                        setCopySuccess(`ses-${r.id}`);
+                                                                        setTimeout(() => setCopySuccess(''), 1800);
+                                                                    }}
+                                                                >
+                                                                    {copySuccess === `ses-${r.id}` ? <CheckCircle2 size={13} color="#10b981" /> : <Copy size={13} />}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {waHref ? (
+                                                        <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Escribir por WhatsApp">
+                                                            <Phone size={13} /> {r.phone}
+                                                        </a>
+                                                    ) : (r.phone || '-')}
+                                                </td>
+                                                <td style={{ fontSize: '0.8rem', color: '#475569' }}>
+                                                    {new Date(r.created_at).toLocaleString('es-CO', {
+                                                        day: '2-digit', month: '2-digit', year: 'numeric',
+                                                        hour: '2-digit', minute: '2-digit'
+                                                    })}
+                                                </td>
+                                                <td>
+                                                    <span className="admin-status-dot-badge approved">
+                                                        <span className="dot" aria-hidden="true" />
+                                                        Registrado
+                                                    </span>
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        onClick={() => setWorkshopToDelete(r)}
+                                                        title="Eliminar registro en Supabase"
+                                                        aria-label={`Eliminar registro de ${r.full_name || r.email || 'asistente'}`}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            );
+                                        })
                                     )}
                                 </tbody>
                             </table>
@@ -3513,31 +3988,37 @@ const Admin = () => {
                         <div className="mobile-cards-list">
                             {loadingWorkshop ? (
                                 <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando...</div>
-                            ) : workshopRegistrations.filter(r => r.workshop_name === 'Sesión Informativa MLT Grupal').length === 0 ? (
+                            ) : filteredSesiones.length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No hay registros para sesiones informativas aún.</div>
                             ) : (
-                                workshopRegistrations
-                                    .filter(r => r.workshop_name === 'Sesión Informativa MLT Grupal')
-                                    .map(r => (
-                                        <div className="mobile-card" key={r.id}>
-                                            <div className="mobile-card-header">
-                                                <span className="mobile-card-badge">{r.workshop_name}</span>
-                                                <span className="status-badge unused mobile-card-status" style={{ fontSize: '0.7rem' }}>REGISTRADO</span>
-                                            </div>
-                                            <h4 className="mobile-card-name">{r.full_name || '-'}</h4>
-                                            <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email || '-'}</span></div>
-                                                <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.phone || '-'}</span></div>
-                                            </div>
-                                            <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
-                                            </div>
+                                filteredSesiones.map((r) => {
+                                    const waHref = buildWhatsAppHref(r.phone);
+                                    return (
+                                    <div className="mobile-card" key={r.id}>
+                                        <div className="mobile-card-header">
+                                            <span className="admin-pill-workshop">{r.workshop_name}</span>
+                                            <span className="admin-status-dot-badge approved"><span className="dot" />Registrado</span>
                                         </div>
-                                    ))
+                                        <h4 className="mobile-card-name">{r.full_name || '-'}</h4>
+                                        <div className="mobile-card-details-row">
+                                            <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email || '-'}</span></div>
+                                        </div>
+                                        <div className="mobile-card-details-row">
+                                            {waHref ? (
+                                                <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link"><Phone size={14} /> {r.phone}</a>
+                                            ) : (
+                                                <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.phone || '-'}</span></div>
+                                            )}
+                                            <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
+                                        </div>
+                                    </div>
+                                    );
+                                })
                             )}
                         </div>
                     </div>
-                )}
+                    );
+                })()}
 
                 {/* ── SECTION: Gráficas ── */}
                 {
@@ -3728,10 +4209,10 @@ const Admin = () => {
                                         <label><Calendar size={14} /> Hasta: </label>
                                         <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
                                     </div>
-                                    <button onClick={fetchTransactions} className="btn-refresh transactions-apply" disabled={loadingTransactions}>
+                                    <button onClick={() => fetchTransactions()} className="btn-refresh transactions-apply" disabled={loadingTransactions}>
                                         <Filter size={16} /> Aplicar
                                     </button>
-                                    <button onClick={() => { setDateFrom(''); setDateTo(''); fetchTransactions(); }} className="btn-refresh transactions-clear" title="Limpiar">
+                                    <button onClick={() => { setDateFrom(''); setDateTo(''); fetchTransactions('', ''); }} className="btn-refresh transactions-clear" title="Limpiar">
                                         <RefreshCw size={16} className={loadingTransactions ? 'spinning' : ''} />
                                     </button>
                                 </div>
@@ -3751,9 +4232,9 @@ const Admin = () => {
                                     </thead>
                                     <tbody>
                                         {loadingTransactions ? (
-                                            <tr><td colSpan="4" style={{ textAlign: 'center', padding: '40px' }}>Cargando transacciones...</td></tr>
+                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>Cargando transacciones...</td></tr>
                                         ) : transactions.length === 0 ? (
-                                            <tr><td colSpan="4" style={{ textAlign: 'center', padding: '40px' }}>No se encontraron transacciones en este período.</td></tr>
+                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>No se encontraron transacciones en este período.</td></tr>
                                         ) : (
                                             transactions.map((tr) => (
                                                 <tr key={tr.id}>
@@ -3845,10 +4326,10 @@ const Admin = () => {
                                         <div className="filter-group">
                                             <input type="date" value={fascinantesDateTo} onChange={(e) => setFascinantesDateTo(e.target.value)} />
                                         </div>
-                                        <button onClick={fetchFascinantesResults} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
+                                        <button onClick={() => fetchFascinantesResults()} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
                                             <Filter size={16} />
                                         </button>
-                                        <button onClick={() => { setFascinantesDateFrom(''); setFascinantesDateTo(''); fetchFascinantesResults(); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
+                                        <button onClick={() => { setFascinantesDateFrom(''); setFascinantesDateTo(''); fetchFascinantesResults('', ''); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
                                             <RefreshCw size={16} className={loadingFascinantes ? 'spinning' : ''} />
                                         </button>
                                         <button 
@@ -3884,9 +4365,9 @@ const Admin = () => {
                                     </thead>
                                     <tbody>
                                         {loadingFascinantes ? (
-                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>Cargando resultados...</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>Cargando resultados...</td></tr>
                                         ) : fascinantesResults.filter(r => r.is_anonymous).length === 0 ? (
-                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>No hay resultados registrados aún.</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>No hay resultados registrados aún.</td></tr>
                                         ) : (() => {
                                             const anonData = fascinantesResults.filter(r => r.is_anonymous);
                                             // Ensure unique by ID or email for safety
@@ -4001,10 +4482,10 @@ const Admin = () => {
                                         <div className="filter-group">
                                             <input type="date" value={fascinantesDateTo} onChange={(e) => setFascinantesDateTo(e.target.value)} />
                                         </div>
-                                        <button onClick={fetchFascinantesResults} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
+                                        <button onClick={() => fetchFascinantesResults()} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
                                             <Filter size={16} />
                                         </button>
-                                        <button onClick={() => { setFascinantesDateFrom(''); setFascinantesDateTo(''); fetchFascinantesResults(); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
+                                        <button onClick={() => { setFascinantesDateFrom(''); setFascinantesDateTo(''); fetchFascinantesResults('', ''); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
                                             <RefreshCw size={16} className={loadingFascinantes ? 'spinning' : ''} />
                                         </button>
                                         <button 
@@ -4254,10 +4735,10 @@ const Admin = () => {
                                             <div className="filter-group">
                                                 <input type="date" value={liderazgoDateTo} onChange={(e) => setLiderazgoDateTo(e.target.value)} />
                                             </div>
-                                            <button onClick={fetchLiderazgoResults} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
+                                            <button onClick={() => fetchLiderazgoResults()} className="btn-refresh-boxed" style={{ height: '38px' }} title="Aplicar filtros">
                                                 <Filter size={16} />
                                             </button>
-                                            <button onClick={() => { setLiderazgoDateFrom(''); setLiderazgoDateTo(''); fetchLiderazgoResults(); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
+                                            <button onClick={() => { setLiderazgoDateFrom(''); setLiderazgoDateTo(''); fetchLiderazgoResults('', ''); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
                                                 <RefreshCw size={16} className={loadingLiderazgo ? 'spinning' : ''} />
                                             </button>
                                             <button 
@@ -4317,7 +4798,13 @@ const Admin = () => {
                                                             </td>
                                                             <td style={{ fontSize: '0.85rem' }}>{r.birth_date || <span style={{ color: '#94a3b8' }}>-</span>}</td>
                                                             <td style={{ fontSize: '0.85rem' }}>{r.email || <span style={{ color: '#94a3b8' }}>-</span>}</td>
-                                                            <td style={{ fontSize: '0.85rem' }}>{r.phone || <span style={{ color: '#94a3b8' }}>-</span>}</td>
+                                                            <td style={{ fontSize: '0.85rem' }}>
+                                                                {buildWhatsAppHref(r.phone) ? (
+                                                                    <a href={buildWhatsAppHref(r.phone)} target="_blank" rel="noopener noreferrer" className="admin-phone-link">
+                                                                        <Phone size={12} /> {r.phone}
+                                                                    </a>
+                                                                ) : (r.phone || <span style={{ color: '#94a3b8' }}>-</span>)}
+                                                            </td>
                                                             <td style={{ fontSize: '0.85rem' }}>
                                                                 {r.organization ? (
                                                                     <span style={{
@@ -4724,8 +5211,112 @@ const Admin = () => {
                             })()}
                         </div>
                         <div className="modal-footer">
-                            <button className="admin-btn-login" style={{ padding: '10px 20px', width: 'auto', margin: '0' }} onClick={() => setSelectedCodeForUsages(null)}>
+                            <button className="admin-btn-gold-sm" style={{ padding: '10px 20px', height: 'auto' }} onClick={() => setSelectedCodeForUsages(null)}>
                                 Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── MODAL: Confirmar eliminación individual de inscripción ── */}
+            {workshopToDelete && (
+                <div className="modal-overlay animate-fade-in" onClick={() => !deletingWorkshop && setWorkshopToDelete(null)}>
+                    <div className="admin-confirm-modal animate-slide-up" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="admin-confirm-head">
+                            <span className="admin-confirm-icon-danger"><Trash2 size={20} /></span>
+                            <div>
+                                <h3>Eliminar inscripción</h3>
+                                <p>Esta acción eliminará el registro permanentemente de Supabase.</p>
+                            </div>
+                        </div>
+                        <div className="admin-confirm-summary">
+                            <div><strong>Participante:</strong> {workshopToDelete.full_name || 'Sin nombre'}</div>
+                            <div><strong>Correo:</strong> {workshopToDelete.email || '-'}</div>
+                            <div><strong>Taller:</strong> {workshopToDelete.workshop_name || 'Taller Eneagrama'}</div>
+                            <div>
+                                <strong>Estado:</strong>{' '}
+                                {isWorkshopRowPaid(workshopToDelete) ? (
+                                    <span style={{ color: '#dc2626', fontWeight: 700 }}>
+                                        PAGADO (${Number(workshopToDelete.amount || 0).toLocaleString('es-CO')}) — Verifica antes de borrar
+                                    </span>
+                                ) : (
+                                    'Pendiente (sin pago confirmado)'
+                                )}
+                            </div>
+                        </div>
+                        <div className="admin-confirm-actions">
+                            <button
+                                type="button"
+                                className="admin-btn-cancel-modal"
+                                onClick={() => setWorkshopToDelete(null)}
+                                disabled={deletingWorkshop}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-btn-danger-solid"
+                                onClick={handleConfirmDeleteWorkshop}
+                                disabled={deletingWorkshop}
+                            >
+                                {deletingWorkshop ? <><Loader2 size={15} className="t360-spin" /> Eliminando...</> : <><Trash2 size={15} /> Eliminar definitivamente</>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── MODAL: Limpieza masiva de duplicados pendientes ── */}
+            {duplicatesCleanupTarget && (
+                <div className="modal-overlay animate-fade-in" onClick={() => !cleaningDuplicates && setDuplicatesCleanupTarget(null)}>
+                    <div className="admin-confirm-modal animate-slide-up" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="admin-confirm-head">
+                            <span className="admin-confirm-icon-danger"><Trash2 size={20} /></span>
+                            <div>
+                                <h3>Limpiar inscripciones duplicadas</h3>
+                                <p>
+                                    Se eliminarán <strong>{duplicatesCleanupTarget.rows.length}</strong> registros repetidos sin pago confirmado en Supabase ({duplicatesCleanupTarget.title}).
+                                </p>
+                            </div>
+                        </div>
+                        <div className="admin-confirm-safe-note">
+                            <ShieldCheck size={16} />
+                            <span>
+                                <strong>Regla segura:</strong> ningún registro <em>Pagado</em> será borrado, y por cada persona pendiente se conservará su intento más reciente.
+                            </span>
+                        </div>
+                        <div className="admin-confirm-preview-list">
+                            {duplicatesCleanupTarget.rows.slice(0, 8).map((r) => (
+                                <div key={r.id} className="admin-confirm-preview-row">
+                                    <span><strong>{r.full_name || r.email || 'Sin nombre'}</strong> · {r.workshop_name || 'Taller'}</span>
+                                    <span className="admin-confirm-preview-date">
+                                        {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                    </span>
+                                </div>
+                            ))}
+                            {duplicatesCleanupTarget.rows.length > 8 && (
+                                <div className="admin-confirm-preview-more">
+                                    ... y {duplicatesCleanupTarget.rows.length - 8} registros duplicados más.
+                                </div>
+                            )}
+                        </div>
+                        <div className="admin-confirm-actions">
+                            <button
+                                type="button"
+                                className="admin-btn-cancel-modal"
+                                onClick={() => setDuplicatesCleanupTarget(null)}
+                                disabled={cleaningDuplicates}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-btn-danger-solid"
+                                onClick={handleConfirmCleanDuplicates}
+                                disabled={cleaningDuplicates}
+                            >
+                                {cleaningDuplicates ? <><Loader2 size={15} className="t360-spin" /> Limpiando...</> : <><Trash2 size={15} /> Limpiar {duplicatesCleanupTarget.rows.length} duplicados</>}
                             </button>
                         </div>
                     </div>

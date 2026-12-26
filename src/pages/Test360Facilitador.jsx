@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import {
   LogOut,
@@ -35,7 +36,8 @@ import Test360B2BPanel from '../components/Test360B2BPanel';
 import './Test360Espejo.css';
 import './Test360Facilitador.css';
 
-const Test360Facilitador = () => {
+const Test360Facilitador = ({ embedded = false }) => {
+  const navigate = useNavigate();
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [loginEmail, setLoginEmail] = useState('');
@@ -385,7 +387,7 @@ const Test360Facilitador = () => {
 
   if (authLoading) {
     return (
-      <div className="t360-fac-shell t360-fac-center">
+      <div className={`t360-fac-shell t360-fac-center ${embedded ? 't360-fac-embedded' : ''}`} style={embedded ? { padding: '48px' } : undefined}>
         <Loader2 size={28} className="t360-spin" />
       </div>
     );
@@ -559,18 +561,18 @@ const Test360Facilitador = () => {
   }
 
   return (
-    <div className="t360-fac-shell">
-      <header className="t360-fac-header">
-        <div className="t360-fac-header-inner">
-          <div className="t360-fac-header-left">
+    <div className={`t360-fac-shell ${embedded ? 't360-fac-embedded' : ''}`}>
+      {embedded ? (
+        <div className="t360-fac-embedded-bar">
+          <div className="t360-fac-embedded-title">
             <img
               src="/isotipo-test-360.webp"
               alt="Test 360"
               className="t360-fac-header-logo"
             />
             <div>
-              <h1>Panel de Facilitador · Test 360</h1>
-              <span>{session.user.email}</span>
+              <h2>Panel de Facilitador · Test 360</h2>
+              <p>Gestión de procesos 360°, moderación de comentarios abiertos, reportes B2B y calibración</p>
             </div>
           </div>
           <div className="t360-fac-header-actions">
@@ -585,25 +587,69 @@ const Test360Facilitador = () => {
             </button>
             <button
               type="button"
-              className="t360-fac-btn-light"
+              className="btn-refresh-boxed"
               onClick={loadDashboard}
               title="Actualizar listado"
               aria-label="Actualizar listado"
             >
-              <RefreshCw size={14} className={loadingList ? 't360-spin' : ''} />
-            </button>
-            <button
-              type="button"
-              className="t360-fac-btn-light t360-fac-btn-logout"
-              onClick={() => supabase.auth.signOut()}
-            >
-              <LogOut size={14} /> Salir
+              <RefreshCw size={15} className={loadingList ? 't360-spin' : ''} />
             </button>
           </div>
         </div>
-      </header>
+      ) : (
+        <header className="t360-fac-header">
+          <div className="t360-fac-header-inner">
+            <div className="t360-fac-header-left">
+              <img
+                src="/isotipo-test-360.webp"
+                alt="Test 360"
+                className="t360-fac-header-logo"
+              />
+              <div>
+                <h1>Panel de Facilitador · Test 360</h1>
+                <span>{session.user.email}</span>
+              </div>
+            </div>
+            <div className="t360-fac-header-actions">
+              <button
+                type="button"
+                className="t360-fac-btn-light"
+                onClick={() => navigate('/admin')}
+                title="Volver al Panel Administrativo"
+              >
+                <ArrowLeft size={14} /> Admin
+              </button>
+              <button
+                type="button"
+                className="t360-fac-btn-gold"
+                onClick={handleExportPiloto}
+                disabled={exportingPiloto}
+                title="Exportar reporte de calibración (.xlsx)"
+              >
+                <Download size={14} /> {exportingPiloto ? 'Exportando...' : 'Excel'}
+              </button>
+              <button
+                type="button"
+                className="t360-fac-btn-light"
+                onClick={loadDashboard}
+                title="Actualizar listado"
+                aria-label="Actualizar listado"
+              >
+                <RefreshCw size={14} className={loadingList ? 't360-spin' : ''} />
+              </button>
+              <button
+                type="button"
+                className="t360-fac-btn-light t360-fac-btn-logout"
+                onClick={() => supabase.auth.signOut()}
+              >
+                <LogOut size={14} /> Salir
+              </button>
+            </div>
+          </div>
+        </header>
+      )}
 
-      <main className="t360-fac-main">
+      <main className={`t360-fac-main ${embedded ? 't360-fac-main-embedded' : ''}`}>
         {!selectedProcesoId ? (
           <>
             {/* KPIs ejecutivos de resumen */}
