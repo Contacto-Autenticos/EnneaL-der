@@ -30,3 +30,7 @@ dist-ssr
 
 # Archivos e imágenes sin usar (solo locales, nunca se suben a GitHub)
 _sin_usar/
+
+# Reportes y capturas temporales de QA automatizado
+qa-report*.md
+qa-screenshots/

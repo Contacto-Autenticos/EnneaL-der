@@ -7,7 +7,9 @@
     "dev": "vite --host",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:qa": "node \"%USERPROFILE%\\.gemini\\config\\skills\\qa-probador-web\\scripts\\run-qa.mjs\" --config ./qa.config.json --out ./qa-report.md --screenshots ./qa-screenshots",
+    "test:qa:local": "node \"%USERPROFILE%\\.gemini\\config\\skills\\qa-probador-web\\scripts\\run-qa.mjs\" --config ./qa.config.json --url http://localhost:5174 --out ./qa-report-local.md --screenshots ./qa-screenshots"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

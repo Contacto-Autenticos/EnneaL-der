@@ -1,0 +1,117 @@
+{
+  "projectName": "Enesencia · Auténticos",
+  "baseUrl": "https://enesencia.autenticos.co",
+  "viewports": [
+    { "name": "desktop", "width": 1280, "height": 800 },
+    { "name": "mobile", "width": 375, "height": 812 }
+  ],
+  "routes": [
+    {
+      "path": "/",
+      "name": "Portal principal",
+      "expectText": "Auténticos",
+      "allowAutoClick": true,
+      "maxSafeClicks": 3
+    },
+    {
+      "path": "/test-360",
+      "name": "Test 360 · Inicio",
+      "expectText": "360",
+      "allowAutoClick": true,
+      "maxSafeClicks": 3
+    },
+    {
+      "path": "/liderazgo-test-intro",
+      "name": "Test de Liderazgo · Intro",
+      "expectText": "Liderazgo",
+      "allowAutoClick": true,
+      "maxSafeClicks": 2
+    },
+    {
+      "path": "/eneagrama",
+      "name": "Eneagrama · Personas",
+      "expectText": "Eneagrama",
+      "allowAutoClick": true,
+      "maxSafeClicks": 2
+    },
+    {
+      "path": "/eneagrama-empresas",
+      "name": "Eneagrama · Empresas",
+      "expectText": "Personalicemos tu informe",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/dominios-landing",
+      "name": "6 Dominios · Landing",
+      "expectText": "Dominios",
+      "allowAutoClick": true,
+      "maxSafeClicks": 3
+    },
+    {
+      "path": "/diagnostico-empresarial",
+      "name": "Diagnóstico Empresarial",
+      "expectText": "Información General",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/test-temperamento-intro",
+      "name": "Test de Temperamento · Intro",
+      "expectText": "Temperamento",
+      "allowAutoClick": true,
+      "maxSafeClicks": 2
+    },
+    {
+      "path": "/politica-privacidad",
+      "name": "Política de Privacidad",
+      "expectText": "1581",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/terminos-y-condiciones",
+      "name": "Términos y Condiciones",
+      "expectText": "Auténticos",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/admin",
+      "name": "Panel Admin · Login",
+      "expectText": "Acceso",
+      "safeClick": false
+    },
+    {
+      "path": "/test-360/facilitador",
+      "name": "Panel Facilitador 360 · Login",
+      "expectText": "Facilitador",
+      "safeClick": false
+    },
+    {
+      "path": "/ruta-inexistente-qa-check",
+      "name": "Página 404 personalizada",
+      "expectText": "No encontramos esta página",
+      "safeClick": false
+    }
+  ],
+  "mediaChecks": [
+    "https://pub-77df7529c38149bf80ace209ac2f837f.r2.dev/Eneagrama-Autenticos-landing.mp4",
+    "https://pub-77df7529c38149bf80ace209ac2f837f.r2.dev/Eneagrama-Autenticos.mp4",
+    "https://pub-77df7529c38149bf80ace209ac2f837f.r2.dev/Plan-de-Accion-Eneatipo-1.pdf",
+    "https://pub-77df7529c38149bf80ace209ac2f837f.r2.dev/Plan-de-Accion-Eneatipo-9.pdf"
+  ],
+  "forbiddenClickPatterns": [
+    "pagar",
+    "inscribirme",
+    "enviar invitacion",
+    "reenviar",
+    "eliminar",
+    "limpiar",
+    "continuar con google",
+    "agendar",
+    "whatsapp"
+  ],
+  "ignoreNetworkPatterns": [
+    "google-analytics.com",
+    "googletagmanager.com",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com"
+  ]
+}
