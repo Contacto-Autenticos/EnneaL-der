@@ -44,13 +44,14 @@ function generateRandomToken(): string {
 }
 
 function formatFechaLimite(isoDate: string): string {
-  return new Date(isoDate).toLocaleDateString('es-CO', {
+  const formatted = new Date(isoDate).toLocaleDateString('es-CO', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
     timeZone: 'America/Bogota',
   });
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
 function buildInvitationHtml({
@@ -61,6 +62,7 @@ function buildInvitationHtml({
   enlaceBaja,
   fechaLimite,
   minutos,
+  esReenvio = false,
 }: {
   liderNombre: string;
   invitadoNombre: string;
@@ -69,60 +71,163 @@ function buildInvitationHtml({
   enlaceBaja: string;
   fechaLimite: string;
   minutos: number;
+  esReenvio?: boolean;
 }): string {
   const safeLider = escapeHtml(liderNombre);
   const safeInvitado = escapeHtml(invitadoNombre);
   const saludo = safeInvitado ? `Hola ${safeInvitado},` : 'Hola,';
-  const parrafoJefe =
-    grupo === 'J'
-      ? `<p style="background:#fefce8;border-left:4px solid #ddbe3d;padding:12px 14px;border-radius:6px;color:#713f12;">
-           <strong>Nota importante:</strong> Como jefe de ${safeLider}, tus respuestas se mostrarán como una serie aparte y ${safeLider} sabrá que son tuyas.
-         </p>`
-      : '';
+  const esJefe = grupo === 'J';
+  const privacidadResumen = esJefe ? 'Serie aparte (jefe)' : 'Respuestas agrupadas';
+  const preheader = esJefe
+    ? `Toma ${minutos} minutos. Abierto hasta el ${fechaLimite}.`
+    : `Confidencial. Toma ${minutos} minutos. Abierto hasta el ${fechaLimite}.`;
 
-  return `
-    <div style="font-family: 'Inter', Arial, sans-serif; color: #1e293b; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 24px; background: #ffffff;">
-      <div style="border-bottom: 3px solid #ddbe3d; padding-bottom: 14px; margin-bottom: 20px;">
-        <h2 style="color: #002d44; margin: 0; font-size: 20px;">Test 360 de Competencias de Liderazgo</h2>
-        <p style="color: #64748b; margin: 4px 0 0; font-size: 13px;">Auténticos · Desarrollo de Liderazgo</p>
-      </div>
+  const badgeEstado = esReenvio
+    ? `<span style="display:inline-block;background:rgba(221,190,61,0.18);border:1px solid rgba(221,190,61,0.45);color:#f0d86c;font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;margin-bottom:10px;">Recordatorio</span><br/>`
+    : '';
 
-      <p>${saludo}</p>
+  const parrafoApertura = esReenvio
+    ? `<strong style="color:#002d44;">${safeLider}</strong> sigue abierto a recibir tu mirada en el Test 360 de competencias de liderazgo con Auténticos. Te eligió entre las personas que mejor conocen su trabajo para tener una lectura real de lo que hoy hace bien y de lo que todavía puede mejorar.`
+    : `<strong style="color:#002d44;">${safeLider}</strong> está haciendo el Test 360 de competencias de liderazgo con Auténticos y te eligió entre las personas que mejor conocen su trabajo. Busca tener una lectura real de lo que hoy hace bien y de lo que todavía puede mejorar.`;
 
-      <p>
-        <strong>${safeLider}</strong> participa en el Test 360 de competencias de liderazgo de Auténticos y te invitó porque valora tu criterio.
-        El propósito es formativo: ayudarle a ver sus fortalezas y sus oportunidades.
-        ${safeLider} nos compartió tu nombre y tu correo solo para esta invitación.
-      </p>
+  const parrafoPrivacidad = esJefe
+    ? `Toma unos <strong style="color:#002d44;">${minutos} minutos</strong> y te pedimos responder según lo que has visto en los últimos tres meses.`
+    : `Tus respuestas son confidenciales y se muestran mezcladas con las del resto de evaluadores. Toma unos <strong style="color:#002d44;">${minutos} minutos</strong> y te pedimos responder según lo que has visto en los últimos tres meses.`;
 
-      <p>
-        Tus respuestas son <strong>confidenciales</strong> y se presentan junto con las de otras personas.
-        Te tomará unos <strong>${minutos} minutos</strong>. Responde por lo que has visto en los últimos tres meses.
-      </p>
+  const parrafoJefe = esJefe
+    ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;">
+         <tr>
+           <td style="background:#fffbeb;border-left:4px solid #ddbe3d;border-radius:8px;padding:12px 15px;font-size:14px;line-height:1.55;color:#713f12;">
+             <strong style="color:#713f12;">Aviso para jefes:</strong> tus respuestas se muestran en una serie aparte, así que ${safeLider} sabrá que son tuyas.
+           </td>
+         </tr>
+       </table>`
+    : '';
 
-      ${parrafoJefe}
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test 360 de competencias de liderazgo</title>
+</head>
+<body style="margin:0;padding:0;background-color:#eef3f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">
+    ${preheader}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+  </div>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#eef3f7;padding:28px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d9e3ec;">
+          <!-- Header ejecutivo -->
+          <tr>
+            <td style="background-color:#061822;background-image:linear-gradient(145deg,#061822 0%,#002d44 100%);padding:24px 28px;border-bottom:3px solid #ddbe3d;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="middle" style="padding-right:12px;">
+                    ${badgeEstado}
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:12px;">
+                          <img src="https://enesencia.autenticos.co/isotipo-test-360.png" width="46" height="46" alt="Test 360" style="display:block;border:0;width:46px;height:46px;" />
+                        </td>
+                        <td valign="middle">
+                          <div style="font-size:21px;font-weight:800;letter-spacing:0.05em;line-height:1.1;color:#ffffff;">
+                            TEST <span style="color:#ddbe3d;">360</span>
+                          </div>
+                          <div style="font-size:11px;font-weight:600;letter-spacing:0.09em;text-transform:uppercase;color:#cbd5e1;margin-top:4px;">
+                            Competencias de liderazgo
+                          </div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td align="right" valign="middle" style="width:116px;">
+                    <img src="https://enesencia.autenticos.co/Logo-Blanco.png" width="108" alt="Auténticos" style="display:block;border:0;width:108px;height:auto;" />
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
 
-      <div style="text-align: center; margin: 28px 0;">
-        <a href="${enlace}" style="display: inline-block; background: #002d44; color: #ffffff; text-decoration: none; font-weight: 700; padding: 14px 26px; border-radius: 10px; font-size: 15px;">
-          Responder Test 360 de ${safeLider}
-        </a>
-      </div>
+          <!-- Cuerpo -->
+          <tr>
+            <td style="padding:30px 28px 26px;font-size:15px;line-height:1.65;color:#1e293b;">
+              <p style="margin:0 0 14px;font-size:16px;font-weight:700;color:#002d44;">${saludo}</p>
 
-      <p style="font-size: 13px; color: #475569;">
-        <strong>Enlace personal (no lo reenvíes):</strong><br/>
-        <a href="${enlace}" style="color: #002d44; word-break: break-all;">${enlace}</a><br/><br/>
-        <strong>Fecha límite:</strong> ${fechaLimite}
-      </p>
+              <p style="margin:0 0 14px;">${parrafoApertura}</p>
 
-      <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+              <p style="margin:0 0 20px;">${parrafoPrivacidad}</p>
 
-      <p style="font-size: 12px; color: #64748b;">
-        Auténticos (DO IT COLOMBIA SAS, NIT 901160468-7).<br/>
-        Para no recibir más mensajes: <a href="${enlaceBaja}" style="color: #475569;">No quiero recibir más mensajes</a>.
-      </p>
-      <p style="font-size: 13px; color: #334155;">Gracias por tu tiempo y tu honestidad.</p>
-    </div>
-  `;
+              ${parrafoJefe}
+
+              <!-- Bloque resumen -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 26px;">
+                <tr>
+                  <td style="padding:14px 18px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="padding:4px 0;font-size:13px;color:#64748b;width:120px;">Duración</td>
+                        <td style="padding:4px 0;font-size:13px;font-weight:700;color:#002d44;">Aproximadamente ${minutos} minutos</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:4px 0;font-size:13px;color:#64748b;border-top:1px solid #eef2f7;">Privacidad</td>
+                        <td style="padding:4px 0;font-size:13px;font-weight:700;color:#002d44;border-top:1px solid #eef2f7;">${privacidadResumen}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding:4px 0;font-size:13px;color:#64748b;border-top:1px solid #eef2f7;">Fecha límite</td>
+                        <td style="padding:4px 0;font-size:13px;font-weight:700;color:#002d44;border-top:1px solid #eef2f7;">${fechaLimite}</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA principal dorado -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td align="center">
+                    <a href="${enlace}" style="display:inline-block;background-color:#ddbe3d;background-image:linear-gradient(135deg,#c9a227 0%,#ddbe3d 55%,#f0d86c 100%);color:#002d44;text-decoration:none;font-weight:700;font-size:15px;padding:15px 30px;border-radius:12px;letter-spacing:0.01em;">
+                      Responder el test de ${safeLider}
+                    </a>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding-top:10px;font-size:12px;color:#64748b;">
+                    Este enlace es personal; por favor no lo reenvíes.
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:26px 0 0;font-size:14px;color:#334155;">
+                Gracias por tu tiempo y tu franqueza.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Pie legal y enlace de respaldo -->
+          <tr>
+            <td style="background-color:#f8fafc;border-top:1px solid #e2e8f0;padding:18px 28px;font-size:12px;line-height:1.55;color:#64748b;">
+              <p style="margin:0 0 12px;">
+                Si el botón no abre, copia este enlace en tu navegador:<br/>
+                <a href="${enlace}" style="color:#002d44;word-break:break-all;text-decoration:underline;">${enlace}</a>
+              </p>
+              <div style="border-top:1px solid #e2e8f0;margin:12px 0;"></div>
+              <p style="margin:0 0 6px;">
+                ${safeLider} nos dio tu nombre y tu correo solo para esta invitación. Responsable del tratamiento: Auténticos (DO IT COLOMBIA SAS, NIT 901160468-7).
+              </p>
+              <p style="margin:0;">
+                Si prefieres no recibir más correos de este proceso:
+                <a href="${enlaceBaja}" style="color:#475569;text-decoration:underline;">No quiero recibir más mensajes</a>.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 async function sendViaBrevo({
@@ -287,19 +392,20 @@ Deno.serve(async (req: Request) => {
 
       const htmlContent = buildInvitationHtml({
         liderNombre,
-        invitadoNombre: invExistente.nombre || 'Evaluador',
+        invitadoNombre: invExistente.nombre || '',
         grupo: invExistente.grupo,
         enlace,
         enlaceBaja,
         fechaLimite: fechaLimiteStr,
         minutos,
+        esReenvio: true,
       });
 
       const sendRes = await sendViaBrevo({
         apiKey: BREVO_API_KEY,
         toEmail: targetEmail,
         toName: invExistente.nombre || 'Evaluador',
-        subject: `Recordatorio · Tu mirada para el liderazgo de ${liderNombre} (${minutos} min)`,
+        subject: `Recordatorio: el Test 360 de ${liderNombre} sigue abierto (${minutos} min)`,
         htmlContent,
       });
 
@@ -447,7 +553,7 @@ Deno.serve(async (req: Request) => {
         apiKey: BREVO_API_KEY,
         toEmail: inv.contacto,
         toName: inv.nombre,
-        subject: `Tu mirada para el desarrollo de liderazgo de ${liderNombre} (${minutos} min)`,
+        subject: `${liderNombre} pidió tu mirada en su Test 360 (${minutos} min)`,
         htmlContent,
       });
 
