@@ -5,19 +5,30 @@
     padding: 0 20px;
 }
 
-/* Admin Login Unified Overrides (prevents long title overflow inside split aside) */
-.admin-login-lockup {
+/* Admin Login Unified Overrides (higher specificity than .t360-aside-title so Vite CSS chunk order never breaks it) */
+.t360-split-aside .t360-brand-lockup.admin-login-lockup {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.t360-split-aside .t360-aside-title.admin-login-aside-title {
+    font-size: 1.48rem;
+    letter-spacing: 0.025em;
+    line-height: 1.08;
+    white-space: nowrap;
     max-width: 100%;
 }
 
-.admin-login-aside-title {
-    font-size: 1.52rem;
-    letter-spacing: 0.03em;
-}
-
-.admin-login-aside-subtitle {
+.t360-split-aside .t360-aside-subtitle.admin-login-aside-subtitle {
     font-size: 0.68rem;
     letter-spacing: 0.145em;
+}
+
+@media (max-width: 390px) {
+    .t360-split-aside .t360-aside-title.admin-login-aside-title {
+        font-size: 1.32rem;
+    }
 }
 
 /* Admin Login Styles */
