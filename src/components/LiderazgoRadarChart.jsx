@@ -249,7 +249,7 @@ const LiderazgoRadarChart = ({ dimensions }) => {
                             <div className="lr-tooltip-color" style={{ background: tooltip.color }} />
                             <div className="lr-tooltip-content">
                                 <span className="lr-tooltip-name">{tooltip.name}</span>
-                                <span className="lr-tooltip-score">{tooltip.score}/50</span>
+                                <span className="lr-tooltip-score">{tooltip.score}/55</span>
                                 <span className="lr-tooltip-interp">{tooltip.interp}</span>
                             </div>
                         </div>

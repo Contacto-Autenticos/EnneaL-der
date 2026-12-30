@@ -1,0 +1,845 @@
+/* ==========================================================================
+   TEST DE LIDERAZGO — ESTILOS ESPECÍFICOS SOBRE EL SISTEMA TEST 360
+   Prefijo exclusivo .lid-* para evitar colisiones con otros reportes.
+   ========================================================================== */
+
+/* Lockup lateral con mayor especificidad que .t360-aside-title */
+.t360-split-aside .t360-aside-title.lid-aside-title {
+  font-size: 1.72rem;
+  letter-spacing: 0.04em;
+  line-height: 1.08;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.t360-split-aside .t360-aside-subtitle.lid-aside-subtitle {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+
+.t360-split-aside .t360-aside-faro.lid-aside-faro {
+  object-fit: contain;
+  width: 68px;
+  height: 68px;
+}
+
+.t360-quiz-brand-row .t360-quiz-iso.lid-quiz-faro {
+  object-fit: contain;
+  width: 44px;
+  height: 44px;
+}
+
+/* Fecha de nacimiento opcional (3 selects compactos) */
+.lid-birth-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lid-birth-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.lid-birth-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.3fr 1fr;
+  gap: 8px;
+}
+
+.lid-birth-select {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #002d44;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lid-birth-select:hover {
+  border-color: #94a3b8;
+}
+
+.lid-birth-select:focus {
+  outline: none;
+  border-color: #002d44;
+  box-shadow: 0 0 0 4px rgba(221, 190, 61, 0.24);
+}
+
+/* Bloque inline opcional para código de organización */
+.lid-org-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+}
+
+.lid-org-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #002d44;
+  cursor: pointer;
+  align-self: flex-start;
+  transition: color 0.15s ease;
+}
+
+.lid-org-toggle:hover {
+  color: #9c7a12;
+}
+
+.lid-org-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lid-org-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: #002d44;
+  background: #ffffff;
+  text-transform: uppercase;
+  box-sizing: border-box;
+}
+
+.lid-org-input:focus {
+  outline: none;
+  border-color: #002d44;
+  box-shadow: 0 0 0 3px rgba(221, 190, 61, 0.2);
+}
+
+.lid-org-validate-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid #002d44;
+  background: #002d44;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease;
+}
+
+.lid-org-validate-btn:hover {
+  background: #0a3f5c;
+}
+
+.lid-org-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lid-org-chip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  color: #002d44;
+}
+
+.lid-org-chip-label strong {
+  color: #1f5c4d;
+  font-weight: 700;
+}
+
+.lid-org-chip-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.lid-org-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #335c75;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lid-org-link.is-remove {
+  color: #991b1b;
+}
+
+.lid-org-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.lid-org-msg.is-error {
+  color: #b91c1c;
+}
+
+.lid-org-msg.is-success {
+  color: #1f5c4d;
+}
+
+/* Tarjetas internas de reanudación y transición entre dimensiones */
+.lid-resume-box,
+.lid-milestone-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #ddbe3d;
+}
+
+.lid-milestone-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9c7a12;
+  background: #fbf4ea;
+  border: 1px solid #ead5b7;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.lid-resume-box h2,
+.lid-milestone-box h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #002d44;
+  line-height: 1.25;
+}
+
+.lid-resume-box p,
+.lid-milestone-box p {
+  margin: 0;
+  font-size: 0.94rem;
+  color: #475569;
+  line-height: 1.55;
+}
+
+.lid-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.lid-option-label {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.t360-option-btn.is-selected .lid-option-label {
+  font-weight: 600;
+  color: #002d44;
+}
+
+/* ==========================================================================
+   RESULTADO — ENCABEZADO EJECUTIVO (1 col móvil / 2 col escritorio)
+   ========================================================================== */
+.lid-report-header {
+  padding: 30px 20px 50px;
+}
+
+.lid-hero-emblem-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 6px 0 4px;
+}
+
+.lid-hero-coin-halo {
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.lid-hero-coin-halo::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(226, 232, 240, 0.08) 52%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.lid-hero-coin-img {
+  width: 136px;
+  height: 136px;
+  object-fit: contain;
+  display: block;
+  position: relative;
+  z-index: 1;
+  filter:
+    drop-shadow(0 14px 26px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 18px rgba(255, 255, 255, 0.22));
+  transition: transform 0.3s ease;
+  animation: lidCoinFloat 6s ease-in-out infinite;
+}
+
+.lid-hero-coin-halo:hover .lid-hero-coin-img {
+  transform: scale(1.04);
+}
+
+@keyframes lidCoinFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lid-hero-coin-img {
+    animation: none;
+  }
+}
+
+.lid-hero-score-text {
+  color: #f0d878;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .lid-report-header {
+    padding: 28px 0 48px;
+  }
+
+  .t360-report-header-inner.lid-report-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 216px;
+    column-gap: 32px;
+    row-gap: 9px;
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+    max-width: 980px;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+
+  .lid-report-header-inner .t360-report-logo {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 0 2px;
+  }
+
+  .lid-report-header-inner .t360-report-pill {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .lid-report-header-inner h1 {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .lid-report-header-inner .t360-report-date {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .lid-report-header-inner .t360-espejo-print-btn {
+    grid-column: 1;
+    grid-row: 5;
+    margin-top: 8px;
+    justify-self: start;
+  }
+
+  .lid-report-header-inner .lid-hero-emblem-stage {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    justify-self: end;
+    align-self: center;
+    margin: 0;
+  }
+
+  .lid-report-header-inner .lid-hero-coin-halo {
+    width: 204px;
+    height: 204px;
+  }
+
+  .lid-report-header-inner .lid-hero-coin-img {
+    width: 196px;
+    height: 196px;
+  }
+}
+
+/* Banner resumen con velocímetro compacto */
+.lid-score-banner {
+  align-items: center;
+  gap: 24px;
+}
+
+.lid-speed-compact {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lid-speed-compact .l-speedometer-wrapper {
+  max-width: 186px;
+}
+
+.lid-speed-compact .l-speedometer-needle {
+  height: 50px;
+}
+
+.lid-speed-compact .l-speedometer-labels-area {
+  margin-top: 4px;
+}
+
+.lid-speed-caption {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.lid-banner-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.lid-range-note {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.lid-range-note strong {
+  color: #002d44;
+}
+
+/* Pastillas sobrias por nivel general */
+.lid-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  margin-bottom: 8px;
+}
+
+.lid-badge-high {
+  color: #1f5c4d;
+  background: #eef6f3;
+  border-color: #c7e2d9;
+}
+
+.lid-badge-solid {
+  color: #8c5619;
+  background: #fbf4ea;
+  border-color: #ead5b7;
+}
+
+.lid-badge-mod {
+  color: #1e4766;
+  background: #eef3f8;
+  border-color: #cbd8e6;
+}
+
+.lid-badge-low {
+  color: #8a3434;
+  background: #fbf0f0;
+  border-color: #e8c9c9;
+}
+
+/* Grilla 2 columnas: Radar + 5 barras */
+.lid-dim-analysis-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+@media (min-width: 860px) {
+  .lid-dim-analysis-grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+.lid-radar-box {
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.lid-radar-box .lr-radar-section.wheel-mode {
+  padding: 8px 0;
+}
+
+.lid-radar-box .lr-radar-chart-container {
+  max-width: 390px;
+}
+
+.lid-chart-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
+  text-align: center;
+}
+
+.lid-dim-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lid-dim-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lid-dim-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+}
+
+.lid-dim-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #002d44;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.lid-dim-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.lid-dim-bar-head strong {
+  color: #002d44;
+  font-weight: 700;
+  white-space: nowrap;
+  font-size: 0.84rem;
+}
+
+.lid-dim-track {
+  width: 100%;
+  height: 9px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lid-dim-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.lid-dim-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* Filas de fortalezas y áreas críticas */
+.lid-trait-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lid-trait-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.lid-trait-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lid-trait-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #002d44;
+  flex-shrink: 0;
+}
+
+.lid-trait-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #002d44;
+  line-height: 1.3;
+}
+
+.lid-trait-sub {
+  display: block;
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.35;
+  margin-top: 2px;
+}
+
+.lid-trait-score {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #002d44;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 4px 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Recomendaciones numeradas */
+.lid-recs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 768px) {
+  .lid-recs-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.lid-rec-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.lid-rec-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #002d44;
+  color: #ddbe3d;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.lid-rec-item p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+/* Cita */
+.lid-quote-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 24px 28px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0, 45, 68, 0.05);
+}
+
+.lid-quote-icon {
+  color: #c9a227;
+}
+
+.lid-quote-card p {
+  margin: 0;
+  max-width: 720px;
+  font-size: 0.96rem;
+  font-style: italic;
+  color: #1e293b;
+  line-height: 1.6;
+}
+
+/* Acciones finales */
+.lid-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.lid-btn-academia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: linear-gradient(135deg, #ddbe3d 0%, #eed66d 52%, #cfa923 100%);
+  color: #002d44;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 22px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.lid-btn-academia:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+  box-shadow: 0 6px 18px rgba(221, 190, 61, 0.35);
+}
+
+.lid-btn-contact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  padding: 12px 20px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.lid-btn-contact:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+@media (max-width: 639px) {
+  .lid-score-banner {
+    flex-direction: column;
+    text-align: center;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .lid-birth-select {
+    height: 46px;
+    font-size: 0.85rem;
+    padding: 0 6px;
+  }
+
+  .lid-option-label {
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+
+  .lid-radar-box .lr-radar-chart-container {
+    max-width: 280px;
+  }
+
+  .lid-actions-row {
+    flex-direction: column;
+  }
+
+  .lid-btn-academia,
+  .lid-btn-contact {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 0.88rem;
+  }
+}
