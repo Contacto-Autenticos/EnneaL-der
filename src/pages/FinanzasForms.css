@@ -1,0 +1,553 @@
+.fn-scope.registro-scan-container {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: url('/marca/Montañas 02.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  padding: 2rem;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.fn-scope.registro-scan-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+  z-index: 1;
+}
+
+.fn-scope .registro-scan-card {
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(145deg, rgba(0, 10, 18, 0.9) 0%, rgba(0, 45, 68, 0.95) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  padding: 2.5rem;
+  width: 95%; 
+  max-width: 800px;
+  box-shadow: 0 30px 60px -12px rgba(0, 0, 0, 0.6);
+  min-height: 600px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden; 
+}
+
+.fn-scope .welcome-card {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.fn-scope .welcome-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  max-width: 650px;
+}
+
+.fn-scope .welcome-content h1 {
+  color: #fff;
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  line-height: 1.2;
+}
+
+.fn-scope .welcome-content p {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.fn-scope .estimated-time {
+  background: rgba(221, 190, 61, 0.15);
+  border: 1px solid rgba(221, 190, 61, 0.3);
+  color: #ddbe3d;
+  padding: 0.8rem 1.5rem;
+  border-radius: 50px;
+  font-weight: 600;
+  margin: 1rem 0 2rem;
+}
+
+.fn-scope .start-btn {
+  font-size: 1.2rem;
+  padding: 1.2rem 3rem;
+}
+
+.fn-scope .center-logo {
+  max-height: 90px;
+  margin-bottom: 1.5rem;
+}
+
+.fn-scope .registro-scan-header {
+  margin-bottom: 2rem;
+}
+
+.fn-scope .header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.fn-scope .registro-scan-logo {
+  max-height: 75px;
+}
+
+.fn-scope .step-indicator {
+  color: #ddbe3d;
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  white-space: nowrap; 
+}
+
+.fn-scope .progress-bar-container {
+  flex: 1; 
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.fn-scope .progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #ddbe3d, #f1d45e);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 0 10px rgba(221, 190, 61, 0.5);
+}
+
+.fn-scope .step-content h2 {
+  color: #fff;
+  font-size: 1.8rem;
+  margin-bottom: 1.5rem;
+  font-weight: 700;
+  border-left: 4px solid #ddbe3d;
+  padding-left: 1rem;
+  text-align: left;
+}
+
+.fn-scope .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+  gap: 1.5rem;
+  width: 100%;
+}
+
+.fn-scope .form-grid.full-width {
+  grid-template-columns: 1fr;
+}
+
+.fn-scope .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.fn-scope .form-group > label {
+  color: #ffffff; 
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-transform: none;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.fn-scope .help-text {
+  color: rgba(255,255,255,0.5);
+  font-weight: 400;
+  font-size: 0.85rem;
+  display: block;
+  margin-top: 0.3rem;
+}
+
+.form-group input:not([type="checkbox"]), 
+.form-group select, 
+.fn-scope .form-group textarea {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 0.9rem 1.1rem;
+  color: #fff;
+  font-size: 0.95rem;
+  font-family: inherit;
+  transition: all 0.3s ease;
+  outline: none;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.fn-scope .form-group select option {
+  background-color: #002d44;
+  color: #fff;
+}
+
+.fn-scope .form-group textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.form-group input:not([type="checkbox"]):focus,
+.form-group select:focus,
+.fn-scope .form-group textarea:focus {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: #ddbe3d;
+  box-shadow: 0 0 20px rgba(221, 190, 61, 0.2);
+}
+
+.form-group input:not([type="checkbox"]).error,
+.form-group select.error,
+.fn-scope .form-group textarea.error {
+  border-color: #ff4d4d !important;
+  box-shadow: 0 0 15px rgba(255, 77, 77, 0.3) !important;
+  background: rgba(255, 77, 77, 0.05) !important;
+}
+
+.fn-scope .error-container {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(255, 77, 77, 0.05);
+  border: 1px solid rgba(255, 77, 77, 0.5);
+}
+
+.form-group input::placeholder,
+.fn-scope .form-group textarea::placeholder {
+  color: rgba(255, 255, 255, 0.4); 
+  font-style: italic;
+}
+
+/* 1 to 10 Scale */
+.fn-scope .rating-wrapper {
+  margin-top: 0.5rem;
+}
+
+.fn-scope .rating-segments {
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.fn-scope .full-width-segments {
+  height: 40px;
+  margin-bottom: 0.8rem;
+}
+
+.fn-scope .rating-segment {
+  flex: 1;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+
+.fn-scope .rating-segment:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.fn-scope .rating-segment.active {
+  background: #ddbe3d;
+  box-shadow: 0 0 15px rgba(221, 190, 61, 0.3);
+  border-color: #ddbe3d;
+}
+
+.fn-scope .rating-segment.active .segment-number {
+  color: #002d44;
+  font-weight: 800;
+}
+
+.fn-scope .segment-number {
+  color: rgba(255,255,255,0.6);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.fn-scope .slider-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 5px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Authorizations Checkboxes */
+.fn-scope .authorizations-section {
+  margin-top: 1rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.fn-scope .authorizations-section h3 {
+  color: #fff;
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+
+.fn-scope .checkbox-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+  cursor: pointer;
+}
+
+.fn-scope .checkbox-item input[type="checkbox"] {
+  margin-top: 4px;
+  width: 22px;
+  height: 22px;
+  accent-color: #ddbe3d;
+  cursor: pointer;
+}
+
+.fn-scope .checkbox-item span {
+  color: #fff;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.fn-scope .checkbox-item a {
+  color: #ddbe3d;
+  text-decoration: underline;
+}
+
+.fn-scope .error-text span {
+  color: #ff4d4d;
+}
+
+/* Navigation */
+.fn-scope .step-navigation {
+  margin-top: auto;
+  padding-top: 3rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.fn-scope .nav-btn, .fn-scope .submit-btn {
+  padding: 1rem 2rem;
+  border-radius: 50px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.fn-scope .nav-btn.prev {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.fn-scope .nav-btn.prev:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.fn-scope .submit-btn {
+  background: #ddbe3d;
+  color: #002d44;
+  border: none;
+}
+
+.fn-scope .submit-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 20px rgba(221, 190, 61, 0.4);
+  background: #f1d45e;
+}
+
+.fn-scope .submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Success Card */
+.fn-scope .success-card {
+  text-align: center;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.fn-scope .success-icon-large {
+  color: #ddbe3d;
+  filter: drop-shadow(0 0 15px rgba(221, 190, 61, 0.4));
+  margin-bottom: 1rem;
+}
+
+.fn-scope .success-card h1 {
+  color: #fff;
+  font-size: 2.2rem;
+  margin-bottom: 1rem;
+}
+
+.fn-scope .success-card p {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.1rem;
+  max-width: 650px;
+  line-height: 1.6;
+  margin-bottom: 0.5rem;
+}
+
+.fn-scope .animate-in {
+  animation: fnFadeInBlur 0.5s ease-out;
+}
+
+@keyframes fnFadeInBlur {
+  from { opacity: 0; filter: blur(8px); transform: translateY(15px); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .fn-scope.registro-scan-container {
+    background-image: none;
+    background-color: #000a12;
+    padding: 0;
+  }
+
+  .fn-scope .registro-scan-card {
+    padding: 1.5rem 1rem;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100vh;
+    border-radius: 0;
+    border: none;
+    background: linear-gradient(180deg, #000a12 0%, #002d44 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  
+  .fn-scope .welcome-content h1 {
+    font-size: 1.8rem;
+  }
+
+  .fn-scope .registro-scan-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .fn-scope .header-top {
+    gap: 1rem;
+  }
+
+  .fn-scope .registro-scan-logo {
+    max-height: 50px;
+  }
+
+  .fn-scope .step-indicator {
+    font-size: 0.85rem;
+  }
+
+  .fn-scope .step-content h2 {
+    font-size: 1.4rem;
+    padding-left: 0.8rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .fn-scope .form-grid {
+    grid-template-columns: 1fr;
+    gap: 1.2rem;
+  }
+
+  .fn-scope .rating-segments {
+    gap: 4px;
+  }
+
+  .fn-scope .full-width-segments {
+    height: 35px;
+  }
+
+  .fn-scope .segment-number {
+    font-size: 0.85rem;
+  }
+
+  .fn-scope .slider-labels {
+    font-size: 0.75rem;
+  }
+
+  .fn-scope .step-navigation {
+    padding-top: 2rem;
+    padding-bottom: 1.5rem;
+    gap: 1rem;
+  }
+
+  .fn-scope .nav-btn, .fn-scope .submit-btn {
+    padding: 0.9rem 0.5rem;
+    font-size: 0.85rem;
+    flex: 1; 
+    justify-content: center;
+  }
+
+  .fn-scope .start-btn {
+    padding: 1rem 2.5rem;
+    font-size: 1rem;
+    flex: none;
+  }
+}
+/* Styles for top-left back button and text list */
+.fn-scope .top-left-back-btn {
+  position: absolute;
+  top: 1.5rem;
+  left: 1.5rem;
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  z-index: 10;
+  padding: 0.5rem;
+}
+
+.fn-scope .top-left-back-btn:hover {
+  color: #ddbe3d;
+  transform: translateX(-3px);
+}
+
+.fn-scope .welcome-text-list {
+  text-align: left;
+  max-width: 600px;
+  width: 100%;
+  margin: 1rem 0 2rem 0;
+}
+
+.fn-scope .welcome-text-list p {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 1.1rem;
+  margin-bottom: 0.8rem;
+}
+
+.fn-scope .welcome-text-list ul {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  padding-left: 1.5rem;
+}
+
+.fn-scope .welcome-text-list li {
+  margin-bottom: 0.5rem;
+}

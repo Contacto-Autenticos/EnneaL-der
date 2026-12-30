@@ -65,7 +65,7 @@ const PERSONAL_ITEMS = [
     title: 'Diag. Financiero',
     desc: 'Claridad y orden financiero',
     icon: Wallet,
-    href: 'https://finanzas.autenticos.co/',
+    to: '/diagnostico-financiero',
   },
   {
     title: 'Temperamento',

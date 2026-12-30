@@ -91,6 +91,13 @@ const Admin = () => {
     const [selectedBusinessReport, setSelectedBusinessReport] = useState(null);
     const businessTemplateRef = React.useRef(null);
 
+    // Finanzas Diagnostics State
+    const [finanzasResults, setFinanzasResults] = useState([]);
+    const [loadingFinanzas, setLoadingFinanzas] = useState(false);
+    const [filterFinanzasSearch, setFilterFinanzasSearch] = useState('');
+    const [selectedFinanzasReport, setSelectedFinanzasReport] = useState(null);
+    const [deletingFinanzasEmail, setDeletingFinanzasEmail] = useState(null);
+
     // Fascinantes PDF Report State
     const [pdfReportUser, setPdfReportUser] = useState(null);
     const [isGeneratingFascinantesPdf, setIsGeneratingFascinantesPdf] = useState(null);
@@ -248,8 +255,56 @@ const Admin = () => {
             if (activeSection === 'diagnostico-empresarial') {
                 fetchBusinessResults();
             }
+            if (activeSection === 'diagnostico-financiero') {
+                fetchFinanzasResults();
+            }
         }
     }, [activeSection, isAuthenticated]);
+
+    useEffect(() => {
+        if (!selectedFinanzasReport) return;
+        const onKey = (e) => {
+            if (e.key === 'Escape') setSelectedFinanzasReport(null);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [selectedFinanzasReport]);
+
+    const fetchFinanzasResults = async () => {
+        setLoadingFinanzas(true);
+        try {
+            const { data, error } = await supabase
+                .from('evaluaciones_finanzas')
+                .select('*')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            setFinanzasResults(data || []);
+        } catch (error) {
+            console.error('Error fetching finanzas results:', error);
+        } finally {
+            setLoadingFinanzas(false);
+        }
+    };
+
+    const handleDeleteFinanzas = async (row) => {
+        if (!row?.email) return;
+        const ok = window.confirm(`¿Eliminar definitivamente el diagnóstico financiero de ${row.nombre || row.email}? Esta acción no se puede deshacer.`);
+        if (!ok) return;
+        setDeletingFinanzasEmail(row.email);
+        try {
+            const { error } = await supabase
+                .from('evaluaciones_finanzas')
+                .delete()
+                .eq('email', row.email);
+            if (error) throw error;
+            setFinanzasResults((prev) => prev.filter((item) => item.email !== row.email));
+        } catch (error) {
+            console.error('Error deleting finanzas row:', error);
+            window.alert('No se pudo eliminar el registro. Verifica permisos RLS en Supabase.');
+        } finally {
+            setDeletingFinanzasEmail(null);
+        }
+    };
 
     const fetchBusinessResults = async () => {
         setLoadingBusiness(true);
@@ -1770,6 +1825,10 @@ const Admin = () => {
                         onClick={() => { setActiveSection('diagnostico-empresarial'); setIsMobileSidebarOpen(false); }}>
                         <BarChart2 size={16} /> Diagnóstico Empr.
                     </button>
+                    <button className={`admin-nav-item ${activeSection === 'diagnostico-financiero' ? 'active' : ''}`}
+                        onClick={() => { setActiveSection('diagnostico-financiero'); setIsMobileSidebarOpen(false); }}>
+                        <DollarSign size={16} /> Diagnóstico Fin.
+                    </button>
                     <button
                         type="button"
                         className={`admin-nav-item admin-nav-item-360 ${activeSection === 'test-360' ? 'active' : ''}`}
@@ -2108,6 +2167,225 @@ const Admin = () => {
                                                 Descargar PDF
                                             </button>
                                         </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+                    );
+                })()}
+
+                {/* ── SECTION: Diagnóstico Financiero ── */}
+                {activeSection === 'diagnostico-financiero' && (() => {
+                    const qFin = filterFinanzasSearch.trim().toLowerCase();
+                    const filteredFin = finanzasResults.filter((r) => {
+                        if (!qFin) return true;
+                        const haystack = `${r.nombre || ''} ${r.email || ''} ${r.celular || ''}`.toLowerCase();
+                        return haystack.includes(qFin);
+                    });
+
+                    const hasLevel = (levelData) => Array.isArray(levelData) && levelData.length > 0;
+                    const getLevelDate = (levelData, fallbackDate) => {
+                        if (Array.isArray(levelData)) {
+                            const tsObj = levelData.find((item) => item.question === '_timestamp');
+                            if (tsObj && tsObj.answer) return new Date(tsObj.answer).toLocaleDateString('es-CO');
+                        }
+                        if (fallbackDate) return new Date(fallbackDate).toLocaleDateString('es-CO');
+                        return null;
+                    };
+
+                    const renderLevelCell = (levelData, fallbackDate) => {
+                        const done = hasLevel(levelData);
+                        const dateTxt = done ? getLevelDate(levelData, fallbackDate) : null;
+                        return (
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+                                <span
+                                    style={{
+                                        display: 'inline-block',
+                                        padding: '3px 9px',
+                                        borderRadius: '999px',
+                                        fontSize: '0.73rem',
+                                        fontWeight: 700,
+                                        background: done ? '#dcfce7' : '#f1f5f9',
+                                        color: done ? '#166534' : '#64748b',
+                                    }}
+                                >
+                                    {done ? 'Completado' : 'Pendiente'}
+                                </span>
+                                {dateTxt && <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{dateTxt}</span>}
+                            </div>
+                        );
+                    };
+
+                    return (
+                    <div className="admin-card">
+                        <div className="admin-card-header responses-header-flex">
+                            <div>
+                                <h2><DollarSign size={20} /> Diagnósticos Financieros</h2>
+                                <p className="admin-section-subtitle">Avance por niveles (1, 2 y 3) e informe integrado generado con IA</p>
+                            </div>
+                            <div className="header-actions-group">
+                                <span className="registros-badge">{filteredFin.length} registros</span>
+                                <button onClick={fetchFinanzasResults} className="btn-refresh-boxed" disabled={loadingFinanzas} title="Actualizar">
+                                    <RefreshCw size={16} className={loadingFinanzas ? 'spinning' : ''} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar por nombre, correo o teléfono..."
+                                    value={filterFinanzasSearch}
+                                    onChange={(e) => setFilterFinanzasSearch(e.target.value)}
+                                />
+                                {filterFinanzasSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterFinanzasSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="codes-table-wrapper desktop-table-view">
+                            <table className="codes-table">
+                                <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Correo</th>
+                                        <th>Teléfono</th>
+                                        <th style={{ textAlign: 'center' }}>Nivel 1</th>
+                                        <th style={{ textAlign: 'center' }}>Nivel 2</th>
+                                        <th style={{ textAlign: 'center' }}>Nivel 3</th>
+                                        <th style={{ textAlign: 'center' }}>Lectura IA</th>
+                                        <th style={{ textAlign: 'center' }}>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {loadingFinanzas ? (
+                                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '40px' }}>Cargando diagnósticos financieros...</td></tr>
+                                    ) : filteredFin.length === 0 ? (
+                                        <tr><td colSpan="8" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado registros.</td></tr>
+                                    ) : (
+                                        filteredFin.map((r) => {
+                                            const waHref = buildWhatsAppHref(r.celular);
+                                            return (
+                                            <tr key={r.email}>
+                                                <td style={{ fontWeight: 700, color: '#002d44' }}>{r.nombre || 'N/A'}</td>
+                                                <td>
+                                                    <div className="admin-email-cell">
+                                                        <span>{r.email}</span>
+                                                        {r.email && (
+                                                            <button
+                                                                type="button"
+                                                                className="admin-copy-inline"
+                                                                title="Copiar correo"
+                                                                onClick={() => {
+                                                                    navigator.clipboard.writeText(r.email);
+                                                                    setCopySuccess(`fin-${r.email}`);
+                                                                    setTimeout(() => setCopySuccess(''), 1800);
+                                                                }}
+                                                            >
+                                                                {copySuccess === `fin-${r.email}` ? <CheckCircle2 size={13} color="#10b981" /> : <Copy size={13} />}
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {waHref ? (
+                                                        <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Abrir WhatsApp">
+                                                            <Phone size={13} /> {r.celular}
+                                                        </a>
+                                                    ) : (r.celular || '-')}
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>{renderLevelCell(r.nivel1, r.created_at)}</td>
+                                                <td style={{ textAlign: 'center' }}>{renderLevelCell(r.nivel2, null)}</td>
+                                                <td style={{ textAlign: 'center' }}>{renderLevelCell(r.nivel3, null)}</td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    {r.informe_asesor ? (
+                                                        <button
+                                                            type="button"
+                                                            className="admin-btn-gold-sm"
+                                                            onClick={() => setSelectedFinanzasReport({ nombre: r.nombre || r.email, email: r.email, text: r.informe_asesor })}
+                                                        >
+                                                            <Eye size={14} /> Ver informe
+                                                        </button>
+                                                    ) : (
+                                                        <span style={{ fontSize: '0.76rem', color: '#64748b' }}>Pendiente</span>
+                                                    )}
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        title="Eliminar registro"
+                                                        disabled={deletingFinanzasEmail === r.email}
+                                                        onClick={() => handleDeleteFinanzas(r)}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="mobile-cards-list">
+                            {loadingFinanzas ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando diagnósticos financieros...</div>
+                            ) : filteredFin.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No se han encontrado registros.</div>
+                            ) : (
+                                filteredFin.map((r) => (
+                                    <div className="mobile-card" key={r.email}>
+                                        <div className="mobile-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <span className="mobile-card-badge">Finanzas</span>
+                                            <button
+                                                type="button"
+                                                className="admin-btn-delete-icon"
+                                                title="Eliminar registro"
+                                                disabled={deletingFinanzasEmail === r.email}
+                                                onClick={() => handleDeleteFinanzas(r)}
+                                            >
+                                                <Trash2 size={14} />
+                                            </button>
+                                        </div>
+                                        <h4 className="mobile-card-name">{r.nombre || 'N/A'}</h4>
+                                        <div className="mobile-card-details-row">
+                                            <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email}</span></div>
+                                            {r.celular && <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.celular}</span></div>}
+                                        </div>
+                                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, margin: '10px 0' }}>
+                                            <div style={{ textAlign: 'center' }}>
+                                                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Nivel 1</div>
+                                                {renderLevelCell(r.nivel1, r.created_at)}
+                                            </div>
+                                            <div style={{ textAlign: 'center' }}>
+                                                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Nivel 2</div>
+                                                {renderLevelCell(r.nivel2, null)}
+                                            </div>
+                                            <div style={{ textAlign: 'center' }}>
+                                                <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#475569', marginBottom: 4 }}>Nivel 3</div>
+                                                {renderLevelCell(r.nivel3, null)}
+                                            </div>
+                                        </div>
+                                        {r.informe_asesor && (
+                                            <div className="mobile-card-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn-gold-sm"
+                                                    style={{ width: '100%', justifyContent: 'center', height: '38px' }}
+                                                    onClick={() => setSelectedFinanzasReport({ nombre: r.nombre || r.email, email: r.email, text: r.informe_asesor })}
+                                                >
+                                                    <Eye size={14} /> Ver informe integrado
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 ))
                             )}
@@ -3030,6 +3308,10 @@ const Admin = () => {
                         { id: '/eneagrama-empresas', label: 'Eneagrama Empresas (Corporativo con código)', url: `${window.location.origin}/eneagrama-empresas`, tag: 'Empresas' },
                         { id: '/dominios-landing', label: '6 Dominios — Autodiagnóstico', url: `${window.location.origin}/dominios-landing`, tag: 'Fascinantes' },
                         { id: '/diagnostico-empresarial', label: 'Diagnóstico Empresarial', url: `${window.location.origin}/diagnostico-empresarial`, tag: 'Empresas' },
+                        { id: '/diagnostico-financiero', label: 'Diagnóstico Financiero (Inicio)', url: `${window.location.origin}/diagnostico-financiero`, tag: 'Finanzas' },
+                        { id: '/diagnostico-financiero/nivel-1', label: 'Diagnóstico Financiero — Nivel 1', url: `${window.location.origin}/diagnostico-financiero/nivel-1`, tag: 'Finanzas' },
+                        { id: '/diagnostico-financiero/nivel-2', label: 'Diagnóstico Financiero — Nivel 2', url: `${window.location.origin}/diagnostico-financiero/nivel-2`, tag: 'Finanzas' },
+                        { id: '/diagnostico-financiero/nivel-3', label: 'Diagnóstico Financiero — Nivel 3', url: `${window.location.origin}/diagnostico-financiero/nivel-3`, tag: 'Finanzas' },
                         { id: '/test-temperamento-intro', label: 'Test de Temperamento', url: `${window.location.origin}/test-temperamento-intro`, tag: 'Personal' },
                         { id: '/eneagrama-advanced-analysis-result/1', label: 'Ejemplo resultado análisis avanzado (Tipo 1)', url: `${window.location.origin}/eneagrama-advanced-analysis-result/1`, tag: 'Demo' },
                         { id: 'ejemplo-plan-r2', label: 'Ejemplo Plan de Acción PDF (Tipo 1 · Cloudflare R2)', url: getEnesenciaMediaUrl('pdfs/Plan-de-Accion-Eneatipo-1.pdf'), tag: 'PDF' },
@@ -5317,6 +5599,48 @@ const Admin = () => {
                                 disabled={cleaningDuplicates}
                             >
                                 {cleaningDuplicates ? <><Loader2 size={15} className="t360-spin" /> Limpiando...</> : <><Trash2 size={15} /> Limpiar {duplicatesCleanupTarget.rows.length} duplicados</>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            {/* ── MODAL: Lectura integrada Diagnóstico Financiero ── */}
+            {selectedFinanzasReport && (
+                <div className="modal-overlay animate-fade-in" onClick={() => setSelectedFinanzasReport(null)}>
+                    <div
+                        className="admin-confirm-modal animate-slide-up"
+                        style={{ maxWidth: '780px', width: '95%', maxHeight: '85vh', display: 'flex', flexDirection: 'column' }}
+                        onClick={(e) => e.stopPropagation()}
+                        role="dialog"
+                        aria-modal="true"
+                    >
+                        <div className="admin-confirm-head" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                                <h3 style={{ margin: 0 }}>Lectura Integrada — {selectedFinanzasReport.nombre}</h3>
+                                <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: '#64748b' }}>{selectedFinanzasReport.email}</p>
+                            </div>
+                            <button
+                                type="button"
+                                className="admin-search-clear"
+                                onClick={() => setSelectedFinanzasReport(null)}
+                                aria-label="Cerrar informe"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+                        <div style={{ overflowY: 'auto', padding: '14px 16px', background: '#f8fafc', borderRadius: 12, border: '1px solid #e2e8f0', flex: 1 }}>
+                            <pre style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'inherit', fontSize: '0.88rem', lineHeight: 1.58, color: '#1e293b' }}>
+                                {selectedFinanzasReport.text}
+                            </pre>
+                        </div>
+                        <div className="modal-footer" style={{ justifyContent: 'flex-end', marginTop: 12 }}>
+                            <button
+                                type="button"
+                                className="admin-btn-gold-sm"
+                                style={{ padding: '9px 18px', height: 'auto' }}
+                                onClick={() => setSelectedFinanzasReport(null)}
+                            >
+                                Cerrar
                             </button>
                         </div>
                     </div>

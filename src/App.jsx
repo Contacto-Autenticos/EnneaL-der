@@ -84,6 +84,10 @@ const Test360Baja = lazy(() => lazyRetry(() => import('./pages/Test360Baja')));
 const Test360Facilitador = lazy(() => lazyRetry(() => import('./pages/Test360Facilitador')));
 const Test360Seguimiento = lazy(() => lazyRetry(() => import('./pages/Test360Seguimiento')));
 const BusinessScan = lazy(() => lazyRetry(() => import('./pages/BusinessScan')));
+const FinanzasHome = lazy(() => lazyRetry(() => import('./pages/FinanzasHome')));
+const FinanzasNivel1 = lazy(() => lazyRetry(() => import('./pages/FinanzasNivel1')));
+const FinanzasNivel2 = lazy(() => lazyRetry(() => import('./pages/FinanzasNivel2')));
+const FinanzasNivel3 = lazy(() => lazyRetry(() => import('./pages/FinanzasNivel3')));
 const PostulacionMlt = lazy(() => lazyRetry(() => import('./pages/PostulacionMlt')));
 const PartnerGateway = lazy(() => lazyRetry(() => import('./pages/PartnerGateway')));
 const TemperamentoTestIntro = lazy(() => lazyRetry(() => import('./pages/TemperamentoTestIntro')));
@@ -499,6 +503,10 @@ Deseo Básico: ${details.motivations.desire}
         <Route path="/pago" element={<EnesenciaProgramCheckout />} />
         <Route path="/agenda" element={<Agenda />} />
         <Route path="/diagnostico-empresarial" element={<BusinessScan />} />
+        <Route path="/diagnostico-financiero" element={<FinanzasHome />} />
+        <Route path="/diagnostico-financiero/nivel-1" element={<FinanzasNivel1 />} />
+        <Route path="/diagnostico-financiero/nivel-2" element={<FinanzasNivel2 />} />
+        <Route path="/diagnostico-financiero/nivel-3" element={<FinanzasNivel3 />} />
         <Route path="/postulacion-mlt" element={<PostulacionMlt />} />
         <Route path="/presentaciones" element={<PresentationsDashboard />} />
         <Route path="/presentaciones/editor/:id" element={<PresentationEditorPage />} />

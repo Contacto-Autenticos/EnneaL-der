@@ -79,6 +79,10 @@
             "destination": "/diagnostico-empresarial.html"
         },
         {
+            "source": "/diagnostico-financiero(.*)",
+            "destination": "/diagnostico-financiero.html"
+        },
+        {
             "source": "/liderazgo-test-intro(.*)",
             "destination": "/liderazgo-test-intro.html"
         },

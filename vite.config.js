@@ -53,6 +53,7 @@ export default defineConfig(({ mode }) => ({
         eneagrama: resolve(__dirname, 'eneagrama.html'),
         escaneo: resolve(__dirname, 'escaneo-empresarial.html'),
         diagnostico: resolve(__dirname, 'diagnostico-empresarial.html'),
+        finanzas: resolve(__dirname, 'diagnostico-financiero.html'),
         liderazgoIntro: resolve(__dirname, 'liderazgo-test-intro.html'),
         liderazgoTest: resolve(__dirname, 'liderazgo-test.html'),
         liderazgoResults: resolve(__dirname, 'liderazgo-results.html'),
