@@ -52,6 +52,15 @@
             ]
         },
         {
+            "source": "/(sw\\.js|registerSW\\.js|manifest\\.webmanifest)",
+            "headers": [
+                {
+                    "key": "Cache-Control",
+                    "value": "no-cache, no-store, must-revalidate"
+                }
+            ]
+        },
+        {
             "source": "/assets/(.*)",
             "headers": [
                 {
@@ -62,6 +71,126 @@
         }
     ],
     "rewrites": [
+        {
+            "source": "/logo-moneda.png",
+            "destination": "/marca/logo-moneda.png"
+        },
+        {
+            "source": "/logo-azul.png",
+            "destination": "/marca/logo-azul.png"
+        },
+        {
+            "source": "/Logo-Blanco.png",
+            "destination": "/marca/Logo-Blanco.png"
+        },
+        {
+            "source": "/sello-calidad.jpg",
+            "destination": "/marca/sello-calidad.jpg"
+        },
+        {
+            "source": "/Monta%C3%B1as%2002.jpg",
+            "destination": "/marca/Monta%C3%B1as%2002.jpg"
+        },
+        {
+            "source": "/eneagrama_gold.png",
+            "destination": "/test-eneagrama/eneagrama_gold.png"
+        },
+        {
+            "source": "/eneagrama_new.png",
+            "destination": "/test-eneagrama/eneagrama_new.png"
+        },
+        {
+            "source": "/eneatipo-:id.png",
+            "destination": "/test-eneagrama/eneatipo-:id.png"
+        },
+        {
+            "source": "/eneatipo-:id.jpg",
+            "destination": "/test-eneagrama/eneatipo-:id.jpg"
+        },
+        {
+            "source": "/Circulo_Eneagrama_Autenticos_00.jpg",
+            "destination": "/test-eneagrama/Circulo_Eneagrama_Autenticos_00.jpg"
+        },
+        {
+            "source": "/Circulo_Eneagrama_Autenticos_01.jpg",
+            "destination": "/test-eneagrama/Circulo_Eneagrama_Autenticos_01.jpg"
+        },
+        {
+            "source": "/Circulo_Eneagrama_Autenticos_02.png",
+            "destination": "/test-eneagrama/Circulo_Eneagrama_Autenticos_02.png"
+        },
+        {
+            "source": "/Portada%20-%20Plan%20de%20Acci%C3%B3n-1.jpg",
+            "destination": "/test-eneagrama/Portada%20-%20Plan%20de%20Acci%C3%B3n-1.jpg"
+        },
+        {
+            "source": "/simbolo-eneagrama-dorado.png",
+            "destination": "/test-eneagrama/simbolo-eneagrama-dorado.png"
+        },
+        {
+            "source": "/isotipo-test-360.png",
+            "destination": "/test-360/isotipo-test-360.png"
+        },
+        {
+            "source": "/isotipo-test-360.webp",
+            "destination": "/test-360/isotipo-test-360.webp"
+        },
+        {
+            "source": "/og-test-360.jpg",
+            "destination": "/test-360/og-test-360.jpg"
+        },
+        {
+            "source": "/og-liderazgo.jpg",
+            "destination": "/test-liderazgo/og-liderazgo.jpg"
+        },
+        {
+            "source": "/Faro%20blanco.png",
+            "destination": "/test-liderazgo/Faro%20blanco.png"
+        },
+        {
+            "source": "/Moneda_Test_de_liderazgo/:file",
+            "destination": "/test-liderazgo/:file"
+        },
+        {
+            "source": "/Monedas_Test_de_temperamento/:file",
+            "destination": "/test-temperamento/:file"
+        },
+        {
+            "source": "/Moneda_test_6_dominios/:file",
+            "destination": "/test-6-dominios/:file"
+        },
+        {
+            "source": "/Radar-1.jpg",
+            "destination": "/test-6-dominios/Radar-1.jpg"
+        },
+        {
+            "source": "/Radar-2.png",
+            "destination": "/test-6-dominios/Radar-2.png"
+        },
+        {
+            "source": "/Mentoria.png",
+            "destination": "/programas/Mentoria.png"
+        },
+        {
+            "source": "/Iconos%20de%20programas/:file",
+            "destination": "/programas/:file"
+        },
+        {
+            "source": "/visa.png",
+            "destination": "/pagos/visa.png"
+        },
+        {
+            "source": "/mastercard.png",
+            "destination": "/pagos/mastercard.png"
+        },
+        {
+            "source": "/mercadopago.png",
+            "destination": "/pagos/mercadopago.png"
+        },
+        {
+            "source": "/apple-touch-icon.png",
+            "destination": "/pwa-icons/apple-touch-icon.png"
+        },
         {
             "source": "/eneagrama(.*)",
             "destination": "/eneagrama.html"
@@ -105,42 +234,6 @@
         {
             "source": "/test-temperamento-intro(.*)",
             "destination": "/test-temperamento-intro.html"
-        },
-        {
-            "source": "/Logo-Blanco.png",
-            "destination": "/marca/Logo-Blanco.png"
-        },
-        {
-            "source": "/isotipo-test-360.png",
-            "destination": "/test-360/isotipo-test-360.png"
-        },
-        {
-            "source": "/og-test-360.jpg",
-            "destination": "/test-360/og-test-360.jpg"
-        },
-        {
-            "source": "/og-liderazgo.jpg",
-            "destination": "/test-liderazgo/og-liderazgo.jpg"
-        },
-        {
-            "source": "/Circulo_Eneagrama_Autenticos_00.jpg",
-            "destination": "/test-eneagrama/Circulo_Eneagrama_Autenticos_00.jpg"
-        },
-        {
-            "source": "/Radar-1.jpg",
-            "destination": "/test-6-dominios/Radar-1.jpg"
-        },
-        {
-            "source": "/sello-calidad.jpg",
-            "destination": "/marca/sello-calidad.jpg"
-        },
-        {
-            "source": "/Mentoria.png",
-            "destination": "/programas/Mentoria.png"
-        },
-        {
-            "source": "/Iconos%20de%20programas/Programa_genuinos_huella_icono.png",
-            "destination": "/programas/Programa_genuinos_huella_icono.png"
         },
         {
             "source": "/(.*)",
