@@ -1,15 +1,156 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
-import { ChevronRight, ChevronLeft, Send, CheckCircle2 } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronLeft,
+  Send,
+  CheckCircle2,
+  Check,
+  AlertCircle,
+  User,
+  Mail,
+  Phone,
+  Building2,
+  Briefcase,
+  ShieldCheck,
+  RotateCcw,
+  Save,
+  Loader2,
+  ExternalLink,
+} from 'lucide-react';
+import './Test360Espejo.css';
 import './BusinessScan.css';
+
+const DRAFT_KEY = 'businessScanDraft_v1';
+
+const STEPS = [
+  { id: 1, short: 'Información general', title: 'Información general', desc: 'Cuéntanos quién eres y de qué empresa nos escribes. Completar los 7 bloques toma entre 5 y 8 minutos.' },
+  { id: 2, short: 'Contexto estratégico', title: 'Contexto estratégico', desc: 'Ayúdanos a entender el momento actual de la organización y sus prioridades para los próximos meses.' },
+  { id: 3, short: 'Necesidades y brechas', title: 'Necesidades y brechas', desc: 'Identifica dónde se sienten hoy los principales retos de desempeño, liderazgo o equipo.' },
+  { id: 4, short: 'Cultura y cambio', title: 'Cultura y disposición al cambio', desc: 'Describe el entorno cultural actual y la experiencia previa en procesos de formación.' },
+  { id: 5, short: 'Población objetivo', title: 'Población objetivo', desc: 'Define qué roles participarían y el tamaño estimado del grupo a acompañar.' },
+  { id: 6, short: 'Formato y logística', title: 'Formato y logística', desc: 'Indica cómo les conviene desarrollar la intervención y si existen restricciones operativas.' },
+  { id: 7, short: 'Presupuesto y decisión', title: 'Presupuesto y decisión', desc: 'Comparte el marco de inversión y los criterios clave para preparar una propuesta realista.' },
+];
+
+const BREACH_LABELS = {
+  liderazgo: 'Liderazgo',
+  comunicacion: 'Comunicación',
+  gestionEmocional: 'Gestión emocional',
+  planeacion: 'Planeación',
+  productividad: 'Productividad',
+  trabajoEquipo: 'Trabajo en equipo',
+  cultura: 'Cultura',
+  innovacion: 'Innovación',
+  adaptabilidad: 'Adaptabilidad',
+  gestionTiempo: 'Gestión del tiempo',
+  conflictos: 'Manejo de conflictos',
+  compromiso: 'Compromiso',
+};
+
+const INITIAL_FORM_DATA = {
+  companyName: '',
+  respName: '',
+  respLastName: '',
+  respRole: '',
+  email: '',
+  phone: '',
+  orgLevel: '',
+  interventionArea: '',
+
+  challenges: '',
+  changes: '',
+  goals: '',
+  priorities: [],
+  expectedImpact: '',
+  expectedResults: '',
+
+  performanceIssues: '',
+  areaBreaches: '',
+  missingSkills: '',
+  breachesScores: {
+    liderazgo: 0,
+    comunicacion: 0,
+    gestionEmocional: 0,
+    planeacion: 0,
+    productividad: 0,
+    trabajoEquipo: 0,
+    cultura: 0,
+    innovacion: 0,
+    adaptabilidad: 0,
+    gestionTiempo: 0,
+    conflictos: 0,
+    compromiso: 0,
+  },
+  urgency: '',
+  consequences: [],
+
+  cultureDescription: '',
+  cultureStrengths: '',
+  cultureBarriers: '',
+  changeReadiness: 0,
+  leadershipCommitment: '',
+  hasPrevPrograms: 'No',
+  prevWhatWorked: '',
+  prevWhatNotWorked: '',
+
+  targetPublic: [],
+  participantCount: '',
+  needsByLevel: '',
+
+  preferredModality: '',
+  idealDuration: '',
+  logisticsRestrictions: [],
+  logisticsDescription: '',
+
+  investmentRange: '',
+  investmentPriority: '',
+  decisionMaker: '',
+  decisionFactors: '',
+};
+
+const loadDraft = () => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.formData) return null;
+    return {
+      formData: {
+        ...INITIAL_FORM_DATA,
+        ...parsed.formData,
+        breachesScores: {
+          ...INITIAL_FORM_DATA.breachesScores,
+          ...(parsed.formData.breachesScores || {}),
+        },
+      },
+      step: Math.min(Math.max(Number(parsed.step) || 1, 1), STEPS.length),
+      maxStepReached: Math.min(Math.max(Number(parsed.maxStepReached) || 1, 1), STEPS.length),
+      acceptedPrivacy: Boolean(parsed.acceptedPrivacy),
+    };
+  } catch {
+    return null;
+  }
+};
 
 const BusinessScan = () => {
   const navigate = useNavigate();
-  const [step, setStep] = useState(1);
+  const [initialDraft] = useState(() => loadDraft());
+  const [step, setStep] = useState(initialDraft?.step || 1);
+  const [maxStepReached, setMaxStepReached] = useState(initialDraft?.maxStepReached || 1);
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(initialDraft?.acceptedPrivacy || false);
+  const [formData, setFormData] = useState(initialDraft?.formData || INITIAL_FORM_DATA);
+  const [hasDraftNotice, setHasDraftNotice] = useState(Boolean(initialDraft));
+
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState([]);
+  const [formMessage, setFormMessage] = useState('');
+
+  const totalSteps = STEPS.length;
+  const activeStepMeta = STEPS[step - 1] || STEPS[0];
+  const progressPct = Math.round((step / totalSteps) * 100);
 
   // SEO & Meta Tags Update
   useEffect(() => {
@@ -18,11 +159,12 @@ const BusinessScan = () => {
     const originalOgTitle = document.querySelector('meta[property="og:title"]')?.getAttribute('content');
     const originalOgDesc = document.querySelector('meta[property="og:description"]')?.getAttribute('content');
 
-    const newTitle = "Diagnóstico Empresarial";
-    const newDesc = "Diseñado para comprender de forma estratégica las necesidades reales de formación, liderazgo, cultura, innovación y desarrollo organizacional de su empresa.";
+    const newTitle = 'Diagnóstico Empresarial';
+    const newDesc =
+      'Diseñado para comprender de forma estratégica las necesidades reales de formación, liderazgo, cultura, innovación y desarrollo organizacional de su empresa.';
 
     document.title = newTitle;
-    
+
     const updateMeta = (selector, attr, value) => {
       const el = document.querySelector(selector);
       if (el) el.setAttribute(attr, value);
@@ -42,229 +184,397 @@ const BusinessScan = () => {
     };
   }, []);
 
-  const [formData, setFormData] = useState({
-    // S1. Información General
-    companyName: '',
-    respName: '',
-    respLastName: '',
-    respRole: '',
-    email: '',
-    phone: '',
-    orgLevel: '',
-    interventionArea: '',
-
-    // S2. Contexto Estratégico
-    challenges: '',
-    changes: '',
-    goals: '',
-    priorities: [], // Multi-select
-    expectedImpact: '',
-    expectedResults: '', // New field for S2
-
-    // S3. Necesidades y Brechas
-    performanceIssues: '',
-    areaBreaches: '',
-    missingSkills: '',
-    breachesScores: {
-      liderazgo: 0, comunicacion: 0, gestionEmocional: 0, planeacion: 0,
-      productividad: 0, trabajoEquipo: 0, cultura: 0, innovacion: 0,
-      adaptabilidad: 0, gestionTiempo: 0, conflictos: 0, compromiso: 0
-    },
-    urgency: '',
-    consequences: [],
-
-    // S4. Cultura y Cambio
-    cultureDescription: '',
-    cultureStrengths: '',
-    cultureBarriers: '',
-    changeReadiness: 0,
-    leadershipCommitment: '',
-    hasPrevPrograms: 'No',
-    prevWhatWorked: '',
-    prevWhatNotWorked: '',
-
-    // S5. Población Objetivo
-    targetPublic: [],
-    participantCount: '',
-    needsByLevel: '',
-
-    // S6. Formato y Logística
-    preferredModality: '',
-    idealDuration: '',
-    logisticsRestrictions: [],
-    logisticsDescription: '',
-
-    // S7. Presupuesto y Decisión
-    investmentRange: '',
-    investmentPriority: '',
-    decisionMaker: '',
-    decisionFactors: ''
-  });
-
-  const totalSteps = 7;
-
   // Scroll to top on step change
-  React.useEffect(() => {
+  useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [step]);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    if (type === 'checkbox') {
-      const currentList = formData[name] || [];
-      if (checked) {
-        if (name === 'priorities' && currentList.length >= 3) return;
-        
-        let newList;
-        if (name === 'logisticsRestrictions') {
-          if (value === 'Ninguna') {
-            newList = ['Ninguna'];
-          } else {
-            newList = currentList.filter(item => item !== 'Ninguna').concat(value);
-          }
-        } else {
-          newList = [...currentList, value];
-        }
-        
-        setFormData(prev => ({ ...prev, [name]: newList }));
-      } else {
-        setFormData(prev => ({ ...prev, [name]: currentList.filter(item => item !== value) }));
-      }
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
+  // Guardar borrador automático en localStorage
+  useEffect(() => {
+    if (submitted) return;
+    const hasMeaningfulInput =
+      acceptedPrivacy ||
+      step > 1 ||
+      Boolean(formData.respName || formData.respLastName || formData.email || formData.companyName || formData.challenges);
+    if (!hasMeaningfulInput) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ formData, step, maxStepReached, acceptedPrivacy })
+      );
+    } catch {
+      // ignorar errores de cuota
     }
+  }, [formData, step, maxStepReached, acceptedPrivacy, submitted]);
+
+  const clearFieldError = (field) => {
+    setErrors((prev) => (prev.includes(field) ? prev.filter((f) => f !== field) : prev));
+    if (formMessage) setFormMessage('');
+  };
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    clearFieldError(name);
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const toggleChipValue = (field, value, { max = null, exclusive = null } = {}) => {
+    setFormData((prev) => {
+      const current = prev[field] || [];
+      const exists = current.includes(value);
+      let next;
+
+      if (exists) {
+        next = current.filter((item) => item !== value);
+      } else {
+        if (max && current.length >= max) return prev;
+        if (exclusive && value === exclusive) {
+          next = [exclusive];
+        } else if (exclusive) {
+          next = [...current.filter((item) => item !== exclusive), value];
+        } else {
+          next = [...current, value];
+        }
+      }
+      return { ...prev, [field]: next };
+    });
   };
 
   const handleScoreChange = (key, val) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      breachesScores: { ...prev.breachesScores, [key]: parseInt(val) }
+      breachesScores: { ...prev.breachesScores, [key]: val },
     }));
   };
 
-  const nextStep = () => {
-    if (step === 1) {
-      const requiredFields = ['companyName', 'respRole', 'respName', 'respLastName', 'email', 'phone'];
-      const missing = requiredFields.filter(f => !formData[f]);
-      if (missing.length > 0) {
-        setErrors(missing);
-        alert('Por favor completa todos los campos obligatorios para continuar.');
-        return;
-      }
+  const validateStep1 = () => {
+    const requiredFields = ['respName', 'respLastName', 'email', 'phone', 'companyName', 'respRole'];
+    const missing = requiredFields.filter((f) => !String(formData[f] || '').trim());
+    if (missing.length > 0) {
+      setErrors(missing);
+      setFormMessage('Por favor completa todos los campos obligatorios marcados con *.');
+      return false;
     }
+
+    const emailClean = formData.email.trim();
+    if (!emailClean.includes('@') || !emailClean.includes('.')) {
+      setErrors(['email']);
+      setFormMessage('Por favor ingresa un correo electrónico válido.');
+      return false;
+    }
+
+    if (!acceptedPrivacy) {
+      setErrors(['privacy']);
+      setFormMessage('Autoriza el tratamiento de datos según la Ley 1581 para continuar.');
+      return false;
+    }
+
     setErrors([]);
-    setStep(s => Math.min(s + 1, totalSteps));
+    setFormMessage('');
+    return true;
   };
-  const prevStep = () => setStep(s => Math.max(s - 1, 1));
+
+  const goToStep = (target) => {
+    if (target === step) return;
+    if (step === 1 && target > 1 && !validateStep1()) return;
+    if (target > maxStepReached) return;
+    setFormMessage('');
+    setStep(target);
+  };
+
+  const nextStep = () => {
+    if (step === 1 && !validateStep1()) return;
+    setErrors([]);
+    setFormMessage('');
+    const next = Math.min(step + 1, totalSteps);
+    setStep(next);
+    setMaxStepReached((prev) => Math.max(prev, next));
+  };
+
+  const prevStep = () => {
+    setFormMessage('');
+    setStep((s) => Math.max(s - 1, 1));
+  };
+
+  const handleResetDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // ignorar
+    }
+    setFormData(INITIAL_FORM_DATA);
+    setAcceptedPrivacy(false);
+    setStep(1);
+    setMaxStepReached(1);
+    setErrors([]);
+    setFormMessage('');
+    setHasDraftNotice(false);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (loading) return; // Prevención de doble clic
+    if (loading) return;
+    setFormMessage('');
     setLoading(true);
 
     try {
-      // 1. Persistir en base de datos
       const { error: dbError } = await supabase
         .from('business_diagnostics')
-        .insert([{
-          company_name: formData.companyName,
-          resp_name: formData.respName,
-          resp_lastname: formData.respLastName,
-          resp_role: formData.respRole,
-          email: formData.email,
-          phone: formData.phone,
-          org_level: formData.orgLevel,
-          intervention_area: formData.interventionArea,
-          challenges: formData.challenges,
-          changes: formData.changes,
-          goals: formData.goals,
-          priorities: formData.priorities,
-          expected_results: formData.expectedResults,
-          performance_issues: formData.performanceIssues,
-          area_breaches: formData.areaBreaches,
-          missing_skills: formData.missingSkills,
-          breaches_scores: formData.breachesScores,
-          urgency: formData.urgency,
-          consequences: formData.consequences,
-          culture_description: formData.cultureDescription,
-          culture_strengths: formData.cultureStrengths,
-          culture_barriers: formData.cultureBarriers,
-          change_readiness: formData.changeReadiness,
-          leadership_commitment: formData.leadershipCommitment,
-          has_prev_programs: formData.hasPrevPrograms,
-          prev_what_worked: formData.prevWhatWorked,
-          prev_what_not_worked: formData.prevWhatNotWorked,
-          target_public: formData.targetPublic,
-          participant_count: formData.participantCount,
-          needs_by_level: formData.needsByLevel,
-          preferred_modality: formData.preferredModality,
-          ideal_duration: formData.idealDuration,
-          logistics_restrictions: formData.logisticsRestrictions,
-          logistics_description: formData.logisticsDescription,
-          investment_range: formData.investmentRange,
-          investment_priority: formData.investmentPriority,
-          decision_maker: formData.decisionMaker,
-          decision_factors: formData.decisionFactors
-        }]);
+        .insert([
+          {
+            company_name: formData.companyName,
+            resp_name: formData.respName,
+            resp_lastname: formData.respLastName,
+            resp_role: formData.respRole,
+            email: formData.email,
+            phone: formData.phone,
+            org_level: formData.orgLevel,
+            intervention_area: formData.interventionArea,
+            challenges: formData.challenges,
+            changes: formData.changes,
+            goals: formData.goals,
+            priorities: formData.priorities,
+            expected_results: formData.expectedResults,
+            performance_issues: formData.performanceIssues,
+            area_breaches: formData.areaBreaches,
+            missing_skills: formData.missingSkills,
+            breaches_scores: formData.breachesScores,
+            urgency: formData.urgency,
+            consequences: formData.consequences,
+            culture_description: formData.cultureDescription,
+            culture_strengths: formData.cultureStrengths,
+            culture_barriers: formData.cultureBarriers,
+            change_readiness: formData.changeReadiness,
+            leadership_commitment: formData.leadershipCommitment,
+            has_prev_programs: formData.hasPrevPrograms,
+            prev_what_worked: formData.prevWhatWorked,
+            prev_what_not_worked: formData.prevWhatNotWorked,
+            target_public: formData.targetPublic,
+            participant_count: formData.participantCount,
+            needs_by_level: formData.needsByLevel,
+            preferred_modality: formData.preferredModality,
+            ideal_duration: formData.idealDuration,
+            logistics_restrictions: formData.logisticsRestrictions,
+            logistics_description: formData.logisticsDescription,
+            investment_range: formData.investmentRange,
+            investment_priority: formData.investmentPriority,
+            decision_maker: formData.decisionMaker,
+            decision_factors: formData.decisionFactors,
+          },
+        ]);
 
       if (dbError) {
         console.error('Error guardando en base de datos:', dbError);
       }
 
-      // 2. Enviar notificaciones y CRM vía Edge Function
-      const { data, error } = await supabase.functions.invoke('business-scan', {
-        body: formData
+      const { error } = await supabase.functions.invoke('business-scan', {
+        body: formData,
       });
 
       if (error) throw error;
+
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // ignorar
+      }
       setSubmitted(true);
     } catch (err) {
       console.error('Error submitting form:', err);
-      alert('Hubo un error al enviar tu diagnóstico. Por favor intenta de nuevo.');
+      setFormMessage('Hubo un error al enviar tu diagnóstico. Revisa tu conexión e intenta de nuevo.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (submitted) {
-    return (
-      <div className="business-scan-container">
-        <div className="business-scan-card success-card">
-          <CheckCircle2 className="success-icon-large" size={80} />
-          <h1>¡Diagnóstico Completado!</h1>
-          <p>Gracias por compartir esta información.</p>
-          <p>Este diagnóstico constituye el primer paso para diseñar una solución estratégica, humana y altamente efectiva que fortalezca el liderazgo, la cultura y los resultados de su organización.</p>
-          <p>En Auténticos creemos que transformar empresas requiere primero desarrollar líderes más conscientes, auténticos y estratégicos.</p>
-          <button className="submit-btn" onClick={() => window.location.href = 'https://www.autenticos.co/'}>Conoce más acerca de Auténticos</button>
-        </div>
-      </div>
-    );
-  }
+  const renderChips = (field, options, opts = {}) => (
+    <div className="bs-chips-grid">
+      {options.map((option) => {
+        const selected = (formData[field] || []).includes(option);
+        const disabled = Boolean(opts.max && !selected && (formData[field] || []).length >= opts.max);
+        return (
+          <button
+            key={option}
+            type="button"
+            className={`bs-chip ${selected ? 'is-selected' : ''} ${disabled ? 'is-disabled' : ''}`}
+            disabled={disabled}
+            aria-pressed={selected}
+            onClick={() => toggleChipValue(field, option, opts)}
+          >
+            <span className="bs-chip-check" aria-hidden="true">
+              {selected && <Check size={11} strokeWidth={3} />}
+            </span>
+            <span>{option}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderSegmented = (field, options) => (
+    <div className="bs-seg-group" role="group">
+      {options.map((option) => {
+        const selected = formData[field] === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            className={`bs-seg-btn ${selected ? 'is-selected' : ''}`}
+            aria-pressed={selected}
+            onClick={() => {
+              clearFieldError(field);
+              setFormData((prev) => ({ ...prev, [field]: option }));
+            }}
+          >
+            {option}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const renderStep = () => {
     switch (step) {
       case 1:
         return (
-          <div className="step-content animate-in">
-            <h2>1. Información General</h2>
-            <div className="form-grid">
-              <div className="form-group"><label>Tu Nombre</label><input className={errors.includes('respName') ? 'error' : ''} name="respName" value={formData.respName} onChange={handleChange} required /></div>
-              <div className="form-group"><label>Tu Apellido</label><input className={errors.includes('respLastName') ? 'error' : ''} name="respLastName" value={formData.respLastName} onChange={handleChange} required /></div>
-              <div className="form-group"><label>Correo electrónico</label><input type="email" className={errors.includes('email') ? 'error' : ''} name="email" value={formData.email} onChange={handleChange} required /></div>
-              <div className="form-group"><label>Teléfono</label><input className={errors.includes('phone') ? 'error' : ''} name="phone" value={formData.phone} onChange={handleChange} required /></div>
-              <div className="form-group"><label>Nombre de la Empresa</label><input className={errors.includes('companyName') ? 'error' : ''} name="companyName" value={formData.companyName} onChange={handleChange} required /></div>
-              <div className="form-group"><label>Tu Cargo</label><input className={errors.includes('respRole') ? 'error' : ''} name="respRole" value={formData.respRole} onChange={handleChange} required /></div>
+          <div className="bs-animate" key="step-1">
+            <div className="bs-grid-2">
+              <div className={`t360-float-field ${errors.includes('respName') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><User size={18} /></span>
+                <input
+                  id="bs-respName"
+                  name="respName"
+                  type="text"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="given-name"
+                  value={formData.respName}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-respName" className="t360-float-label">Tu nombre *</label>
+              </div>
+
+              <div className={`t360-float-field ${errors.includes('respLastName') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><User size={18} /></span>
+                <input
+                  id="bs-respLastName"
+                  name="respLastName"
+                  type="text"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="family-name"
+                  value={formData.respLastName}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-respLastName" className="t360-float-label">Tu apellido *</label>
+              </div>
+
+              <div className={`t360-float-field ${errors.includes('email') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><Mail size={18} /></span>
+                <input
+                  id="bs-email"
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-email" className="t360-float-label">Correo electrónico *</label>
+              </div>
+
+              <div className={`t360-float-field ${errors.includes('phone') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><Phone size={18} /></span>
+                <input
+                  id="bs-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="tel"
+                  value={formData.phone}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-phone" className="t360-float-label">Teléfono / WhatsApp *</label>
+              </div>
+
+              <div className={`t360-float-field ${errors.includes('companyName') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><Building2 size={18} /></span>
+                <input
+                  id="bs-companyName"
+                  name="companyName"
+                  type="text"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="organization"
+                  value={formData.companyName}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-companyName" className="t360-float-label">Nombre de la empresa *</label>
+              </div>
+
+              <div className={`t360-float-field ${errors.includes('respRole') ? 'is-error' : ''}`}>
+                <span className="t360-float-icon"><Briefcase size={18} /></span>
+                <input
+                  id="bs-respRole"
+                  name="respRole"
+                  type="text"
+                  className="t360-float-input"
+                  placeholder=" "
+                  autoComplete="organization-title"
+                  value={formData.respRole}
+                  onChange={handleChange}
+                  required
+                />
+                <label htmlFor="bs-respRole" className="t360-float-label">Tu cargo *</label>
+              </div>
+            </div>
+
+            <div className="bs-privacy-box" style={{ marginTop: 18 }}>
+              <label
+                className="t360-checkbox-row"
+                style={errors.includes('privacy') ? { borderColor: '#b91c1c', background: '#fef2f2' } : undefined}
+              >
+                <input
+                  type="checkbox"
+                  checked={acceptedPrivacy}
+                  onChange={(e) => {
+                    setAcceptedPrivacy(e.target.checked);
+                    clearFieldError('privacy');
+                  }}
+                />
+                <span>
+                  Autorizo a <strong>Auténticos (DO IT COLOMBIA SAS)</strong> a tratar estos datos según la Ley 1581 de 2012 para analizar el diagnóstico y preparar una propuesta.{' '}
+                  <a href="/politica-privacidad" target="_blank" rel="noopener noreferrer">
+                    Ver política de privacidad
+                  </a>.
+                </span>
+              </label>
             </div>
           </div>
         );
+
       case 2:
         return (
-          <div className="step-content animate-in">
-            <h2>2. Contexto Estratégico</h2>
-            <div className="form-grid" style={{ marginBottom: '1.5rem' }}>
-              <div className="form-group">
-                <label>Nivel organizacional de interés</label>
-                <select name="orgLevel" value={formData.orgLevel} onChange={handleChange}>
+          <div className="bs-animate" key="step-2" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-grid-2">
+              <div className="bs-field">
+                <label className="bs-label" htmlFor="bs-orgLevel">Nivel organizacional de interés</label>
+                <select
+                  id="bs-orgLevel"
+                  name="orgLevel"
+                  className="bs-select"
+                  value={formData.orgLevel}
+                  onChange={handleChange}
+                >
                   <option value="" disabled>Selecciona un nivel...</option>
                   <option>Estratégico (Alta dirección, gerencia, liderazgo)</option>
                   <option>Táctico (Mandos medios, coordinadores, jefaturas)</option>
@@ -272,9 +582,16 @@ const BusinessScan = () => {
                   <option>Todos los niveles</option>
                 </select>
               </div>
-              <div className="form-group">
-                <label>Área principal de intervención</label>
-                <select name="interventionArea" value={formData.interventionArea} onChange={handleChange}>
+
+              <div className="bs-field">
+                <label className="bs-label" htmlFor="bs-interventionArea">Área principal de intervención</label>
+                <select
+                  id="bs-interventionArea"
+                  name="interventionArea"
+                  className="bs-select"
+                  value={formData.interventionArea}
+                  onChange={handleChange}
+                >
                   <option value="" disabled>Selecciona un área...</option>
                   <option>Comercial / Ventas</option>
                   <option>Administrativa</option>
@@ -287,326 +604,541 @@ const BusinessScan = () => {
                 </select>
               </div>
             </div>
-            <div className="form-grid full-width">
-              <div className="form-group"><label>¿Cuáles son los principales desafíos estratégicos que enfrenta actualmente la empresa?</label><textarea name="challenges" value={formData.challenges} onChange={handleChange} /></div>
-              <div className="form-group"><label>¿Qué cambios está viviendo la organización?</label><textarea name="changes" value={formData.changes} onChange={handleChange} placeholder="crecimiento, transformación, expansión, crisis, cambio cultural, innovación, reestructuración" /></div>
-              <div className="form-group"><label>Objetivos estratégicos en los próximos 12 a 24 meses</label><textarea name="goals" value={formData.goals} onChange={handleChange} /></div>
-              <div className="form-group">
-                <label>Prioridades Organizacionales (Máximo 3)</label>
-                <div className="checkbox-grid">
-                  {['Ventas', 'Liderazgo', 'Cultura', 'Productividad', 'Comunicación', 'Rotación', 'Compromiso', 'Innovación', 'Bienestar'].map(p => (
-                    <label key={p} className={`checkbox-item ${!formData.priorities.includes(p) && formData.priorities.length >= 3 ? 'disabled' : ''}`}>
-                      <input 
-                        type="checkbox" 
-                        name="priorities" 
-                        value={p} 
-                        checked={formData.priorities.includes(p)} 
-                        onChange={handleChange} 
-                        disabled={!formData.priorities.includes(p) && formData.priorities.length >= 3}
-                      />
-                      {p}
-                    </label>
-                  ))}
-                </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-challenges">¿Cuáles son los principales desafíos estratégicos que enfrenta hoy la empresa?</label>
+              <textarea id="bs-challenges" name="challenges" className="bs-textarea" value={formData.challenges} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-changes">¿Qué cambios está viviendo la organización?</label>
+              <textarea
+                id="bs-changes"
+                name="changes"
+                className="bs-textarea"
+                value={formData.changes}
+                onChange={handleChange}
+                placeholder="Crecimiento, transformación, expansión, crisis, cambio cultural, reestructuración..."
+              />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-goals">Objetivos estratégicos en los próximos 12 a 24 meses</label>
+              <textarea id="bs-goals" name="goals" className="bs-textarea" value={formData.goals} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <div className="bs-label-row">
+                <span className="bs-label">Prioridades organizacionales (máximo 3)</span>
+                <span className={`bs-counter-pill ${formData.priorities.length >= 3 ? 'is-full' : ''}`}>
+                  {formData.priorities.length} / 3 seleccionadas
+                </span>
               </div>
-              <div className="form-group"><label>¿Qué resultados concretos esperan lograr mediante una intervención de formación o consultoría?</label><textarea name="expectedResults" value={formData.expectedResults} onChange={handleChange} /></div>
+              {renderChips(
+                'priorities',
+                ['Ventas', 'Liderazgo', 'Cultura', 'Productividad', 'Comunicación', 'Rotación', 'Compromiso', 'Innovación', 'Bienestar'],
+                { max: 3 }
+              )}
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-expectedResults">¿Qué resultados concretos esperan lograr con una intervención?</label>
+              <textarea id="bs-expectedResults" name="expectedResults" className="bs-textarea" value={formData.expectedResults} onChange={handleChange} />
             </div>
           </div>
         );
+
       case 3:
         return (
-          <div className="step-content animate-in">
-            <h2>3. Necesidades y Brechas</h2>
-            <div className="form-grid full-width">
-              <div className="form-group"><label>¿Qué problemas de desempeño o resultados están afectando actualmente a la empresa?</label><textarea name="performanceIssues" value={formData.performanceIssues} onChange={handleChange} /></div>
-              <div className="form-group"><label>¿En qué áreas o equipos se evidencian mayores brechas?</label><textarea name="areaBreaches" value={formData.areaBreaches} onChange={handleChange} /></div>
-              <div className="form-group"><label>¿Qué habilidades consideran insuficientemente desarrolladas en sus líderes o equipos?</label><textarea name="missingSkills" value={formData.missingSkills} onChange={handleChange} /></div>
-              <div className="form-group">
-                <label>Califica el nivel de brecha (1: Sin brecha, 5: Brecha crítica)</label>
-                <div className="likert-grid">
-                  {Object.entries(formData.breachesScores).map(([key, val]) => {
-                    const labels = {
-                      liderazgo: 'Liderazgo',
-                      comunicacion: 'Comunicación',
-                      gestionEmocional: 'Gestión Emocional',
-                      planeacion: 'Planeación',
-                      productividad: 'Productividad',
-                      trabajoEquipo: 'Trabajo en Equipo',
-                      cultura: 'Cultura',
-                      innovacion: 'Innovación',
-                      adaptabilidad: 'Adaptabilidad',
-                      gestionTiempo: 'Gestión del Tiempo',
-                      conflictos: 'Manejo de Conflictos',
-                      compromiso: 'Compromiso'
-                    };
-                    return (
-                      <div key={key} className="likert-item">
-                        <span>{labels[key] || key}</span>
-                      <div className="rating-segments large-segments">
-                        {[1, 2, 3, 4, 5].map(num => (
-                          <div 
-                            key={num} 
-                            className={`rating-segment ${num <= val ? 'active' : ''}`}
-                            onClick={() => handleScoreChange(key, num)}
-                          ></div>
-                        ))}
-                      </div>
-                      <span className="score-val">{val > 0 ? val : ''}</span>
-                      </div>
-                    );
-                  })}
+          <div className="bs-animate" key="step-3" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-performanceIssues">¿Qué problemas de desempeño o resultados afectan hoy a la empresa?</label>
+              <textarea id="bs-performanceIssues" name="performanceIssues" className="bs-textarea" value={formData.performanceIssues} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-areaBreaches">¿En qué áreas o equipos se evidencian mayores brechas?</label>
+              <textarea id="bs-areaBreaches" name="areaBreaches" className="bs-textarea" value={formData.areaBreaches} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-missingSkills">¿Qué habilidades consideran poco desarrolladas en sus líderes o equipos?</label>
+              <textarea id="bs-missingSkills" name="missingSkills" className="bs-textarea" value={formData.missingSkills} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Califica el nivel de brecha en cada frente</span>
+              <div className="bs-matrix">
+                <div className="bs-matrix-legend">
+                  <span>1 = Sin brecha</span>
+                  <span>5 = Brecha crítica</span>
                 </div>
+                {Object.entries(formData.breachesScores).map(([key, val]) => (
+                  <div key={key} className="bs-matrix-row">
+                    <span className="bs-matrix-name">{BREACH_LABELS[key] || key}</span>
+                    <div className="bs-scale-btns" role="group" aria-label={BREACH_LABELS[key] || key}>
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          className={`bs-scale-btn ${val === num ? 'is-selected' : num < val ? 'is-in-range' : ''}`}
+                          aria-pressed={val === num}
+                          onClick={() => handleScoreChange(key, num)}
+                        >
+                          {num}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-              <div className="form-group">
-                <label>Urgencia de Intervención</label>
-                <select name="urgency" value={formData.urgency} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona nivel de urgencia...</option>
-                  <option>Baja</option><option>Media</option><option>Alta</option><option>Crítica</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Consecuencias actuales (Selecciona todas las que apliquen)</label>
-                <div className="checkbox-grid">
-                  {[
-                    'Baja productividad', 'Desmotivación', 'Alta rotación', 
-                    'Problemas de liderazgo', 'Fallas de comunicación', 'Pérdida comercial', 
-                    'Conflictos internos', 'Desgaste emocional', 'Dificultades de adaptación'
-                  ].map(c => (
-                    <label key={c} className="checkbox-item">
-                      <input 
-                        type="checkbox" 
-                        name="consequences" 
-                        value={c} 
-                        checked={formData.consequences.includes(c)} 
-                        onChange={handleChange} 
-                      />
-                      {c}
-                    </label>
-                  ))}
-                </div>
-              </div>
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Urgencia de intervención</span>
+              {renderSegmented('urgency', ['Baja', 'Media', 'Alta', 'Crítica'])}
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Consecuencias actuales</span>
+              <p className="bs-hint">Selecciona todas las que apliquen hoy.</p>
+              {renderChips('consequences', [
+                'Baja productividad',
+                'Desmotivación',
+                'Alta rotación',
+                'Problemas de liderazgo',
+                'Fallas de comunicación',
+                'Pérdida comercial',
+                'Conflictos internos',
+                'Desgaste emocional',
+                'Dificultades de adaptación',
+              ])}
             </div>
           </div>
         );
+
       case 4:
         return (
-          <div className="step-content animate-in">
-            <h2>4. Cultura y Disposición al Cambio</h2>
-            <div className="form-grid full-width">
-              <div className="form-group"><label>Describe la cultura actual de la empresa</label><textarea name="cultureDescription" value={formData.cultureDescription} onChange={handleChange} /></div>
-              <div className="form-group"><label>Fortalezas culturales que poseen</label><textarea name="cultureStrengths" value={formData.cultureStrengths} onChange={handleChange} /></div>
-              <div className="form-group"><label>Barreras culturales que limitan el crecimiento</label><textarea name="cultureBarriers" value={formData.cultureBarriers} onChange={handleChange} /></div>
-              <div className="form-group">
-                <label>Disposición al cambio (1-5)</label>
-                <div className="rating-segments full-width-segments">
-                  {[1, 2, 3, 4, 5].map(num => (
-                    <div 
-                      key={num} 
-                      className={`rating-segment ${num <= formData.changeReadiness ? 'active' : ''}`}
-                      onClick={() => setFormData(prev => ({ ...prev, changeReadiness: num }))}
-                    ></div>
+          <div className="bs-animate" key="step-4" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-cultureDescription">Describe la cultura actual de la empresa</label>
+              <textarea id="bs-cultureDescription" name="cultureDescription" className="bs-textarea" value={formData.cultureDescription} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-cultureStrengths">Fortalezas culturales que poseen</label>
+              <textarea id="bs-cultureStrengths" name="cultureStrengths" className="bs-textarea" value={formData.cultureStrengths} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-cultureBarriers">Barreras culturales que limitan el crecimiento</label>
+              <textarea id="bs-cultureBarriers" name="cultureBarriers" className="bs-textarea" value={formData.cultureBarriers} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Disposición al cambio</span>
+              <div className="bs-scale-single">
+                <div className="bs-scale-btns" role="group" aria-label="Disposición al cambio">
+                  {[1, 2, 3, 4, 5].map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      className={`bs-scale-btn ${
+                        formData.changeReadiness === num
+                          ? 'is-selected'
+                          : num < formData.changeReadiness
+                          ? 'is-in-range'
+                          : ''
+                      }`}
+                      aria-pressed={formData.changeReadiness === num}
+                      onClick={() => setFormData((prev) => ({ ...prev, changeReadiness: num }))}
+                    >
+                      {num}
+                    </button>
                   ))}
                 </div>
-                <div className="slider-labels"><span>Muy Baja</span><span>Muy Alta</span></div>
-              </div>
-              <div className="form-group"><label>¿Qué tan comprometidos están los líderes con procesos de transformación?</label><textarea name="leadershipCommitment" value={formData.leadershipCommitment} onChange={handleChange} /></div>
-              <div className="form-group">
-                <label>¿Han realizado programas de formación previamente?</label>
-                <select name="hasPrevPrograms" value={formData.hasPrevPrograms} onChange={handleChange}>
-                  <option value="No">No</option>
-                  <option value="Sí">Sí</option>
-                </select>
-              </div>
-              
-              {formData.hasPrevPrograms === 'Sí' && (
-                <div className="conditional-fields animate-in">
-                  <div className="form-group"><label>¿Qué funcionó?</label><textarea name="prevWhatWorked" value={formData.prevWhatWorked} onChange={handleChange} /></div>
-                  <div className="form-group"><label>¿Qué no funcionó?</label><textarea name="prevWhatNotWorked" value={formData.prevWhatNotWorked} onChange={handleChange} /></div>
+                <div className="bs-scale-labels">
+                  <span>1 · Muy baja</span>
+                  <span>5 · Muy alta</span>
                 </div>
-              )}
+              </div>
             </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-leadershipCommitment">¿Qué tan comprometidos están los líderes con procesos de transformación?</label>
+              <textarea id="bs-leadershipCommitment" name="leadershipCommitment" className="bs-textarea" value={formData.leadershipCommitment} onChange={handleChange} />
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">¿Han realizado programas de formación previamente?</span>
+              {renderSegmented('hasPrevPrograms', ['No', 'Sí'])}
+            </div>
+
+            {formData.hasPrevPrograms === 'Sí' && (
+              <div className="bs-conditional bs-animate">
+                <div className="bs-field">
+                  <label className="bs-label" htmlFor="bs-prevWhatWorked">¿Qué funcionó?</label>
+                  <textarea id="bs-prevWhatWorked" name="prevWhatWorked" className="bs-textarea" value={formData.prevWhatWorked} onChange={handleChange} />
+                </div>
+                <div className="bs-field">
+                  <label className="bs-label" htmlFor="bs-prevWhatNotWorked">¿Qué no funcionó?</label>
+                  <textarea id="bs-prevWhatNotWorked" name="prevWhatNotWorked" className="bs-textarea" value={formData.prevWhatNotWorked} onChange={handleChange} />
+                </div>
+              </div>
+            )}
           </div>
         );
+
       case 5:
         return (
-          <div className="step-content animate-in">
-            <h2>5. Población Objetivo</h2>
-            <div className="form-grid full-width">
-              <div className="form-group">
-                <label>Público a intervenir</label>
-                <div className="checkbox-grid">
-                  {['Directivos', 'Gerentes', 'Jefaturas', 'Coordinadores', 'Comercial', 'Administrativo', 'Operativo', 'Toda la organización'].map(p => (
-                    <label key={p} className="checkbox-item">
-                      <input type="checkbox" name="targetPublic" value={p} checked={formData.targetPublic.includes(p)} onChange={handleChange} />
-                      {p}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div className="form-group">
-                <label>Número estimado de participantes</label>
-                <select name="participantCount" value={formData.participantCount} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona cantidad...</option>
-                  <option>1 a 10</option><option>11 a 30</option><option>31 a 100</option><option>101 a 300</option><option>Más de 300</option><option>Pendiente por confirmar</option>
-                </select>
-              </div>
-              <div className="form-group"><label>Necesidades específicas por nivel</label><textarea name="needsByLevel" value={formData.needsByLevel} onChange={handleChange} /></div>
+          <div className="bs-animate" key="step-5" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-field">
+              <span className="bs-label">Público a intervenir</span>
+              <p className="bs-hint">Marca todos los niveles o áreas que participarían.</p>
+              {renderChips('targetPublic', [
+                'Directivos',
+                'Gerentes',
+                'Jefaturas',
+                'Coordinadores',
+                'Comercial',
+                'Administrativo',
+                'Operativo',
+                'Toda la organización',
+              ])}
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-participantCount">Número estimado de participantes</label>
+              <select
+                id="bs-participantCount"
+                name="participantCount"
+                className="bs-select"
+                value={formData.participantCount}
+                onChange={handleChange}
+              >
+                <option value="" disabled>Selecciona cantidad...</option>
+                <option>1 a 10</option>
+                <option>11 a 30</option>
+                <option>31 a 100</option>
+                <option>101 a 300</option>
+                <option>Más de 300</option>
+                <option>Pendiente por confirmar</option>
+              </select>
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-needsByLevel">Necesidades específicas por nivel</label>
+              <textarea id="bs-needsByLevel" name="needsByLevel" className="bs-textarea" value={formData.needsByLevel} onChange={handleChange} />
             </div>
           </div>
         );
+
       case 6:
         return (
-          <div className="step-content animate-in">
-            <h2>6. Formato y Logística</h2>
-            <div className="form-grid full-width">
-              <div className="form-group">
-                <label>Modalidad preferida</label>
-                <select name="preferredModality" value={formData.preferredModality} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona modalidad...</option>
-                  <option>Presencial</option><option>Virtual</option><option>Mixta</option><option>Pendiente por confirmar</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Duración ideal</label>
-                <select name="idealDuration" value={formData.idealDuration} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona duración...</option>
-                  <option>Conferencia (1 a 3 h)</option><option>Taller (4 a 8 h)</option><option>Bootcamp (1 a 3 días)</option><option>Programa modular (varias semanas o meses)</option><option>Ruta integral</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Restricciones logísticas</label>
-                <div className="checkbox-grid">
-                  {['Tiempo disponible', 'Disponibilidad de líderes', 'Presupuesto', 'Ubicación', 'Tecnología', 'Cultura interna', 'Ninguna'].map(r => (
-                    <label key={r} className="checkbox-item">
-                      <input 
-                        type="checkbox" 
-                        name="logisticsRestrictions" 
-                        value={r} 
-                        checked={formData.logisticsRestrictions.includes(r)} 
-                        onChange={(e) => {
-                          const { value, checked } = e.target;
-                          if (value === 'Ninguna' && checked) {
-                            setFormData(prev => ({ ...prev, logisticsRestrictions: ['Ninguna'] }));
-                          } else {
-                            setFormData(prev => {
-                              const newRestrictions = checked 
-                                ? [...prev.logisticsRestrictions.filter(item => item !== 'Ninguna'), value]
-                                : prev.logisticsRestrictions.filter(item => item !== value);
-                              return { ...prev, logisticsRestrictions: newRestrictions };
-                            });
-                          }
-                        }} 
-                      />
-                      {r}
-                    </label>
-                  ))}
-                </div>
-              </div>
+          <div className="bs-animate" key="step-6" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-field">
+              <span className="bs-label">Modalidad preferida</span>
+              {renderSegmented('preferredModality', ['Presencial', 'Virtual', 'Mixta', 'Pendiente por confirmar'])}
+            </div>
 
-              {!formData.logisticsRestrictions.includes('Ninguna') && formData.logisticsRestrictions.length > 0 && (
-                <div className="form-group animate-in">
-                  <label>Argumenta tu respuesta (Opcional)</label>
-                  <textarea 
-                    name="logisticsDescription" 
-                    value={formData.logisticsDescription} 
-                    onChange={handleChange} 
-                    placeholder="Describe los detalles de las restricciones seleccionadas..."
-                  />
-                </div>
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-idealDuration">Duración ideal</label>
+              <select
+                id="bs-idealDuration"
+                name="idealDuration"
+                className="bs-select"
+                value={formData.idealDuration}
+                onChange={handleChange}
+              >
+                <option value="" disabled>Selecciona duración...</option>
+                <option>Conferencia (1 a 3 h)</option>
+                <option>Taller (4 a 8 h)</option>
+                <option>Bootcamp (1 a 3 días)</option>
+                <option>Programa modular (varias semanas o meses)</option>
+                <option>Ruta integral</option>
+              </select>
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Restricciones logísticas</span>
+              {renderChips(
+                'logisticsRestrictions',
+                [
+                  'Tiempo disponible',
+                  'Disponibilidad de líderes',
+                  'Presupuesto',
+                  'Ubicación',
+                  'Tecnología',
+                  'Cultura interna',
+                  'Ninguna',
+                ],
+                { exclusive: 'Ninguna' }
               )}
             </div>
+
+            {!formData.logisticsRestrictions.includes('Ninguna') && formData.logisticsRestrictions.length > 0 && (
+              <div className="bs-conditional bs-animate">
+                <div className="bs-field">
+                  <label className="bs-label" htmlFor="bs-logisticsDescription">Detalla las restricciones (opcional)</label>
+                  <textarea
+                    id="bs-logisticsDescription"
+                    name="logisticsDescription"
+                    className="bs-textarea"
+                    value={formData.logisticsDescription}
+                    onChange={handleChange}
+                    placeholder="Comparte fechas críticas, turnos, sedes o cualquier contexto relevante..."
+                  />
+                </div>
+              </div>
+            )}
           </div>
         );
+
       case 7:
         return (
-          <div className="step-content animate-in">
-            <h2>7. Presupuesto y Decisión</h2>
-            <div className="form-grid full-width">
-              <div className="form-group">
-                <label>Inversión estimada disponible</label>
-                <select name="investmentRange" value={formData.investmentRange} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona rango...</option>
-                  <option>Menos de USD 1.000</option><option>USD 1.000 a USD 5.000</option><option>USD 5.000 a USD 15.000</option><option>USD 15.000 a USD 50.000</option><option>Más de USD 50.000</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Prioridad de inversión</label>
-                <select name="investmentPriority" value={formData.investmentPriority} onChange={handleChange} required>
-                  <option value="" disabled>Selecciona prioridad...</option>
-                  <option>Baja</option>
-                  <option>Media</option>
-                  <option>Alta</option>
-                  <option>Estratégica</option>
-                </select>
-              </div>
-              <div className="form-group">
-                <label>Factores clave de aprobación</label>
-                <textarea 
-                  name="decisionFactors" 
-                  value={formData.decisionFactors} 
-                  onChange={handleChange} 
-                  placeholder="Comparte los criterios que consideras más importantes."
-                />
-              </div>
+          <div className="bs-animate" key="step-7" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-investmentRange">Inversión estimada disponible</label>
+              <select
+                id="bs-investmentRange"
+                name="investmentRange"
+                className="bs-select"
+                value={formData.investmentRange}
+                onChange={handleChange}
+              >
+                <option value="" disabled>Selecciona rango...</option>
+                <option>Menos de USD 1.000</option>
+                <option>USD 1.000 a USD 5.000</option>
+                <option>USD 5.000 a USD 15.000</option>
+                <option>USD 15.000 a USD 50.000</option>
+                <option>Más de USD 50.000</option>
+              </select>
+            </div>
+
+            <div className="bs-field">
+              <span className="bs-label">Prioridad de inversión</span>
+              {renderSegmented('investmentPriority', ['Baja', 'Media', 'Alta', 'Estratégica'])}
+            </div>
+
+            <div className="bs-field">
+              <label className="bs-label" htmlFor="bs-decisionFactors">Factores clave de aprobación</label>
+              <textarea
+                id="bs-decisionFactors"
+                name="decisionFactors"
+                className="bs-textarea"
+                value={formData.decisionFactors}
+                onChange={handleChange}
+                placeholder="Comparte los criterios que consideras más importantes."
+              />
             </div>
           </div>
         );
-      default: return null;
+
+      default:
+        return null;
     }
   };
 
-  return (
-    <div className="business-scan-container">
-      <div className="business-scan-card">
-        <header className="business-scan-header">
-          <div className="header-top">
-            <img src="/marca/logo-moneda.png" alt="Auténticos" className="business-scan-logo" />
-            <div className="progress-bar-container">
-              <div className="progress-bar" style={{ width: `${(step / totalSteps) * 100}%` }}></div>
+  if (submitted) {
+    return (
+      <div className="t360-shell">
+        <div className="t360-topbar bs-topbar">
+          <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+          <span className="bs-topbar-meta">Diagnóstico recibido</span>
+        </div>
+
+        <main className="t360-main bs-main">
+          <div className="bs-success-wrap bs-animate">
+            <div className="bs-success-card">
+              <span className="bs-success-icon" aria-hidden="true">
+                <CheckCircle2 size={34} />
+              </span>
+              <h1>Diagnóstico recibido</h1>
+              <p>
+                Gracias{formData.respName ? `, ${formData.respName}` : ''}. Ya tenemos la información de{' '}
+                <strong>{formData.companyName || 'tu organización'}</strong>.
+              </p>
+              <p>
+                Nuestro equipo revisará las brechas, prioridades y restricciones que compartiste para preparar una propuesta de liderazgo y cultura ajustada a tu contexto.
+              </p>
+              <div className="bs-success-actions">
+                <button
+                  type="button"
+                  className="t360-btn-primary"
+                  onClick={() => (window.location.href = 'https://www.autenticos.co/')}
+                >
+                  Ir a autenticos.co <ExternalLink size={16} />
+                </button>
+                <button
+                  type="button"
+                  className="t360-btn-secondary"
+                  onClick={() => navigate('/')}
+                >
+                  Volver al inicio
+                </button>
+              </div>
             </div>
-            <div className="step-indicator">Paso {step} de {totalSteps}</div>
           </div>
-        </header>
+        </main>
 
-        <form className="business-scan-form" onSubmit={step === totalSteps ? handleSubmit : (e) => e.preventDefault()}>
-          {renderStep()}
-
-          <div className="step-navigation">
-            {step > 1 && (
-              <button 
-                key={`prev-${step}`}
-                type="button" 
-                className="nav-btn prev" 
-                onClick={prevStep}
-              >
-                <ChevronLeft size={20} /> Anterior
-              </button>
-            )}
-            
-            {step < totalSteps ? (
-              <button 
-                key={`next-${step}`}
-                type="button" 
-                className="nav-btn next" 
-                onClick={nextStep}
-              >
-                Siguiente <ChevronRight size={20} />
-              </button>
-            ) : (
-              <button 
-                key="submit-final"
-                type="submit" 
-                className="submit-btn" 
-                disabled={loading}
-              >
-                {loading ? 'Enviando...' : (
-                  <>Finalizar <Send size={20} /></>
-                )}
-              </button>
-            )}
-          </div>
-        </form>
+        <footer className="t360-micro-footer">
+          © {new Date().getFullYear()} Auténticos ·{' '}
+          <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+          <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
+        </footer>
       </div>
+    );
+  }
+
+  return (
+    <div className="t360-shell">
+      <div className="t360-topbar bs-topbar">
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <span className="bs-topbar-meta">
+          Paso <strong>{step} de {totalSteps}</strong>
+        </span>
+      </div>
+
+      <main className="t360-main t360-main-wide bs-main">
+        <div className="t360-split-card bs-split-card">
+          <aside className="t360-split-aside bs-aside">
+            <div className="bs-aside-inner">
+              <div className="bs-brand-row">
+                <img
+                  src="/marca/logo-moneda.png"
+                  alt="Auténticos"
+                  className="bs-aside-coin"
+                />
+                <div>
+                  <span className="bs-aside-eyebrow">Empresas</span>
+                  <h2 className="bs-aside-heading">Diagnóstico empresarial</h2>
+                </div>
+              </div>
+
+              <div className="bs-progress-box">
+                <div className="bs-progress-top">
+                  <span>Progreso general</span>
+                  <strong>{progressPct}%</strong>
+                </div>
+                <div className="bs-progress-track">
+                  <div className="bs-progress-fill" style={{ width: `${progressPct}%` }} />
+                </div>
+              </div>
+
+              <div className="bs-mobile-progress">
+                <span>Bloque {step}: {activeStepMeta.short}</span>
+                <strong>{step}/{totalSteps}</strong>
+              </div>
+
+              <nav className="bs-steps-nav" aria-label="Bloques del diagnóstico">
+                {STEPS.map((s) => {
+                  const isActive = s.id === step;
+                  const isDone = s.id < step || (s.id <= maxStepReached && s.id !== step);
+                  const canClick = s.id <= maxStepReached && s.id !== step;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className={`bs-step-item ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''} ${canClick ? 'is-clickable' : ''}`}
+                      disabled={!canClick}
+                      onClick={() => canClick && goToStep(s.id)}
+                    >
+                      <span className="bs-step-dot">
+                        {s.id < step ? <Check size={13} strokeWidth={3} /> : s.id}
+                      </span>
+                      <span>{s.short}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="bs-aside-note">
+                <ShieldCheck size={15} />
+                <span>Tus respuestas se guardan automáticamente como borrador en este navegador.</span>
+              </div>
+            </div>
+          </aside>
+
+          <div className="t360-split-content bs-content">
+            {hasDraftNotice && (
+              <div className="bs-draft-bar">
+                <span>
+                  <Save size={14} /> Borrador restaurado automáticamente.
+                </span>
+                <button type="button" className="bs-draft-reset" onClick={handleResetDraft}>
+                  <RotateCcw size={12} /> Reiniciar
+                </button>
+              </div>
+            )}
+
+            <span className="bs-step-eyebrow">Bloque {step} de {totalSteps}</span>
+            <h1 className="bs-step-title">{activeStepMeta.title}</h1>
+            <p className="bs-step-desc">{activeStepMeta.desc}</p>
+
+            {formMessage && (
+              <div className="t360-alert-error" role="alert" style={{ marginBottom: 18 }}>
+                <AlertCircle size={16} />
+                <span>{formMessage}</span>
+              </div>
+            )}
+
+            <form
+              className="bs-form"
+              onSubmit={step === totalSteps ? handleSubmit : (e) => { e.preventDefault(); nextStep(); }}
+              noValidate
+            >
+              {renderStep()}
+
+              <div className="bs-nav-row">
+                {step > 1 && (
+                  <button
+                    key={`prev-${step}`}
+                    type="button"
+                    className="t360-btn-secondary"
+                    onClick={prevStep}
+                  >
+                    <ChevronLeft size={17} /> Anterior
+                  </button>
+                )}
+
+                {step < totalSteps ? (
+                  <button
+                    key={`next-${step}`}
+                    type="button"
+                    className="t360-btn-primary bs-btn-next"
+                    onClick={nextStep}
+                  >
+                    Siguiente <ChevronRight size={17} />
+                  </button>
+                ) : (
+                  <button
+                    key="submit-final"
+                    type="submit"
+                    className="t360-btn-primary bs-btn-next"
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 size={17} className="t360-spin" /> Enviando...
+                      </>
+                    ) : (
+                      <>
+                        Finalizar diagnóstico <Send size={16} />
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+
+      <footer className="t360-micro-footer">
+        © {new Date().getFullYear()} Auténticos ·{' '}
+        <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+        <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
+      </footer>
     </div>
   );
 };

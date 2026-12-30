@@ -89,7 +89,7 @@ const BusinessReportTemplate = ({ data }) => {
           {/* S4. Cultura y Cambio */}
           <div style={sectionHeaderStyle}>S4. CULTURA Y CAMBIO</div>
           <div style={rowStyle}><span style={labelStyle}>Disposición Cambio:</span> {data.change_readiness}/5</div>
-          <div style={rowStyle}><span style={labelStyle}>Compromiso Líderes:</span> {data.leadership_commitment}/5</div>
+          <div style={rowStyle}><span style={labelStyle}>Compromiso Líderes:</span> {data.leadership_commitment || 'No especificado'}</div>
 
           {/* S5. Población Objetivo */}
           <div style={sectionHeaderStyle}>S5. POBLACIÓN OBJETIVO</div>
