@@ -94,6 +94,12 @@ body.advanced-landing-active {
   padding: 0;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-family);
   background-image: url("/Montañas 02.jpg");

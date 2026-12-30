@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Sparkles,
   Compass,
@@ -8,9 +8,13 @@ import {
   CheckCircle2,
   RotateCcw,
   HeartHandshake,
+  Download,
+  Loader2,
 } from 'lucide-react';
 import Test360DotMap from './Test360DotMap';
 import Test360InvitePanel from './Test360InvitePanel';
+import Test360PdfTemplate from './Test360PdfTemplate';
+import { exportTest360Pdf } from '../utils/test360PdfExport';
 import { formatScore1, formatScore2 } from '../utils/test360Utils';
 import './Test360EspejoReport.css';
 
@@ -22,8 +26,23 @@ import './Test360EspejoReport.css';
  */
 const Test360EspejoReport = ({ reporte, lider, params, token, onReset }) => {
   const [showInvitePanel, setShowInvitePanel] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const pdfRef = useRef(null);
 
   if (!reporte) return null;
+
+  const handleDownloadPdf = async () => {
+    if (!pdfRef.current || downloadingPdf) return;
+    try {
+      setDownloadingPdf(true);
+      await exportTest360Pdf(pdfRef.current, `Espejo-360-${lider?.nombre || 'Lider'}.pdf`);
+    } catch (err) {
+      console.error('Error generando PDF del Espejo:', err);
+      alert('No pudimos generar el PDF en este momento. Intenta de nuevo.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   const vigenciaDias = params?.ESPEJO_VIGENCIA_DIAS ?? 30;
   const fechaFormateada = new Date(reporte.calculadoEn || Date.now()).toLocaleDateString('es-CO', {
@@ -42,6 +61,22 @@ const Test360EspejoReport = ({ reporte, lider, params, token, onReset }) => {
             Tu espejo de liderazgo{lider?.nombre ? <>, <span>{lider.nombre}</span></> : ''}
           </h1>
           <p className="t360-report-date">{fechaFormateada}</p>
+          <button
+            type="button"
+            className="t360-espejo-print-btn no-print"
+            disabled={downloadingPdf}
+            onClick={handleDownloadPdf}
+          >
+            {downloadingPdf ? (
+              <>
+                <Loader2 size={16} className="t360-spin" /> Generando PDF...
+              </>
+            ) : (
+              <>
+                <Download size={16} /> Descargar PDF
+              </>
+            )}
+          </button>
         </div>
       </header>
 
@@ -157,7 +192,7 @@ const Test360EspejoReport = ({ reporte, lider, params, token, onReset }) => {
         )}
 
         {/* Siguiente paso: Invitar evaluadores para el 360 completo (pág. 25) */}
-        <section className="t360-cta-360-card">
+        <section className="t360-cta-360-card no-print">
           <div className="t360-cta-360-content">
             <span className="t360-cta-eyebrow">SIGUIENTE PASO · TEST 360 COMPLETO</span>
             <h2>Compara tu mirada con la de quienes te conocen</h2>
@@ -179,15 +214,22 @@ const Test360EspejoReport = ({ reporte, lider, params, token, onReset }) => {
         </section>
 
         {showInvitePanel && token && (
-          <Test360InvitePanel token={token} params={params} />
+          <div className="no-print">
+            <Test360InvitePanel token={token} params={params} />
+          </div>
         )}
 
-        <div className="t360-report-footer-actions">
+        <div className="t360-report-footer-actions no-print">
           <button type="button" className="t360-btn-ghost" onClick={onReset}>
             <RotateCcw size={15} /> Iniciar un nuevo espejo
           </button>
         </div>
       </main>
+
+      {/* Plantilla A4 dedicada fuera de pantalla para generar el PDF descargable */}
+      <div className="t360-pdf-offscreen no-print" aria-hidden="true">
+        <Test360PdfTemplate ref={pdfRef} mode="espejo" reporte={reporte} lider={lider} />
+      </div>
     </div>
   );
 };

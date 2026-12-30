@@ -23,14 +23,73 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #ddbe3d;
+  background: linear-gradient(135deg, #ddbe3d 0%, #eed66d 100%);
   color: #002d44;
   border: none;
   border-radius: 10px;
   padding: 10px 18px;
-  font-size: 0.88rem;
-  font-weight: 800;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.t360-print-btn:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+/* Barra de anclas rápidas para navegar el reporte largo (en especial móvil) */
+.t360-quick-nav {
+  position: sticky;
+  top: 10px;
+  z-index: 25;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(0, 45, 68, 0.08);
+}
+
+.t360-quick-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.t360-quick-nav-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #002d44;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.t360-quick-nav-btn:hover {
+  background: #002d44;
+  color: #ddbe3d;
+  border-color: #002d44;
+}
+
+.t360-full-report .t360-section-card[id] {
+  scroll-margin-top: 72px;
 }
 
 /* Leyenda y formas geométricas distinguibles en escala de grises (T24) */
@@ -100,10 +159,10 @@
   border: 1px solid currentColor;
 }
 
-.t360-cat-FORTALEZA_VISIBLE { color: #065f46; background: #ecfdf5; }
-.t360-cat-PUNTO_CIEGO { color: #9a3412; background: #fff7ed; }
-.t360-cat-FORTALEZA_OCULTA { color: #1d4ed8; background: #eff6ff; }
-.t360-cat-AREA_PRIORITARIA { color: #991b1b; background: #fef2f2; }
+.t360-cat-FORTALEZA_VISIBLE { color: #1f5c4d; background: #eef6f3; border-color: #c7e2d9; }
+.t360-cat-PUNTO_CIEGO { color: #8c5619; background: #fbf4ea; border-color: #ead5b7; }
+.t360-cat-FORTALEZA_OCULTA { color: #1e4766; background: #eef3f8; border-color: #cbd8e6; }
+.t360-cat-AREA_PRIORITARIA { color: #8a3434; background: #fbf0f0; border-color: #e8c9c9; }
 .t360-cat-EN_CONSOLIDACION { color: #475569; background: #f1f5f9; }
 .t360-cat-EVIDENCIA_INSUFICIENTE { color: #64748b; background: #f8fafc; }
 
@@ -133,27 +192,46 @@
 /* Listas de conversación */
 .t360-conv-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
 @media (min-width: 680px) {
   .t360-conv-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .t360-conv-card {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 16px;
+  border-radius: 14px;
+  padding: 18px;
   background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 
-.t360-list-fv { border-top: 4px solid #059669; }
-.t360-list-pc { border-top: 4px solid #ea580c; }
-.t360-list-fo { border-top: 4px solid #2563eb; }
-.t360-list-ap { border-top: 4px solid #dc2626; }
+.t360-conv-head {
+  margin-bottom: 10px;
+}
+
+.t360-conv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.t360-conv-pill.t360-list-fv { color: #1f5c4d; background: #eef6f3; border-color: #c7e2d9; }
+.t360-conv-pill.t360-list-pc { color: #8c5619; background: #fbf4ea; border-color: #ead5b7; }
+.t360-conv-pill.t360-list-fo { color: #1e4766; background: #eef3f8; border-color: #cbd8e6; }
+.t360-conv-pill.t360-list-ap { color: #8a3434; background: #fbf0f0; border-color: #e8c9c9; }
 
 .t360-conv-desc {
   font-size: 0.82rem;

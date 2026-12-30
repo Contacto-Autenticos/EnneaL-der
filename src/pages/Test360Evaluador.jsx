@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   ChevronLeft,
+  ChevronRight,
   ShieldCheck,
   Loader2,
   AlertCircle,
@@ -11,6 +12,7 @@ import {
   Lock,
   Clock,
   Compass,
+  Star,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import {
@@ -26,6 +28,7 @@ import {
 import './Test360Espejo.css';
 
 const CONSENT_VERSION = 'v2.0-borrador';
+const CLARITY_LABELS = { 1: 'Nada claras', 2: 'Poco claras', 3: 'Aceptables', 4: 'Claras', 5: 'Muy claras' };
 
 const Test360Evaluador = () => {
   const { token } = useParams();
@@ -59,6 +62,7 @@ const Test360Evaluador = () => {
 
   // Experiencia piloto
   const [expClaridad, setExpClaridad] = useState(null);
+  const [expHover, setExpHover] = useState(0);
   const [expDificil, setExpDificil] = useState('');
   const [isFinishing, setIsFinishing] = useState(false);
 
@@ -764,14 +768,18 @@ const Test360Evaluador = () => {
                     {Object.prototype.hasOwnProperty.call(respuestas, currentStep.item.id) && (
                       <button
                         type="button"
-                        className="t360-btn-primary"
+                        className="t360-btn-secondary t360-btn-next-subtle"
                         disabled={savingItem}
                         onClick={() => {
-                          if (stepIndex < flowSteps.length - 1) setStepIndex((i) => i + 1);
-                          else handleFinalize();
+                          if (stepIndex < flowSteps.length - 1) {
+                            setStepIndex((i) => i + 1);
+                            window.scrollTo({ top: 0, behavior: 'instant' });
+                          } else {
+                            handleFinalize();
+                          }
                         }}
                       >
-                        Siguiente
+                        Siguiente <ChevronRight size={16} />
                       </button>
                     )}
                   </div>
@@ -830,7 +838,7 @@ const Test360Evaluador = () => {
                         'Continuar'
                       ) : (
                         <>
-                          Enviar mis respuestas <CheckCircle2 size={16} />
+                          Enviar respuestas <CheckCircle2 size={16} />
                         </>
                       )}
                     </button>
@@ -861,40 +869,65 @@ const Test360Evaluador = () => {
 
               {currentStep.type === 'experiencia_piloto' && (
                 <div className="t360-step-animate" key="exp-piloto">
-                  <span className="t360-pill-gold">ÚLTIMO PASO · CALIBRACIÓN PILOTO</span>
-                  <h2 className="t360-title">Cuéntanos tu experiencia</h2>
-                  <p className="t360-pause-text">
+                  <h2 className="t360-title t360-exp-title">¿Cómo te pareció el test?</h2>
+                  <p className="t360-exp-sub">
                     Estas dos preguntas rápidas nos ayudan a mejorar la claridad del test y no aparecen en el reporte.
                   </p>
 
-                  <div className="t360-ctx-group" style={{ marginBottom: 16 }}>
+                  <div className="t360-ctx-group" style={{ marginBottom: 28 }}>
                     <p className="t360-ctx-question">
-                      ¿Qué tan claras fueron las afirmaciones? (1 = Nada claras, 5 = Muy claras)
+                      ¿Qué tan claras fueron las preguntas?
                     </p>
-                    <div className="t360-rating-row">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={`t360-rating-btn ${expClaridad === n ? 'is-selected' : ''}`}
-                          onClick={() => setExpClaridad(n)}
-                        >
-                          {n}
-                        </button>
-                      ))}
+                    <div
+                      className="t360-star-row"
+                      role="radiogroup"
+                      aria-label="¿Qué tan claras fueron las preguntas?"
+                      onMouseLeave={() => setExpHover(0)}
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => {
+                        const activeVal = expHover || expClaridad || 0;
+                        const isFilled = n <= activeVal;
+                        const isSelected = expClaridad === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            aria-label={`${n} de 5: ${CLARITY_LABELS[n]}`}
+                            className={`t360-star-btn ${isFilled ? 'is-filled' : ''} ${isSelected ? 'is-selected' : ''}`}
+                            onMouseEnter={() => setExpHover(n)}
+                            onClick={() => setExpClaridad(n)}
+                          >
+                            <Star size={26} fill={isFilled ? 'currentColor' : 'none'} strokeWidth={1.9} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="t360-rating-scale-hint">
+                      {expHover || expClaridad ? (
+                        <span className="t360-star-selected-label">
+                          {expHover || expClaridad} / 5 · {CLARITY_LABELS[expHover || expClaridad]}
+                        </span>
+                      ) : (
+                        <>
+                          <span>Nada claras</span>
+                          <span>Muy claras</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
                   <div className="t360-ctx-group">
                     <label htmlFor="t360-eval-dif" className="t360-ctx-question" style={{ display: 'block' }}>
-                      ¿Hubo alguna afirmación difícil de responder? ¿Cuál? (opcional)
+                      ¿Alguna pregunta difícil?
                     </label>
                     <textarea
                       id="t360-eval-dif"
                       className="t360-textarea"
-                      rows={3}
+                      rows={2}
                       maxLength={params.ABIERTA_MAX_CAR}
-                      placeholder="Opcional..."
+                      placeholder="Opcional"
                       value={expDificil}
                       onChange={(e) => setExpDificil(e.target.value)}
                     />
@@ -921,7 +954,7 @@ const Test360Evaluador = () => {
                         </>
                       ) : (
                         <>
-                          Enviar mis respuestas <CheckCircle2 size={16} />
+                          Enviar respuestas <CheckCircle2 size={16} />
                         </>
                       )}
                     </button>

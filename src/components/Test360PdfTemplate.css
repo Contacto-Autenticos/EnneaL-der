@@ -1,0 +1,789 @@
+/* ==========================================================================
+   TEST 360 — PLANTILLA EDITORIAL A4 PARA EXPORTACIÓN PDF (800 x 1131 px)
+   Prefijo exclusivo .t360-pdf-* para evitar colisiones con otros reportes.
+   ========================================================================== */
+
+.t360-pdf-offscreen {
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  width: 800px;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0;
+}
+
+.t360-pdf-root {
+  width: 800px;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.t360-pdf-page {
+  width: 800px;
+  height: 1131px;
+  padding: 0;
+  margin: 0;
+  background: #ffffff;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Portada full-bleed (Página 1) ── */
+.t360-pdf-hero {
+  background: linear-gradient(145deg, #000a12 0%, #002d44 100%);
+  color: #ffffff;
+  padding: 32px 44px 28px;
+  text-align: center;
+  border-bottom: 4px solid #ddbe3d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.t360-pdf-hero-logo {
+  height: 34px;
+  width: auto;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.t360-pdf-eyebrow {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f0d878;
+  background: rgba(221, 190, 61, 0.12);
+  border: 1px solid rgba(221, 190, 61, 0.42);
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+.t360-pdf-page h1.t360-pdf-hero-title {
+  font-size: 27px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  margin: 2px 0 0 !important;
+  color: #ffffff !important;
+}
+
+.t360-pdf-hero-title span {
+  color: #ddbe3d;
+}
+
+.t360-pdf-hero-date {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.74);
+  margin: 0;
+}
+
+.t360-pdf-groups {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #e2e8f0;
+}
+
+.t360-pdf-group-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* ── Encabezado compacto (Páginas 2+) ── */
+.t360-pdf-runhead {
+  background: #002d44;
+  color: #ffffff;
+  padding: 16px 44px;
+  border-bottom: 3px solid #ddbe3d;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.t360-pdf-runhead-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.t360-pdf-runhead-logo {
+  height: 22px;
+  width: auto;
+  display: block;
+}
+
+.t360-pdf-runhead-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(221, 190, 61, 0.45);
+}
+
+.t360-pdf-runhead-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f0d878;
+}
+
+.t360-pdf-runhead-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* ── Cuerpo y pie de página ── */
+.t360-pdf-body {
+  flex: 1;
+  padding: 22px 44px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.t360-pdf-footer {
+  padding: 12px 44px 16px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: #64748b;
+  flex-shrink: 0;
+  background: #ffffff;
+}
+
+/* ── Bloques editoriales reutilizables ── */
+.t360-pdf-callout {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #ddbe3d;
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+
+.t360-pdf-callout-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #002d44;
+  margin: 0 0 4px;
+  line-height: 1.35;
+}
+
+.t360-pdf-callout-sub {
+  font-size: 11.5px;
+  color: #475569;
+  margin: 0;
+  line-height: 1.48;
+}
+
+.t360-pdf-page h2.t360-pdf-sec-title {
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: #002d44 !important;
+  margin: 0 0 8px !important;
+  line-height: 1.25 !important;
+}
+
+.t360-pdf-sec-sub {
+  font-size: 11.5px;
+  color: #475569;
+  margin: -4px 0 10px;
+  line-height: 1.4;
+}
+
+/* ── Grilla 2x2 Highlights (Espejo) ── */
+.t360-pdf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.t360-pdf-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-sizing: border-box;
+}
+
+.t360-pdf-card-navy {
+  border-top: 3.5px solid #002d44;
+}
+
+.t360-pdf-card-gold {
+  border-top: 3.5px solid #ddbe3d;
+}
+
+.t360-pdf-page h3.t360-pdf-card-title {
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #002d44 !important;
+  margin: 0 0 10px !important;
+  line-height: 1.3 !important;
+}
+
+.t360-pdf-hl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.t360-pdf-hl-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.t360-pdf-hl-name {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.t360-pdf-hl-fam {
+  display: block;
+  font-size: 9.8px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.t360-pdf-score-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #002d44;
+  background: rgba(221, 190, 61, 0.24);
+  border: 1px solid rgba(221, 190, 61, 0.55);
+  padding: 3px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.t360-pdf-pair-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: #002d44;
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  padding: 3px 7px;
+  border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Resumen por bloque (barras horizontales) ── */
+.t360-pdf-bs-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+
+.t360-pdf-bs-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 3px;
+}
+
+.t360-pdf-bs-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b58d1b;
+}
+
+.t360-pdf-bs-scores {
+  font-size: 11px;
+  font-weight: 800;
+  color: #002d44;
+}
+
+.t360-pdf-bs-scores span {
+  color: #475569;
+  font-weight: 700;
+}
+
+.t360-pdf-bs-title {
+  margin: 0 0 7px;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: #002d44;
+  line-height: 1.25;
+}
+
+.t360-pdf-bs-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.t360-pdf-bs-track {
+  width: 100%;
+  height: 7px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.t360-pdf-bs-fill-gold {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9c7a12 0%, #c9a227 52%, #f0d562 100%);
+  border-radius: 999px;
+}
+
+.t360-pdf-bs-fill-navy {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #002d44 0%, #0d6e8a 100%);
+  border-radius: 999px;
+}
+
+/* ── Pastillas sobrias de conversación (360) ── */
+.t360-pdf-conv-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  margin-bottom: 8px;
+}
+
+.t360-pdf-cat-FORTALEZA_VISIBLE { color: #1f5c4d; background: #eef6f3; border-color: #c7e2d9; }
+.t360-pdf-cat-PUNTO_CIEGO { color: #8c5619; background: #fbf4ea; border-color: #ead5b7; }
+.t360-pdf-cat-FORTALEZA_OCULTA { color: #1e4766; background: #eef3f8; border-color: #cbd8e6; }
+.t360-pdf-cat-AREA_PRIORITARIA { color: #8a3434; background: #fbf0f0; border-color: #e8c9c9; }
+.t360-pdf-cat-EN_CONSOLIDACION { color: #475569; background: #f1f5f9; border-color: #cbd5e1; }
+.t360-pdf-cat-EVIDENCIA_INSUFICIENTE { color: #64748b; background: #f8fafc; border-color: #e2e8f0; }
+
+/* ── Mapa de 23 conductas (compacto editorial) ── */
+.t360-pdf-legend {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 14px;
+  background: #f1f5f9;
+  border-radius: 9px;
+  font-size: 10.5px;
+  color: #334155;
+  gap: 12px;
+}
+
+.t360-pdf-legend-items {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.t360-pdf-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.t360-pdf-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.t360-pdf-block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.t360-pdf-block-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #002d44;
+  color: #ddbe3d;
+  padding: 4px 10px;
+  border-radius: 7px;
+  flex-shrink: 0;
+}
+
+.t360-pdf-page h4.t360-pdf-block-title {
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #002d44 !important;
+  margin: 0 !important;
+}
+
+.t360-pdf-sheet {
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.t360-pdf-scale-head {
+  display: grid;
+  grid-template-columns: 270px 1fr 104px;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.t360-pdf-scale-nums {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.t360-pdf-row {
+  display: grid;
+  grid-template-columns: 270px 1fr 104px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef2f7;
+  box-sizing: border-box;
+}
+
+.t360-pdf-row:last-child {
+  border-bottom: none;
+}
+
+.t360-pdf-row-name-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.t360-pdf-row-title-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.t360-pdf-row-code {
+  font-size: 9px;
+  font-weight: 700;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.t360-pdf-row-name {
+  font-size: 11px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.28;
+}
+
+.t360-pdf-row-badge {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 8.6px;
+  font-weight: 700;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.t360-pdf-track-wrap {
+  padding: 6px 6px;
+}
+
+.t360-pdf-track {
+  position: relative;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+}
+
+.t360-pdf-tick {
+  position: absolute;
+  top: -3px;
+  width: 1px;
+  height: 12px;
+  background: #cbd5e1;
+}
+
+.t360-pdf-fill-gold {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #9c7a12 0%, #c9a227 52%, #f0d562 100%);
+  border-radius: 999px;
+  z-index: 1;
+}
+
+.t360-pdf-range-bar {
+  position: absolute;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: #94a3b8;
+  border-radius: 999px;
+  z-index: 1;
+}
+
+.t360-pdf-gap-bar {
+  position: absolute;
+  top: 50%;
+  height: 6px;
+  margin-top: -3px;
+  background: linear-gradient(90deg, rgba(201, 162, 39, 0.55), rgba(0, 45, 68, 0.45));
+  border-radius: 999px;
+  z-index: 1;
+}
+
+/* Marcadores T24 (forma + color) */
+.t360-pdf-marker {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+}
+
+.t360-pdf-dot {
+  position: absolute;
+  top: 50%;
+  margin-top: -6px;
+  margin-left: -6px;
+  z-index: 3;
+}
+
+.t360-pdf-m-lider {
+  background: #ddbe3d;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1.5px #002d44;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+
+.t360-pdf-m-jefe {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 11px solid #b45309;
+  background: transparent;
+}
+
+.t360-pdf-m-laboral {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #0d9488;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 0 1px #0d9488;
+}
+
+.t360-pdf-m-personal {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: #ffffff;
+  border: 2.5px solid #7c3aed;
+}
+
+.t360-pdf-legend-range {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+  background: #64748b;
+  border-radius: 2px;
+}
+
+.t360-pdf-row-score {
+  text-align: right;
+  font-size: 11px;
+  font-weight: 800;
+  color: #002d44;
+  white-space: nowrap;
+}
+
+.t360-pdf-row-score-muted {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* ── B4-11, Condiciones y Comentarios paginados ── */
+.t360-pdf-sustain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.t360-pdf-sustain-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 11.2px;
+  color: #0f172a;
+}
+
+.t360-pdf-b411 {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 3.5px solid #c9a227;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.t360-pdf-b411-quote {
+  margin: 0 0 5px;
+  font-size: 11.5px;
+  font-style: italic;
+  color: #0f172a;
+  line-height: 1.45;
+}
+
+.t360-pdf-b411-val {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #002d44;
+}
+
+.t360-pdf-comment-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 11px 14px;
+}
+
+.t360-pdf-comment-tag {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 700;
+  color: #002d44;
+  background: rgba(221, 190, 61, 0.18);
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+
+.t360-pdf-comment-text {
+  margin: 0;
+  font-size: 11.2px;
+  color: #334155;
+  line-height: 1.48;
+}
+
+/* ── Reflexión, Plan 30d y Recursos ── */
+.t360-pdf-ref-item {
+  background: #f8fafc;
+  border-left: 3px solid #002d44;
+  border-radius: 7px;
+  padding: 9px 12px;
+  margin-bottom: 7px;
+}
+
+.t360-pdf-ref-item strong {
+  display: block;
+  font-size: 11px;
+  color: #002d44;
+  margin-bottom: 2px;
+}
+
+.t360-pdf-ref-item p {
+  margin: 0;
+  font-size: 10.5px;
+  color: #334155;
+  line-height: 1.4;
+}
+
+.t360-pdf-plan-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.8px;
+}
+
+.t360-pdf-plan-table th,
+.t360-pdf-plan-table td {
+  border: 1px solid #cbd5e1;
+  padding: 8px 11px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.t360-pdf-plan-table th {
+  width: 215px;
+  background: #f1f5f9;
+  color: #002d44;
+  font-weight: 700;
+}
+
+.t360-pdf-plan-table td {
+  color: #334155;
+  min-height: 22px;
+}
+
+.t360-pdf-rec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  margin-bottom: 6px;
+}
+
+.t360-pdf-rec-link {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #002d44;
+  text-decoration: underline;
+}
+
+.t360-pdf-empty {
+  font-size: 11px;
+  color: #64748b;
+  margin: 0;
+}

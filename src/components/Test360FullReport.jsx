@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  Printer,
+  Download,
   HeartHandshake,
   MessageCircle,
   BookOpen,
@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import Test360DotMap from './Test360DotMap';
+import Test360PdfTemplate from './Test360PdfTemplate';
+import { exportTest360Pdf } from '../utils/test360PdfExport';
 import { formatScore1, formatScore2, FAMILIAS_T360, COMPONENT_SHORT_LABELS } from '../utils/test360Utils';
 import { CATEGORIAS_BRECHA } from '../utils/test360Engine';
 import './Test360EspejoReport.css';
@@ -56,6 +58,22 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
   });
   const [savingPlan, setSavingPlan] = useState(false);
   const [planSaved, setPlanSaved] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const pdfRef = useRef(null);
+
+  const handleDownloadPdf = async () => {
+    if (!pdfRef.current || downloadingPdf) return;
+    try {
+      setDownloadingPdf(true);
+      const namePart = `${lider?.nombre || 'Lider'}-${lider?.apellido || ''}`.replace(/-+$/, '');
+      await exportTest360Pdf(pdfRef.current, `Reporte-360-${namePart}.pdf`);
+    } catch (err) {
+      console.error('Error generando PDF del Reporte 360:', err);
+      alert('No pudimos generar el PDF en este momento. Intenta de nuevo.');
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     const loadExtras = async () => {
@@ -151,6 +169,19 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
   const ab01 = reporte.comentariosVozEntorno?.['AB-01'];
   const ab02 = reporte.comentariosVozEntorno?.['AB-02'];
 
+  const quickNavItems = [
+    { id: 'sec-mapa', label: 'Mapa' },
+    reporte.tieneMatrizBrechas ? { id: 'sec-conversar', label: 'Conversar' } : null,
+    { id: 'sec-sostener', label: 'Sostener' },
+    condicionesList.length > 0 || ab01 || ab02 ? { id: 'sec-entorno', label: 'Entorno' } : null,
+    { id: 'sec-recursos', label: 'Recursos' },
+    { id: 'sec-plan', label: 'Plan 30d' },
+  ].filter(Boolean);
+
+  const scrollToSection = (id) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="t360-report-page t360-full-report">
       {/* 1. PORTADA Y CÓMO LEER */}
@@ -175,14 +206,37 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
           <button
             type="button"
             className="t360-print-btn no-print"
-            onClick={() => window.print()}
+            disabled={downloadingPdf}
+            onClick={handleDownloadPdf}
           >
-            <Printer size={16} /> Descargar / Imprimir PDF
+            {downloadingPdf ? (
+              <>
+                <Loader2 size={16} className="t360-spin" /> Generando PDF...
+              </>
+            ) : (
+              <>
+                <Download size={16} /> Descargar PDF
+              </>
+            )}
           </button>
         </div>
       </header>
 
       <main className="t360-report-main">
+        {/* Navegación rápida por secciones (especialmente útil en móvil) */}
+        <nav className="t360-quick-nav no-print" aria-label="Navegación rápida del reporte">
+          {quickNavItems.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="t360-quick-nav-btn"
+              onClick={() => scrollToSection(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
         {/* Cómo leer (texto exacto pág. 22) */}
         <section className="t360-espejo-banner">
           <div>
@@ -194,7 +248,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
         </section>
 
         {/* 2. MAPA DE LAS 23 FILAS + 4. DETALLE POR COMPETENCIA */}
-        <section className="t360-section-card">
+        <section id="sec-mapa" className="t360-section-card">
           <div className="t360-section-head">
             <h2>Mapa de tus 23 competencias y componentes</h2>
             <p>
@@ -206,7 +260,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
 
         {/* 3. LO QUE CONVIENE CONVERSAR (4 listas de hasta TOP_N) */}
         {reporte.tieneMatrizBrechas && (
-          <section className="t360-section-card">
+          <section id="sec-conversar" className="t360-section-card">
             <div className="t360-section-head">
               <h2>Lo que conviene conversar</h2>
               <p>Las conductas más relevantes organizadas para guiar tu conversación de devolución.</p>
@@ -217,10 +271,12 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
                 const rows = reporte.listasConversacion?.[key] || [];
                 if (rows.length === 0) return null;
                 return (
-                  <div key={key} className={`t360-conv-card ${css}`}>
-                    <div className="t360-card-head">
-                      {icon}
-                      <h3>{meta.etiqueta}</h3>
+                  <div key={key} className="t360-conv-card">
+                    <div className="t360-conv-head">
+                      <span className={`t360-conv-pill ${css}`}>
+                        {icon}
+                        <span>{meta.etiqueta}</span>
+                      </span>
                     </div>
                     <p className="t360-conv-desc">{meta.texto}</p>
                     <ul className="t360-highlight-list">
@@ -244,7 +300,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
         )}
 
         {/* 5. CÓMO SOSTIENES TU FORMA DE LIDERAR (C16, C17, C18 + B4-11) */}
-        <section className="t360-section-card t360-sustain-card">
+        <section id="sec-sostener" className="t360-section-card t360-sustain-card">
           <div className="t360-card-head">
             <HeartHandshake size={19} />
             <h3>Cómo sostienes tu forma de liderar</h3>
@@ -280,7 +336,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
 
         {/* 6. CONDICIONES (CB-1..4) */}
         {condicionesList.length > 0 && (
-          <section className="t360-section-card">
+          <section id="sec-entorno" className="t360-section-card">
             <div className="t360-card-head">
               <MessageCircle size={18} />
               <h3>Condiciones del entorno</h3>
@@ -302,7 +358,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
 
         {/* 7. VOZ DEL ENTORNO (AB-01 y AB-02) */}
         {(ab01 || ab02) && (
-          <section className="t360-section-card">
+          <section id={condicionesList.length === 0 ? 'sec-entorno' : undefined} className="t360-section-card">
             <div className="t360-card-head">
               <MessageCircle size={18} />
               <h3>Voz del entorno</h3>
@@ -331,7 +387,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
         )}
 
         {/* 8. RECURSOS POR COMPETENCIA */}
-        <section className="t360-section-card">
+        <section id="sec-recursos" className="t360-section-card">
           <div className="t360-card-head">
             <BookOpen size={18} />
             <h3>Recursos recomendados</h3>
@@ -360,7 +416,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
         </section>
 
         {/* 9. GUÍA DE ACCIÓN Y PLAN DE PRÁCTICA DE 30 DÍAS */}
-        <section className="t360-section-card">
+        <section id="sec-plan" className="t360-section-card">
           <div className="t360-card-head">
             <ClipboardCheck size={18} />
             <h3>Guía de acción y plan de práctica (30 días)</h3>
@@ -489,6 +545,18 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
           )}
         </section>
       </main>
+
+      {/* Plantilla A4 dedicada fuera de pantalla para generar el PDF descargable */}
+      <div className="t360-pdf-offscreen no-print" aria-hidden="true">
+        <Test360PdfTemplate
+          ref={pdfRef}
+          mode="360"
+          reporte={reporte}
+          lider={lider}
+          recursos={recursos}
+          plan={plan}
+        />
+      </div>
     </div>
   );
 };

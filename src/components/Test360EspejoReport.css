@@ -4,6 +4,10 @@
 
 .t360-report-page {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
   background-color: #eef3f7;
   background-image:
     linear-gradient(165deg, rgba(246, 249, 252, 0.86) 0%, rgba(239, 244, 249, 0.91) 55%, rgba(232, 239, 246, 0.94) 100%),
@@ -17,6 +21,9 @@
 }
 
 .t360-report-header {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   background: linear-gradient(145deg, rgba(0, 10, 18, 0.96) 0%, rgba(0, 45, 68, 0.98) 100%);
   color: #ffffff;
   padding: 36px 20px 52px;
@@ -42,12 +49,13 @@
 
 .t360-report-pill {
   display: inline-block;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  color: #002d44;
-  background: linear-gradient(135deg, #ddbe3d 0%, #eed66d 100%);
-  padding: 5px 14px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #f0d878;
+  background: rgba(221, 190, 61, 0.1);
+  border: 1px solid rgba(221, 190, 61, 0.38);
+  padding: 4px 14px;
   border-radius: 999px;
 }
 
@@ -70,6 +78,8 @@
 }
 
 .t360-report-main {
+  width: 100%;
+  box-sizing: border-box;
   max-width: 980px;
   margin: -22px auto 0;
   padding: 0 20px;
@@ -80,6 +90,10 @@
 
 /* Banner Espejo */
 .t360-espejo-banner {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-left: 4px solid #ddbe3d;
@@ -115,17 +129,21 @@
 /* Highlights Top 3 */
 .t360-highlights-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 
 @media (min-width: 680px) {
   .t360-highlights-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 .t360-highlight-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background: #ffffff;
   border-radius: 14px;
   padding: 20px;
@@ -213,6 +231,10 @@
 
 /* Section Card */
 .t360-section-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background: #ffffff;
   border-radius: 16px;
   padding: 22px 18px;
@@ -322,14 +344,14 @@
 /* Vista macro ejecutiva de los 4 Bloques (barras horizontales limpias) */
 .t360-blocks-summary-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin-bottom: 18px;
 }
 
 @media (min-width: 640px) {
   .t360-blocks-summary-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -481,7 +503,7 @@
   text-align: left;
   cursor: pointer;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'name score'
     'track track';
@@ -737,6 +759,10 @@
 
 /* CTA 360 completo */
 .t360-cta-360-card {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   background: linear-gradient(145deg, rgba(0, 10, 18, 0.96) 0%, rgba(0, 45, 68, 0.98) 100%);
   color: #ffffff;
   border: 1px solid rgba(221, 190, 61, 0.35);
@@ -771,6 +797,8 @@
 }
 
 .t360-btn-gold {
+  max-width: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1174,4 +1202,80 @@
   border-radius: 10px;
   font-size: 0.86rem;
   margin-bottom: 12px;
+}
+
+.t360-espejo-print-btn {
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #ddbe3d 0%, #eed66d 100%);
+  color: #002d44;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.t360-espejo-print-btn:hover {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+
+@media (max-width: 639px) {
+  .t360-report-page {
+    background-attachment: scroll;
+  }
+  .t360-report-header {
+    padding: 28px 14px 44px;
+  }
+  .t360-report-main {
+    padding: 0 14px;
+    gap: 16px;
+  }
+  .t360-espejo-banner {
+    padding: 15px 14px;
+    gap: 10px;
+  }
+  .t360-highlight-card {
+    padding: 16px 14px;
+  }
+  .t360-section-card {
+    padding: 18px 14px;
+  }
+  .t360-cta-360-card {
+    padding: 24px 16px;
+  }
+  .t360-btn-gold {
+    width: 100%;
+    font-size: 0.88rem;
+    padding: 12px 16px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .t360-report-page {
+    background: #ffffff !important;
+    background-image: none !important;
+    padding-bottom: 0;
+  }
+  .t360-report-header {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    padding: 24px 16px 32px;
+  }
+  .t360-section-card,
+  .t360-highlight-card,
+  .t360-espejo-banner {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
 }

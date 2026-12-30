@@ -15,6 +15,7 @@ import {
   Clock,
   Compass,
   Sparkles,
+  Star,
 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import {
@@ -27,11 +28,13 @@ import {
   buildLeaderFlowSteps,
   calculateEspejoReport,
 } from '../utils/test360Utils';
+import { calculate360Report } from '../utils/test360Engine';
 import Test360EspejoReport from '../components/Test360EspejoReport';
 import Test360FullReport from '../components/Test360FullReport';
 import './Test360Espejo.css';
 
 const CONSENT_VERSION = 'v2.0-borrador';
+const CLARITY_LABELS = { 1: 'Nada claras', 2: 'Poco claras', 3: 'Aceptables', 4: 'Claras', 5: 'Muy claras' };
 
 const Test360Espejo = () => {
   // Catálogos cargados desde Supabase (sin textos ni umbrales quemados)
@@ -75,6 +78,7 @@ const Test360Espejo = () => {
 
   // Experiencia del piloto (solo cuando PILOTO_ACTIVO = true)
   const [expClaridad, setExpClaridad] = useState(null);
+  const [expHover, setExpHover] = useState(0);
   const [expDificil, setExpDificil] = useState('');
   const [isFinishing, setIsFinishing] = useState(false);
 
@@ -179,6 +183,65 @@ const Test360Espejo = () => {
         const loadedItems = itemRes.data || [];
         setParams(loadedParams);
         setItems(loadedItems);
+
+        // Modo vista previa solo en desarrollo local (?demo=espejo | ?demo=360)
+        const demoMode = import.meta.env.DEV
+          ? new URLSearchParams(window.location.search).get('demo')
+          : null;
+
+        if (import.meta.env.DEV && (demoMode === 'espejo' || demoMode === '360')) {
+          const patternLeader = [5, 4, 4, 5, 3, 2, 4, 3, 5, 4, 2, 3, 4, 5, 2, 3, 4, 4, 3, 5, 2, 4, 3];
+          const demoRespLider = {};
+          loadedItems
+            .filter((it) => !it.es_abierta)
+            .forEach((it, idx) => {
+              demoRespLider[it.id] = it.id === 'B4-11' ? 4 : patternLeader[idx % patternLeader.length];
+            });
+          const demoAbiertasLider = {
+            'CB-1': 'En cierres de mes el ritmo operativo sube bastante y a veces cuesta abrir espacios largos de conversación.',
+            'CB-2': 'El equipo está creciendo rápido y estamos alineando roles nuevos.',
+          };
+          const demoLider = { nombre: 'Carlos', apellido: 'Orozco', email: 'demo@autenticos.co', organizacion: null };
+          setLiderInfo(demoLider);
+          setToken('');
+
+          if (demoMode === 'espejo') {
+            const demoEspejo = calculateEspejoReport(loadedItems, demoRespLider, demoAbiertasLider, loadedParams);
+            setReporte(demoEspejo);
+            setReporte360(null);
+            setStage('reporte');
+            return;
+          }
+
+          const makeThirdResp = (shift, invertIdxs = []) => {
+            const r = {};
+            loadedItems
+              .filter((it) => !it.es_abierta && !it.solo_lider)
+              .forEach((it, idx) => {
+                const base = patternLeader[idx % patternLeader.length];
+                const val = invertIdxs.includes(idx % 6) ? (6 - base) : Math.min(5, Math.max(1, base + shift));
+                r[it.id] = val;
+              });
+            return r;
+          };
+          const demoSesiones = [
+            { grupo: 'L', respuestas: demoRespLider, abiertas: demoAbiertasLider },
+            { grupo: 'J', respuestas: makeThirdResp(0, [1]), abiertas: { 'CB-1': 'Alta exigencia comercial en el trimestre.', 'AB-01': 'Escucha con calma antes de decidir.', 'AB-02': 'Delegar más el seguimiento semanal.' } },
+            { grupo: 'P', respuestas: makeThirdResp(-1, [2]), abiertas: { 'CB-1': 'Cambios recientes de prioridades.', 'AB-01': 'Mantiene buen clima incluso bajo presión.', 'AB-02': 'Dar retroalimentación más pronto.' } },
+            { grupo: 'P', respuestas: makeThirdResp(0, [2]), abiertas: { 'CB-1': 'Agenda muy cargada en reuniones.', 'AB-01': 'Es consistente con lo que promete.', 'AB-02': 'Pedir más opiniones antes de cerrar acuerdos.' } },
+            { grupo: 'P', respuestas: makeThirdResp(1, [4]), abiertas: { 'AB-01': 'Comunica con claridad el norte del equipo.', 'AB-02': 'Bajar un poco el ritmo en cierres de proyecto.' } },
+            { grupo: 'E', respuestas: makeThirdResp(0, [1, 3]), abiertas: { 'AB-01': 'Acompaña sin microgestionar.', 'AB-02': 'Definir prioridades más cortas cada lunes.' } },
+            { grupo: 'E', respuestas: makeThirdResp(-1, [1]), abiertas: {} },
+            { grupo: 'E', respuestas: makeThirdResp(1, [4]), abiertas: {} },
+            { grupo: 'F', respuestas: makeThirdResp(0, []), abiertas: {} },
+            { grupo: 'F', respuestas: makeThirdResp(1, []), abiertas: {} },
+            { grupo: 'F', respuestas: makeThirdResp(0, []), abiertas: {} },
+          ];
+          const demo360 = calculate360Report({ items: loadedItems, sesiones: demoSesiones, params: loadedParams });
+          setReporte360(demo360);
+          setStage('reporte');
+          return;
+        }
 
         // Verificar si existe una sesión previa guardada en localStorage
         const savedToken = localStorage.getItem(T360_STORAGE_KEY);
@@ -412,6 +475,7 @@ const Test360Espejo = () => {
     setAcceptedPrivacy(false);
     setAcceptedOrgShare(false);
     setExpClaridad(null);
+    setExpHover(0);
     setExpDificil('');
     setStepIndex(0);
     setStage('consentimiento');
@@ -905,17 +969,18 @@ const Test360Espejo = () => {
                     {Object.prototype.hasOwnProperty.call(respuestas, currentStep.item.id) && (
                       <button
                         type="button"
-                        className="t360-btn-primary"
+                        className="t360-btn-secondary t360-btn-next-subtle"
                         disabled={savingItem}
                         onClick={() => {
                           if (stepIndex < flowSteps.length - 1) {
                             setStepIndex((i) => i + 1);
+                            window.scrollTo({ top: 0, behavior: 'instant' });
                           } else {
                             handleFinalize();
                           }
                         }}
                       >
-                        Siguiente
+                        Siguiente <ChevronRight size={16} />
                       </button>
                     )}
                   </div>
@@ -1004,36 +1069,65 @@ const Test360Espejo = () => {
               {/* TIPO D: Preguntas de experiencia del piloto (solo cuando PILOTO_ACTIVO = true) */}
               {currentStep.type === 'experiencia_piloto' && (
                 <div className="t360-step-animate" key="exp-piloto">
-                  <span className="t360-pill-gold">ÚLTIMO PASO · CALIBRACIÓN PILOTO</span>
-                  <h2 className="t360-title">Cuéntanos tu experiencia con el test</h2>
-                  <p className="t360-pause-text">
-                    Estas dos preguntas rápidas no entran en tu reporte; nos ayudan a pulir la claridad de las afirmaciones.
+                  <h2 className="t360-title t360-exp-title">¿Cómo te pareció el test?</h2>
+                  <p className="t360-exp-sub">
+                    Estas dos preguntas rápidas nos ayudan a mejorar la claridad del test y no aparecen en el reporte.
                   </p>
 
-                  <div className="t360-field">
-                    <label>¿Qué tan claras fueron las afirmaciones? (1 = Nada claras, 5 = Muy claras)</label>
-                    <div className="t360-rating-row">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <button
-                          key={n}
-                          type="button"
-                          className={`t360-rating-btn ${expClaridad === n ? 'is-selected' : ''}`}
-                          onClick={() => setExpClaridad(n)}
-                        >
-                          {n}
-                        </button>
-                      ))}
+                  <div className="t360-ctx-group" style={{ marginBottom: 28 }}>
+                    <p className="t360-ctx-question">
+                      ¿Qué tan claras fueron las preguntas?
+                    </p>
+                    <div
+                      className="t360-star-row"
+                      role="radiogroup"
+                      aria-label="¿Qué tan claras fueron las preguntas?"
+                      onMouseLeave={() => setExpHover(0)}
+                    >
+                      {[1, 2, 3, 4, 5].map((n) => {
+                        const activeVal = expHover || expClaridad || 0;
+                        const isFilled = n <= activeVal;
+                        const isSelected = expClaridad === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={isSelected}
+                            aria-label={`${n} de 5: ${CLARITY_LABELS[n]}`}
+                            className={`t360-star-btn ${isFilled ? 'is-filled' : ''} ${isSelected ? 'is-selected' : ''}`}
+                            onMouseEnter={() => setExpHover(n)}
+                            onClick={() => setExpClaridad(n)}
+                          >
+                            <Star size={26} fill={isFilled ? 'currentColor' : 'none'} strokeWidth={1.9} />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="t360-rating-scale-hint">
+                      {expHover || expClaridad ? (
+                        <span className="t360-star-selected-label">
+                          {expHover || expClaridad} / 5 · {CLARITY_LABELS[expHover || expClaridad]}
+                        </span>
+                      ) : (
+                        <>
+                          <span>Nada claras</span>
+                          <span>Muy claras</span>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  <div className="t360-field">
-                    <label htmlFor="t360-exp-dif">¿Hubo alguna afirmación difícil de responder? ¿Cuál? (opcional)</label>
+                  <div className="t360-ctx-group">
+                    <label htmlFor="t360-exp-dif" className="t360-ctx-question" style={{ display: 'block' }}>
+                      ¿Alguna pregunta difícil?
+                    </label>
                     <textarea
                       id="t360-exp-dif"
                       className="t360-textarea"
-                      rows={3}
+                      rows={2}
                       maxLength={params.ABIERTA_MAX_CAR}
-                      placeholder="Opcional..."
+                      placeholder="Opcional"
                       value={expDificil}
                       onChange={(e) => setExpDificil(e.target.value)}
                     />
