@@ -53,7 +53,7 @@ const TemperamentoPdfTemplate = forwardRef(
               }}
             >
               <img
-                src="/Logo-Blanco.png"
+                src="/marca/Logo-Blanco.png"
                 alt="Auténticos"
                 className="t360-pdf-hero-logo"
                 style={{ height: 30, marginBottom: 2 }}

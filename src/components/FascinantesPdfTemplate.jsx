@@ -268,7 +268,7 @@ const PdfRunHead = ({ eyebrow, title }) => (
       </div>
     </div>
     <img
-      src="/Logo-Blanco.png"
+      src="/marca/Logo-Blanco.png"
       alt="Auténticos"
       crossOrigin="anonymous"
       style={{ height: 24, width: 'auto' }}
@@ -379,7 +379,7 @@ const FascinantesPdfTemplate = forwardRef(
               }}
             >
               <img
-                src="/Logo-Blanco.png"
+                src="/marca/Logo-Blanco.png"
                 alt="Auténticos"
                 className="t360-pdf-hero-logo"
                 crossOrigin="anonymous"
@@ -411,7 +411,7 @@ const FascinantesPdfTemplate = forwardRef(
               }}
             >
               <img
-                src="/Moneda_test_6_dominios/Autodiagnostico_6_dominios.webp"
+                src="/test-6-dominios/Autodiagnostico_6_dominios.webp"
                 alt="Moneda conmemorativa Test de 6 Dominios"
                 crossOrigin="anonymous"
                 width={108}

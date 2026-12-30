@@ -434,7 +434,7 @@ const GenuinosLanding = () => {
             <nav className={`al-nav scrolled ${!showHeader ? 'nav-hidden' : ''}`}>
                 <div className="al-nav-content">
                     <div className="al-logo-wrapper">
-                        <img src="/Logo-Blanco.png" alt="Auténticos Logo" className="al-logo" />
+                        <img src="/marca/Logo-Blanco.png" alt="Auténticos Logo" className="al-logo" />
                     </div>
                     <div className="al-nav-links" style={{ display: 'flex', gap: '24px', alignItems: 'center' }}>
                         <a href="https://www.linkedin.com/company/autenticos" target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(255,255,255,0.7)', transition: 'color 0.3s' }} onMouseEnter={(e) => e.target.style.color = '#fff'} onMouseLeave={(e) => e.target.style.color = 'rgba(255,255,255,0.7)'}>
@@ -622,7 +622,7 @@ const GenuinosLanding = () => {
                         {/* Image Column */}
                         <div style={{ flex: '1', minWidth: '320px', display: 'flex', justifyContent: 'center' }}>
                             <img 
-                                src="/Genuinos-programa-autenticos-3.png" 
+                                src="/programa-genuinos/Genuinos-programa-autenticos-3.png" 
                                 alt="Genuinos Programa Auténticos" 
                                 style={{ 
                                     width: '100%', 
@@ -772,7 +772,7 @@ const GenuinosLanding = () => {
                             </div>
                             <div className="mobile-img-top" style={{ position: 'relative' }}>
                                 <img 
-                                    src="/Portada-Analisis Avanzado-3.png?v=2" 
+                                    src="/test-eneagrama/Portada-Analisis Avanzado-3.png?v=2" 
                                     alt="Diagnóstico profundo" 
                                     style={{ width: '100%', borderRadius: '24px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)' }} 
                                 />
@@ -782,7 +782,7 @@ const GenuinosLanding = () => {
                         {/* 2. Curso */}
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', alignItems: 'center', gap: '60px' }}>
                             <div className="program-media-order-mobile" style={{ order: 1 }}>
-                                <ImageCarousel images={['/genuinos-virtual-1.png', '/genuinos-virtual-2.png', '/genuinos-presencial-1.JPG', '/genuinos-presencial-2.JPG', '/genuinos-presencial-3.JPG']} />
+                                <ImageCarousel images={['/programa-genuinos/genuinos-virtual-1.png', '/programa-genuinos/genuinos-virtual-2.png', '/programa-genuinos/genuinos-presencial-1.JPG', '/programa-genuinos/genuinos-presencial-2.JPG', '/programa-genuinos/genuinos-presencial-3.JPG']} />
                             </div>
                             <div style={{ order: 2 }}>
                                 <h4 style={{ color: '#ddbe3d', fontSize: '1.8rem', marginBottom: '25px', fontWeight: '800', lineHeight: '1.2' }}>
@@ -847,7 +847,7 @@ const GenuinosLanding = () => {
                             </div>
                             <div className="mobile-img-top">
                                 <img 
-                                    src="/Portada - Plan de Acción-1.jpg" 
+                                    src="/test-eneagrama/Portada - Plan de Acción-1.jpg" 
                                     alt="Plan de acción personal" 
                                     style={{ width: '100%', borderRadius: '24px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)' }} 
                                 />
@@ -1267,7 +1267,7 @@ const GenuinosLanding = () => {
                             {
                                 firstName: "Felipe",
                                 lastName: "Beltran",
-                                image: "/FB-Enesencia-2.png",
+                                image: "/programa-genuinos/FB-Enesencia-2.png",
                                 bio: [
                                     "<strong>Conferencista internacional</strong> con más de 18 años de experiencia en liderazgo, innovación y desarrollo humano.",
                                     "Ha acompañado procesos de formación en más de 30 ciudades y ha trabajado con miles de personas explorando cómo comprender mejor la naturaleza humana y el potencial personal."
@@ -1280,7 +1280,7 @@ const GenuinosLanding = () => {
                             {
                                 firstName: "Julian",
                                 lastName: "Sierra",
-                                image: "/JS-Enesencia-2.png",
+                                image: "/programa-genuinos/JS-Enesencia-2.png",
                                 bio: [
                                     "Como <strong>conferencista y facilitador</strong>, me he especializado en el diseño y ejecución de proyectos que impulsan el crecimiento empresarial, la innovación y el desarrollo del emprendimiento.",
                                     "Cuento con experiencia en metodologías de innovación y en gestión de proyectos (PMP). Mi propósito es potenciar el talento y la mentalidad de quienes lideran el cambio, combinando herramientas prácticas con una visión humana y estratégica."
@@ -1498,7 +1498,7 @@ const GenuinosLanding = () => {
             <div style={{ 
                 margin: '120px 0 90px 0', 
                 padding: '90px 20px',
-                background: 'linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url("/Eneagrama_banner_05.png") center/cover no-repeat',
+                background: 'linear-gradient(rgba(0,0,0,0.65), rgba(0,0,0,0.65)), url("/test-eneagrama/Eneagrama_banner_05.png") center/cover no-repeat',
                 textAlign: 'center',
                 position: 'relative',
                 display: 'flex',

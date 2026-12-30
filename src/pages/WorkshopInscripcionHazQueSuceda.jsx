@@ -867,7 +867,7 @@ const WorkshopInscripcionHazQueSuceda = () => {
             <footer className="hqs-footer">
                 <div className="hqs-footer-content">
                     <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer">
-                        <img src="/Logo-Blanco.png" alt="Auténticos" className="hqs-footer-logo" />
+                        <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="hqs-footer-logo" />
                     </a>
                     <div className="hqs-footer-social">
                         <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer"><Globe size={18} /></a>

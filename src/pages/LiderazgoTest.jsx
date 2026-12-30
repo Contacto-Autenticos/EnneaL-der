@@ -232,7 +232,7 @@ const LiderazgoTest = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de liderazgo">
           {[
             { num: 1, label: 'Privacidad' },
@@ -259,7 +259,7 @@ const LiderazgoTest = () => {
             <div>
               <div className="t360-quiz-brand-row">
                 <img
-                  src="/Faro blanco.png"
+                  src="/test-liderazgo/Faro blanco.png"
                   alt="Liderazgo"
                   className="t360-quiz-iso lid-quiz-faro"
                 />

@@ -130,7 +130,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
         <div className="fascinantes-pdf-template" ref={ref}>
             {/* PAGE 0: COVER */}
             <div className="pdf-page" id="pdf-page-0" style={{
-                backgroundImage: 'url("/Montañas 01.jpg")',
+                backgroundImage: 'url("/test-6-dominios/Montañas 01.jpg")',
                 backgroundSize: 'cover',
                 backgroundPosition: 'center',
                 display: 'flex',
@@ -150,7 +150,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '40px 0' }}>
-                    <img src="/Radar-2.png" alt="Radar Gráfico" style={{ width: '420px', height: 'auto' }} />
+                    <img src="/test-6-dominios/Radar-2.png" alt="Radar Gráfico" style={{ width: '420px', height: 'auto' }} />
                 </div>
 
                 {/* USER INFO SECTION - NOW AT TOP OF THE BOTTOM BLOCK */}
@@ -171,7 +171,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                    <img src="/logo-azul.png" alt="Auténticos" style={{ height: '38px' }} />
+                    <img src="/marca/logo-azul.png" alt="Auténticos" style={{ height: '38px' }} />
                 </div>
             </div>
 
@@ -247,7 +247,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">1</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -273,7 +273,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">2</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -320,7 +320,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">3</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -386,7 +386,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">4</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
             {/* PAGES 5 TO 10: QA TABLES */}
@@ -442,7 +442,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                         <div className="pdf-page-number">{pageIndex}</div>
                         <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                            <img src="/logo-azul.png" alt="Logo" />
+                            <img src="/marca/logo-azul.png" alt="Logo" />
                         </footer>
                     </div>
                 );
@@ -466,7 +466,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">{hideQAPages ? 5 : 11}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -524,7 +524,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">{hideQAPages ? 6 : 12}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 
@@ -597,7 +597,7 @@ const FascinantesReportTemplate = forwardRef(({ domainScores, analysis, userAnsw
 
                 <div className="pdf-page-number">{hideQAPages ? 7 : 13}</div>
                 <footer className="pdf-footer" data-pdf-link="https://www.autenticos.co/">
-                    <img src="/logo-azul.png" alt="Logo" />
+                    <img src="/marca/logo-azul.png" alt="Logo" />
                 </footer>
             </div>
 

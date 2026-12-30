@@ -328,7 +328,7 @@ const TemperamentoTest = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de temperamento">
           {[
             { num: 1, label: 'Privacidad' },
@@ -355,7 +355,7 @@ const TemperamentoTest = () => {
             <div>
               <div className="t360-quiz-brand-row">
                 <img
-                  src="/Iconos de programas/Programa_genuinos_huella_icono.png"
+                  src="/programas/Programa_genuinos_huella_icono.png"
                   alt="Temperamento"
                   className="t360-quiz-iso"
                 />

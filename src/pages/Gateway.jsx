@@ -130,7 +130,7 @@ const Gateway = () => {
                 className="gw-logo-link"
               >
                 <img
-                  src="/logo-moneda.png"
+                  src="/marca/logo-moneda.png"
                   alt="Auténticos Global Leadership"
                   className="gw-logo"
                 />

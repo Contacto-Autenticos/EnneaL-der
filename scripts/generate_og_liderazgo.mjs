@@ -4,7 +4,7 @@ async function generateSquareOg() {
     const size = 1200;
     
     // Resize Faro blanco keeping aspect ratio with fully transparent background
-    const faroResized = await sharp('public/Faro blanco.png')
+    const faroResized = await sharp('public/test-liderazgo/Faro blanco.png')
         .resize({ 
             width: 900, 
             background: { r: 0, g: 0, b: 0, alpha: 0 } 
@@ -39,13 +39,13 @@ async function generateSquareOg() {
             }
         ])
         .jpeg({ quality: 95 })
-        .toFile('public/og-liderazgo.jpg');
+        .toFile('public/test-liderazgo/og-liderazgo.jpg');
 
     console.log('Square og-liderazgo.jpg created successfully:', jpgResult);
 
-    const pngResult = await sharp('public/og-liderazgo.jpg')
+    const pngResult = await sharp('public/test-liderazgo/og-liderazgo.jpg')
         .png()
-        .toFile('public/og-liderazgo.png');
+        .toFile('public/test-liderazgo/og-liderazgo.png');
 
     console.log('Square og-liderazgo.png created successfully:', pngResult);
 }

@@ -1,125 +1,110 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import './AdvancedTransition.css';
+import './Test360Espejo.css';
+import './EneagramaUnified.css';
 
-const items = [
-    "Analizando patrones de decisión",
-    "Identificando motivaciones dominantes",
-    "Detectando dinámicas de reacción",
-    "Calculando tu perfil de crecimiento"
+const CHECKLIST_ITEMS = [
+  'Analizando patrones de decisión',
+  'Identificando motivaciones dominantes',
+  'Detectando dinámicas de reacción',
+  'Calculando tu perfil de crecimiento',
 ];
 
 const AdvancedTransition = () => {
-    const [progress, setProgress] = useState(0);
-    const [visibleItems, setVisibleItems] = useState([]);
-    const [statusText, setStatusText] = useState("");
-    const [isStatusVisible, setIsStatusVisible] = useState(false);
-    const navigate = useNavigate();
+  const [progress, setProgress] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(0);
+  const [statusText, setStatusText] = useState('Procesando tus respuestas...');
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        window.scrollTo(0, 0);
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'Analizando tu perfil | Auténticos';
+    window.scrollTo(0, 0);
 
-        // Progress bar timer (7 seconds to full)
-        const duration = 7000;
-        const interval = 50;
-        const step = 100 / (duration / interval);
+    // Total 4 segundos (3 s de barra + 1 s de cierre)
+    const duration = 3000;
+    const totalTime = 4000;
+    const interval = 50;
+    const step = 100 / (duration / interval);
 
-        const progressTimer = setInterval(() => {
-            setProgress(prev => {
-                const next = prev + step;
-                return next >= 100 ? 100 : next;
-            });
-        }, interval);
+    const progressTimer = setInterval(() => {
+      setProgress((prev) => {
+        const next = prev + step;
+        if (next >= 100) {
+          clearInterval(progressTimer);
+          return 100;
+        }
+        return next;
+      });
+    }, interval);
 
-        // Items appearing sequentially during the 7 seconds
-        items.forEach((_, index) => {
-            setTimeout(() => {
-                setVisibleItems(prev => [...prev, index]);
-            }, (duration / items.length) * (index + 0.5));
-        });
-
-        // Appearing timing for status text
-        // 1. Initial status text appear after the last item (at ~6.1s). Using 6.6s for buffer.
-        const introStatusTimer = setTimeout(() => {
-            setStatusText("Preparando tu resultado personalizado…");
-            setIsStatusVisible(true);
-        }, 6600);
-
-        // 2. Change status text 1.5 seconds before redirection
-        // Total sequence: 13 seconds (7s progress + 6s pause)
-        const totalTime = 13000;
-
-        const finalStatusTimer = setTimeout(() => {
-            setStatusText("Hemos detectado un patrón dominante en tu perfil.");
-        }, totalTime - 1500);
-
-        // Final transition
-        const finalTimer = setTimeout(() => {
-            navigate('/eneagrama-result-intro');
-        }, totalTime);
-
-        return () => {
-            clearInterval(progressTimer);
-            clearTimeout(introStatusTimer);
-            clearTimeout(finalStatusTimer);
-            clearTimeout(finalTimer);
-        };
-    }, [navigate]);
-
-    return (
-        <div className="adv-transition-page">
-            <div className="adv-transition-container">
-                <header className="adv-transition-header">
-                    <h1 className="adv-transition-title">Estamos analizando tu perfil de personalidad</h1>
-                </header>
-
-                <div className="adv-transition-progress-wrapper">
-                    <div className="adv-transition-progress-bg">
-                        <div
-                            className="adv-transition-progress-fill"
-                            style={{ width: `${progress}%` }}
-                        />
-                    </div>
-                    <span className="adv-transition-percent">{Math.round(progress)}%</span>
-                </div>
-
-                <div className="adv-transition-content">
-                    <p className="adv-transition-description">
-                        Nuestro sistema está evaluando diferentes patrones presentes en tus respuestas para identificar con mayor precisión tu perfil de personalidad.
-                    </p>
-
-                    <div className="adv-transition-checklist">
-                        {items.map((item, index) => (
-                            <div
-                                key={index}
-                                className={`adv-transition-item ${visibleItems.includes(index) ? 'visible' : ''}`}
-                            >
-                                <div className="adv-transition-icon-circle">
-                                    <Check size={18} className="adv-transition-check-icon" />
-                                </div>
-                                <span className="adv-transition-item-text">{item}</span>
-                            </div>
-                        ))}
-                    </div>
-
-                    <div className="adv-transition-status-container">
-                        <p className={`adv-transition-status-text ${isStatusVisible ? 'visible' : ''}`}>
-                            {statusText}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="adv-transition-footer">
-                    <img
-                        src="/Logo-Blanco.png"
-                        alt="Auténticos Logo"
-                        className="adv-transition-logo"
-                    />
-                </div>
-            </div>
-        </div>
+    const itemTimers = CHECKLIST_ITEMS.map((_, idx) =>
+      setTimeout(() => setVisibleCount(idx + 1), Math.round(((idx + 1) / CHECKLIST_ITEMS.length) * duration))
     );
+
+    const statusTimer = setTimeout(() => {
+      setStatusText('Hemos detectado un patrón dominante en tu perfil.');
+    }, 3100);
+
+    const redirectTimer = setTimeout(() => {
+      navigate('/eneagrama-result-intro');
+    }, totalTime);
+
+    return () => {
+      document.title = prevTitle;
+      clearInterval(progressTimer);
+      itemTimers.forEach((t) => clearTimeout(t));
+      clearTimeout(statusTimer);
+      clearTimeout(redirectTimer);
+    };
+  }, [navigate]);
+
+  return (
+    <div className="t360-shell">
+      <div className="t360-topbar">
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+      </div>
+
+      <main className="t360-main" style={{ justifyContent: 'center' }}>
+        <div className="en-trans-card t360-step-animate">
+          <img
+            src="/test-eneagrama/eneagrama_gold.png"
+            alt="Eneagrama"
+            className="en-trans-emblem"
+          />
+          <h1 className="en-trans-title">Estamos analizando tu perfil</h1>
+          <p className="en-trans-sub">
+            Evaluamos tus patrones de respuesta para confirmar tu eneatipo dominante.
+          </p>
+
+          <div className="en-trans-progress-head">
+            <span>Progreso del análisis</span>
+            <span>{Math.round(progress)}%</span>
+          </div>
+          <div className="en-trans-bar-track">
+            <div className="en-trans-bar-fill" style={{ width: `${progress}%` }} />
+          </div>
+
+          <div className="en-trans-checklist">
+            {CHECKLIST_ITEMS.map((item, idx) => {
+              const isDone = idx < visibleCount;
+              return (
+                <div key={item} className={`en-trans-item ${isDone ? 'is-done' : ''}`}>
+                  <span className="en-trans-dot">
+                    {isDone ? <Check size={14} strokeWidth={3} /> : idx + 1}
+                  </span>
+                  <span>{item}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="en-trans-status">{statusText}</p>
+        </div>
+      </main>
+    </div>
+  );
 };
 
 export default AdvancedTransition;

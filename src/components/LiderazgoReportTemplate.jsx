@@ -62,7 +62,7 @@ const LiderazgoReportTemplate = forwardRef(({ results, recommendations = [], use
                 <div className="l-pdf-cover-hero-center">
                     <div className="l-pdf-emblem-wrapper">
                         <img 
-                            src={`/Faro blanco.png?v=${Date.now()}`}
+                            src={`/test-liderazgo/Faro blanco.png?v=${Date.now()}`}
                             alt="Faro Blanco" 
                             className="l-pdf-cover-emblem" 
                             crossOrigin="anonymous" 
@@ -89,7 +89,7 @@ const LiderazgoReportTemplate = forwardRef(({ results, recommendations = [], use
                     <div className="l-pdf-cover-footer-row">
                         <span className="l-pdf-confidential">DOCUMENTO CONFIDENCIAL</span>
                         <img 
-                            src="/Logo-Blanco.png" 
+                            src="/marca/Logo-Blanco.png" 
                             alt="Auténticos" 
                             className="l-pdf-cover-logo" 
                             crossOrigin="anonymous" 
@@ -178,7 +178,7 @@ const LiderazgoReportTemplate = forwardRef(({ results, recommendations = [], use
 
                 <div className="pdf-page-number">1</div>
                 <footer className="pdf-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
                 </footer>
             </div>
 
@@ -259,7 +259,7 @@ const LiderazgoReportTemplate = forwardRef(({ results, recommendations = [], use
 
                 <div className="pdf-page-number">2</div>
                 <footer className="pdf-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
                 </footer>
             </div>
 
@@ -356,7 +356,7 @@ const LiderazgoReportTemplate = forwardRef(({ results, recommendations = [], use
 
                 <div className="pdf-page-number">3</div>
                 <footer className="pdf-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" crossOrigin="anonymous" />
                 </footer>
             </div>
         </div>

@@ -51,7 +51,7 @@ const LiderazgoPdfTemplate = forwardRef(
               }}
             >
               <img
-                src="/Logo-Blanco.png"
+                src="/marca/Logo-Blanco.png"
                 alt="Auténticos"
                 className="t360-pdf-hero-logo"
                 crossOrigin="anonymous"
@@ -83,7 +83,7 @@ const LiderazgoPdfTemplate = forwardRef(
               }}
             >
               <img
-                src="/Moneda_Test_de_liderazgo/Liderazgo.webp"
+                src="/test-liderazgo/Liderazgo.webp"
                 alt="Moneda conmemorativa Test de Liderazgo"
                 crossOrigin="anonymous"
                 width={118}
@@ -297,7 +297,7 @@ const LiderazgoPdfTemplate = forwardRef(
               </div>
             </div>
             <img
-              src="/Logo-Blanco.png"
+              src="/marca/Logo-Blanco.png"
               alt="Auténticos"
               crossOrigin="anonymous"
               style={{ height: 24, width: 'auto' }}

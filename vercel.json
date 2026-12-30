@@ -103,6 +103,42 @@
             "destination": "/test-temperamento-intro.html"
         },
         {
+            "source": "/Logo-Blanco.png",
+            "destination": "/marca/Logo-Blanco.png"
+        },
+        {
+            "source": "/isotipo-test-360.png",
+            "destination": "/test-360/isotipo-test-360.png"
+        },
+        {
+            "source": "/og-test-360.jpg",
+            "destination": "/test-360/og-test-360.jpg"
+        },
+        {
+            "source": "/og-liderazgo.jpg",
+            "destination": "/test-liderazgo/og-liderazgo.jpg"
+        },
+        {
+            "source": "/Circulo_Eneagrama_Autenticos_00.jpg",
+            "destination": "/test-eneagrama/Circulo_Eneagrama_Autenticos_00.jpg"
+        },
+        {
+            "source": "/Radar-1.jpg",
+            "destination": "/test-6-dominios/Radar-1.jpg"
+        },
+        {
+            "source": "/sello-calidad.jpg",
+            "destination": "/marca/sello-calidad.jpg"
+        },
+        {
+            "source": "/Mentoria.png",
+            "destination": "/programas/Mentoria.png"
+        },
+        {
+            "source": "/Iconos%20de%20programas/Programa_genuinos_huella_icono.png",
+            "destination": "/programas/Programa_genuinos_huella_icono.png"
+        },
+        {
             "source": "/(.*)",
             "destination": "/index.html"
         }

@@ -55,7 +55,7 @@ const Test360EspejoReport = ({ reporte, lider, params, token, onReset }) => {
     <div className="t360-report-page">
       <header className="t360-report-header">
         <div className="t360-report-header-inner">
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">ESPEJO INMEDIATO · TEST 360</span>
           <h1>
             Tu espejo de liderazgo{lider?.nombre ? <>, <span>{lider.nombre}</span></> : ''}

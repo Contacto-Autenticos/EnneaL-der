@@ -300,7 +300,7 @@ const FascinantesTest = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de 6 dominios">
           {[
             { num: 1, label: 'Privacidad' },
@@ -327,7 +327,7 @@ const FascinantesTest = () => {
             <div>
               <div className="t360-quiz-brand-row">
                 <img
-                  src="/Moneda_test_6_dominios/Autodiagnostico_6_dominios.webp"
+                  src="/test-6-dominios/Autodiagnostico_6_dominios.webp"
                   alt="6 Dominios"
                   className="t360-quiz-iso dom-quiz-coin"
                 />

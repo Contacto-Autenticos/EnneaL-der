@@ -397,14 +397,14 @@ const Test360Facilitador = ({ embedded = false }) => {
     return (
       <div className="t360-shell">
         <div className="t360-topbar">
-          <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+          <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         </div>
 
         <main className="t360-main t360-main-wide">
           <div className="t360-split-card">
             <aside className="t360-split-aside">
               <div className="t360-aside-top">
-                <img src="/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
+                <img src="/test-360/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
                 <div className="t360-brand-lockup">
                   <h2 className="t360-aside-title">
                     TEST <span>360</span>
@@ -566,7 +566,7 @@ const Test360Facilitador = ({ embedded = false }) => {
         <div className="t360-fac-embedded-bar">
           <div className="t360-fac-embedded-title">
             <img
-              src="/isotipo-test-360.webp"
+              src="/test-360/isotipo-test-360.webp"
               alt="Test 360"
               className="t360-fac-header-logo"
             />
@@ -601,7 +601,7 @@ const Test360Facilitador = ({ embedded = false }) => {
           <div className="t360-fac-header-inner">
             <div className="t360-fac-header-left">
               <img
-                src="/isotipo-test-360.webp"
+                src="/test-360/isotipo-test-360.webp"
                 alt="Test 360"
                 className="t360-fac-header-logo"
               />

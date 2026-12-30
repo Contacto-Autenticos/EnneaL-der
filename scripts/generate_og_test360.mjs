@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import fs from 'node:fs';
 
-const isoBuf = await sharp('public/isotipo-test-360.webp')
+const isoBuf = await sharp('public/test-360/isotipo-test-360.webp')
   .resize(310, 310, { fit: 'inside' })
   .png()
   .toBuffer();
@@ -37,7 +37,7 @@ const svg = `
 await sharp(Buffer.from(svg))
   .composite([{ input: isoBuf, left: 115, top: 160 }])
   .jpeg({ quality: 92, mozjpeg: true })
-  .toFile('public/og-test-360.jpg');
+  .toFile('public/test-360/og-test-360.jpg');
 
-const sizeKB = (fs.statSync('public/og-test-360.jpg').size / 1024).toFixed(1);
-console.log(`OG limpio generado: public/og-test-360.jpg (${sizeKB} KB)`);
+const sizeKB = (fs.statSync('public/test-360/og-test-360.jpg').size / 1024).toFixed(1);
+console.log(`OG limpio generado: public/test-360/og-test-360.jpg (${sizeKB} KB)`);

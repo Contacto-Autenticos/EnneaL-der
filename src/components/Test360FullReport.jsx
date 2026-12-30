@@ -187,7 +187,7 @@ const Test360FullReport = ({ reporte, lider, token = null, readOnly = false }) =
       {/* 1. PORTADA Y CÓMO LEER */}
       <header className="t360-report-header">
         <div className="t360-report-header-inner">
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">REPORTE INDIVIDUAL · TEST 360</span>
           <h1>
             {lider?.nombre} {lider?.apellido || ''}

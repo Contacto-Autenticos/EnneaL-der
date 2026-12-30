@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => ({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png', 'pwa-icons/icon-192x192.png', 'pwa-icons/icon-512x512.png'],
+      includeAssets: ['favicon.png', 'pwa-icons/apple-touch-icon.png', 'pwa-icons/icon-192x192.png', 'pwa-icons/icon-512x512.png'],
       manifest: {
         name: 'Auténticos',
         short_name: 'Auténticos',

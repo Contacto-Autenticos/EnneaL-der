@@ -47,7 +47,7 @@ const FascinantesActionPlanTemplate = () => {
 
     const Watermark = () => (
         <div className="fascinantes-kit-watermark">
-            <img src="/Circulo_Eneagrama_dorado.png" alt="Watermark" />
+            <img src="/test-eneagrama/Circulo_Eneagrama_dorado.png" alt="Watermark" />
         </div>
     );
 
@@ -61,7 +61,7 @@ const FascinantesActionPlanTemplate = () => {
             <div className="fascinantes-kit-page fascinantes-kit-page-cover">
                 <div 
                     className="fascinantes-kit-cover-full-background" 
-                    style={{ backgroundImage: 'url(/Fondo-azul.png)' }}
+                    style={{ backgroundImage: 'url(/test-eneagrama/Fondo-azul.png)' }}
                 ></div>
                 <div className="fascinantes-kit-cover-content">
                     <div className="fascinantes-kit-cover-header-group">
@@ -79,7 +79,7 @@ const FascinantesActionPlanTemplate = () => {
 
                     <div className="fascinantes-kit-cover-radar-wrapper">
                         <div className="fascinantes-kit-cover-radar-shadow">
-                            <img src="/Radar-2.png" alt="Fascinantes Radar" className="fascinantes-kit-cover-radar" />
+                            <img src="/test-6-dominios/Radar-2.png" alt="Fascinantes Radar" className="fascinantes-kit-cover-radar" />
                         </div>
                     </div>
 
@@ -95,7 +95,7 @@ const FascinantesActionPlanTemplate = () => {
                                 <p>Documento estratégico</p>
                             </div>
                             <div className="fascinantes-kit-footer-center">
-                                <img src="/Logo-Blanco.png" alt="Logo Auténticos" />
+                                <img src="/marca/Logo-Blanco.png" alt="Logo Auténticos" />
                             </div>
                             <div className="fascinantes-kit-footer-right">
                                 <p>Archivo confidencial</p>
@@ -119,7 +119,7 @@ const FascinantesActionPlanTemplate = () => {
                     <p>Si te involucras de verdad en este proceso, no solo vas a generar cambios puntuales. Vas a empezar a dirigir con mayor intención la forma en la que vives y lideras.</p>
                 </div>
                 <div className="fascinantes-kit-page-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={2} />
             </div>
@@ -146,7 +146,7 @@ const FascinantesActionPlanTemplate = () => {
                 </div>
 
                 <div className="fascinantes-kit-page-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={3} />
             </div>
@@ -180,7 +180,7 @@ const FascinantesActionPlanTemplate = () => {
                 </div>
 
                 <div className="fascinantes-kit-page-footer">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={4} />
             </div>

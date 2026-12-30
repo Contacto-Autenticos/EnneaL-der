@@ -21,7 +21,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     key: 'sanguineo',
     title: 'Sanguíneo',
     tagline: 'Entusiasmo, conexión y expresión',
-    coinImage: '/Monedas_Test_de_temperamento/Sanguineo.webp',
+    coinImage: '/test-temperamento/Sanguineo.webp',
     coinGlowRgb: '238, 124, 68',
     description:
       'A las personas sanguíneas conviene hablarles con entusiasmo, cercanía y claridad. Suelen responder mejor cuando sienten conexión, reconocimiento y posibilidad de participar.',
@@ -39,7 +39,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     key: 'colerico',
     title: 'Colérico',
     tagline: 'Dirección, decisión y orientación a metas',
-    coinImage: '/Monedas_Test_de_temperamento/Colerico.webp',
+    coinImage: '/test-temperamento/Colerico.webp',
     coinGlowRgb: '236, 178, 52',
     description:
       'A las personas coléricas conviene hablarles de forma directa, clara y orientada a resultados. Suelen valorar la autonomía, los retos y las decisiones oportunas.',
@@ -57,7 +57,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     key: 'melancolico',
     title: 'Melancólico',
     tagline: 'Profundidad, orden y alto criterio',
-    coinImage: '/Monedas_Test_de_temperamento/Melancolico.webp',
+    coinImage: '/test-temperamento/Melancolico.webp',
     coinGlowRgb: '150, 184, 92',
     description:
       'A las personas melancólicas conviene hablarles con profundidad, respeto y precisión. Suelen responder mejor cuando entienden el sentido, los detalles y la coherencia de lo que se les propone.',
@@ -75,7 +75,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     key: 'flematico',
     title: 'Flemático',
     tagline: 'Calma, estabilidad y conciliación',
-    coinImage: '/Monedas_Test_de_temperamento/Flematico.webp',
+    coinImage: '/test-temperamento/Flematico.webp',
     coinGlowRgb: '118, 204, 218',
     description:
       'A las personas flemáticas conviene hablarles con calma, paciencia y confianza. Suelen valorar la estabilidad, la armonía y los ambientes donde no se sienten presionadas innecesariamente.',
@@ -217,7 +217,7 @@ const TemperamentoResult = () => {
     <div className="t360-report-page">
       <header className="t360-report-header temp-report-header">
         <div className="t360-report-header-inner temp-report-header-inner">
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">TEST DE TEMPERAMENTO</span>
           <div
             className="temp-coin-stage"

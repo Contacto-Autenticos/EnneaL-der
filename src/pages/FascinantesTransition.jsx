@@ -112,7 +112,7 @@ const FascinantesTransition = () => {
 
                 <div className="adv-transition-footer">
                     <img
-                        src="/Logo-Blanco.png"
+                        src="/marca/Logo-Blanco.png"
                         alt="Auténticos Logo"
                         className="adv-transition-logo"
                     />

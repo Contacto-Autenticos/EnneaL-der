@@ -20,7 +20,7 @@ const LegalPage = ({ type = 'privacidad' }) => {
           <Link to="/" className="legal-back-link">
             <ArrowLeft size={16} /> Volver al inicio
           </Link>
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="legal-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="legal-logo" />
         </div>
       </header>
 

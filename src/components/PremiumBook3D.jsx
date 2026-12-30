@@ -34,7 +34,7 @@ const Page = React.forwardRef((props, ref) => {
                             justifyContent: 'center',
                             marginBottom: '30px'
                         }}>
-                            <img src="/logo-moneda.png" alt="Auténticos" style={{ width: '110px', height: 'auto' }} />
+                            <img src="/marca/logo-moneda.png" alt="Auténticos" style={{ width: '110px', height: 'auto' }} />
                         </div>
                         <h3 style={{
                             color: '#ddbe3d',
@@ -95,13 +95,13 @@ const PremiumBook3D = () => {
 
     // Exact list of pages requested by the user
     const pages = [
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0001.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0002.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0003.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0004.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0005.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0012.jpg'),
-        encodeURI('/Ejemplo resltado autodiagnostico/Reporte_Fascinantes_Carlos_Orozco_page-0013.jpg')
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0001.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0002.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0003.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0004.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0005.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0012.jpg'),
+        encodeURI('/test-6-dominios/ejemplos/Reporte_Fascinantes_Carlos_Orozco_page-0013.jpg')
     ];
 
     // Handle auto-flip on open
@@ -243,7 +243,7 @@ const PremiumBook3D = () => {
                                             justifyContent: 'center',
                                             marginBottom: '30px'
                                         }}>
-                                            <img src="/logo-moneda.png" alt="Auténticos" style={{ width: '110px', height: 'auto' }} />
+                                            <img src="/marca/logo-moneda.png" alt="Auténticos" style={{ width: '110px', height: 'auto' }} />
                                         </div>
                                         <h3 style={{
                                             color: '#ddbe3d',

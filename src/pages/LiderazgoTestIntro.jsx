@@ -122,10 +122,10 @@ const LiderazgoTestIntro = () => {
     updateMeta('description', desc);
     updateMeta('og:title', 'Diagnóstico de Competencias de Liderazgo | Auténticos');
     updateMeta('og:description', desc);
-    updateMeta('og:image', 'https://enesencia.autenticos.co/og-liderazgo.jpg');
+    updateMeta('og:image', 'https://enesencia.autenticos.co/test-liderazgo/og-liderazgo.jpg');
     updateMeta('twitter:title', 'Diagnóstico de Competencias de Liderazgo | Auténticos');
     updateMeta('twitter:description', desc);
-    updateMeta('twitter:image', 'https://enesencia.autenticos.co/og-liderazgo.jpg');
+    updateMeta('twitter:image', 'https://enesencia.autenticos.co/test-liderazgo/og-liderazgo.jpg');
 
     const applyFullName = (rawName) => {
       if (!rawName) return;
@@ -314,7 +314,7 @@ const LiderazgoTestIntro = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de liderazgo">
           {[
             { num: 1, label: 'Privacidad' },
@@ -340,7 +340,7 @@ const LiderazgoTestIntro = () => {
           <aside className="t360-split-aside">
             <div className="t360-aside-top">
               <img
-                src="/Faro blanco.png"
+                src="/test-liderazgo/Faro blanco.png"
                 alt="Test de Liderazgo"
                 className="t360-aside-faro lid-aside-faro"
               />

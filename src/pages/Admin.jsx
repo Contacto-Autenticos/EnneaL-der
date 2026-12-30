@@ -1549,7 +1549,7 @@ const Admin = () => {
         return (
             <div className="t360-shell">
                 <div className="t360-topbar">
-                    <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+                    <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
                 </div>
 
                 <main className="t360-main t360-main-wide">
@@ -1557,7 +1557,7 @@ const Admin = () => {
                         <aside className="t360-split-aside">
                             <div className="t360-aside-top">
                                 <img
-                                    src="/logo-moneda.png"
+                                    src="/marca/logo-moneda.png"
                                     alt="Auténticos Global Leadership"
                                     className="t360-aside-faro"
                                 />
@@ -1717,10 +1717,10 @@ const Admin = () => {
     }
     const getAdminLogo = () => {
         const emailLower = (adminEmail || '').toLowerCase();
-        if (emailLower === 'felipebeltranh@gmail.com') return '/eneatipo-7.png';
-        if (emailLower === 'carlose.orozcob@gmail.com') return '/eneatipo-9.png';
-        if (emailLower === 'lorenaorozcob@gmail.com') return '/eneatipo-1.png';
-        return '/Circulo_Eneagrama_Autenticos_01.jpg';
+        if (emailLower === 'felipebeltranh@gmail.com') return '/test-eneagrama/eneatipo-7.png';
+        if (emailLower === 'carlose.orozcob@gmail.com') return '/test-eneagrama/eneatipo-9.png';
+        if (emailLower === 'lorenaorozcob@gmail.com') return '/test-eneagrama/eneatipo-1.png';
+        return '/test-eneagrama/Circulo_Eneagrama_Autenticos_01.jpg';
     };
 
     return (
@@ -1749,7 +1749,7 @@ const Admin = () => {
             {/* ── SIDEBAR ── */}
             <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}>
                 <div className="admin-sidebar-brand">
-                    <img src="/logo-moneda.png" alt="Auténticos" className="admin-sidebar-logo" />
+                    <img src="/marca/logo-moneda.png" alt="Auténticos" className="admin-sidebar-logo" />
                     <div className="admin-sidebar-brand-copy">
                         <span className="admin-sidebar-brand-name">ENESENCIA <span>ADMIN</span></span>
                         <span className="admin-sidebar-brand-sub">Gestión de programas</span>

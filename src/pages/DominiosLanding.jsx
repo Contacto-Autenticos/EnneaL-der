@@ -245,7 +245,7 @@ const DominiosLanding = ({ result, setTestResult }) => {
             <nav className={`dl-nav ${isScrolled ? 'scrolled' : ''} ${navHidden ? 'nav-hidden' : ''}`}>
                 <div className="dl-nav-content">
                     <div className="dl-logo-wrapper">
-                        <img src="/Logo-Blanco.png" alt="Auténticos Logo" className="dl-logo" />
+                        <img src="/marca/Logo-Blanco.png" alt="Auténticos Logo" className="dl-logo" />
                     </div>
 
                     <div className="dl-nav-links">
@@ -799,10 +799,10 @@ const DominiosLanding = ({ result, setTestResult }) => {
                                             marginTop: '25px',
                                             opacity: '0.9'
                                         }}>
-                                            <img src="/Icono - Visa.png" alt="Visa" style={{ height: '28px', width: 'auto' }} />
-                                            <img src="/Icono - Mastercard.png" alt="Mastercard" style={{ height: '24px', width: 'auto' }} />
-                                            <img src="/Icono - Mercado pago.png" alt="Mercado Pago" style={{ height: '28px', width: 'auto' }} />
-                                            <img src="/Icono - Wompi.png" alt="Wompi" style={{ height: '24px', width: 'auto' }} />
+                                            <img src="/pagos/Icono - Visa.png" alt="Visa" style={{ height: '28px', width: 'auto' }} />
+                                            <img src="/pagos/Icono - Mastercard.png" alt="Mastercard" style={{ height: '24px', width: 'auto' }} />
+                                            <img src="/pagos/Icono - Mercado pago.png" alt="Mercado Pago" style={{ height: '28px', width: 'auto' }} />
+                                            <img src="/pagos/Icono - Wompi.png" alt="Wompi" style={{ height: '24px', width: 'auto' }} />
                                         </div>
                                     )}
                                 </div>
@@ -881,7 +881,7 @@ const DominiosLanding = ({ result, setTestResult }) => {
             <section className="dl-section" style={{ background: '#ffffff', color: '#002d44', padding: '100px 24px' }}>
                 <div className="dl-section-content" style={{ textAlign: 'center', maxWidth: '800px' }}>
                     <img 
-                        src="/Garantia Autodiagnostico.png" 
+                        src="/test-6-dominios/Garantia Autodiagnostico.png" 
                         alt="Garantía Auténticos" 
                         className="dl-guarantee-img"
                     />
@@ -945,7 +945,7 @@ const DominiosLanding = ({ result, setTestResult }) => {
             <footer className="dl-footer">
                 <div className="dl-footer-content">
                     <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer">
-                        <img src="/logo-azul.png" alt="Auténticos" className="dl-footer-logo" />
+                        <img src="/marca/logo-azul.png" alt="Auténticos" className="dl-footer-logo" />
                     </a>
                     <div className="dl-footer-social">
                         <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer"><Globe size={18} /></a>

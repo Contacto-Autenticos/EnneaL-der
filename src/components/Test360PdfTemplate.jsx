@@ -92,7 +92,7 @@ function paginateCommentBlocks(entries = [], maxCharsPerPage = 1350, maxItemsPer
 const RunningHeader = ({ eyebrow, leaderName }) => (
   <header className="t360-pdf-runhead">
     <div className="t360-pdf-runhead-left">
-      <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-runhead-logo" />
+      <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-runhead-logo" />
       <span className="t360-pdf-runhead-divider" aria-hidden="true" />
       <span className="t360-pdf-runhead-label">{eyebrow}</span>
     </div>
@@ -281,7 +281,7 @@ const Test360PdfTemplate = forwardRef(
           {/* Página 1: Portada + Resumen + Top 3 + Bloques */}
           <section className="t360-pdf-page">
             <header className="t360-pdf-hero">
-              <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-hero-logo" />
+              <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-hero-logo" />
               <span className="t360-pdf-eyebrow">{eyebrow}</span>
               <h1 className="t360-pdf-hero-title">
                 Tu espejo de liderazgo{lider?.nombre ? <>, <span>{lider.nombre}</span></> : ''}
@@ -516,7 +516,7 @@ const Test360PdfTemplate = forwardRef(
         {/* Página 1: Portada 360 + Resumen por bloque + Lo que conviene conversar */}
         <section className="t360-pdf-page">
           <header className="t360-pdf-hero">
-            <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-hero-logo" />
+            <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-pdf-hero-logo" />
             <span className="t360-pdf-eyebrow">{eyebrow}</span>
             <h1 className="t360-pdf-hero-title">{leaderFullName}</h1>
             <p className="t360-pdf-hero-date">{fecha}</p>

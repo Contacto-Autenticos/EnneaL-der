@@ -6,13 +6,13 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
     if (!data) return null;
 
     const weeks = ['week1', 'week2', 'week3', 'week4'];
-    const coinImage = `/eneatipo-${type}.png`;
+    const coinImage = `/test-eneagrama/eneatipo-${type}.png`;
 
     // Helper to render watermark
     const Watermark = ({ isCover = false }) => (
         <div className="kit-watermark">
             <img
-                src={isCover ? "/eneagrama_gold.png" : "/Circulo_Eneagrama_dorado.png"}
+                src={isCover ? "/test-eneagrama/eneagrama_gold.png" : "/test-eneagrama/Circulo_Eneagrama_dorado.png"}
                 alt="Watermark"
             />
         </div>
@@ -28,17 +28,17 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
     // Helper to render header banner
     const HeaderBanner = () => (
         <div className="kit-header-banner">
-            <img src="/Eneagrama_banner_05.png" alt="Header Banner" />
+            <img src="/test-eneagrama/Eneagrama_banner_05.png" alt="Header Banner" />
         </div>
     );
 
     // Helper to render background image based on triad
     const getTriadBackground = (type) => {
         const t = parseInt(type);
-        if ([8, 9, 1].includes(t)) return '/Fondo-rojo.png';
-        if ([2, 3, 4].includes(t)) return '/Fondo-verde.png';
-        if ([5, 6, 7].includes(t)) return '/Fondo-azul.png';
-        return '/Fondo-rojo.png';
+        if ([8, 9, 1].includes(t)) return '/test-eneagrama/Fondo-rojo.png';
+        if ([2, 3, 4].includes(t)) return '/test-eneagrama/Fondo-verde.png';
+        if ([5, 6, 7].includes(t)) return '/test-eneagrama/Fondo-azul.png';
+        return '/test-eneagrama/Fondo-rojo.png';
     };
 
     return (
@@ -90,7 +90,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                                 ARCHIVO <span className="kit-file-number">0{type}/09</span>
                             </div>
                             <div className="kit-footer-center">
-                                <img src="/Logo-Blanco.png" alt="Logo Auténticos" />
+                                <img src="/marca/Logo-Blanco.png" alt="Logo Auténticos" />
                             </div>
                             <div className="kit-footer-right">
                                 <div className="kit-confidential-lines">
@@ -158,7 +158,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
 
 
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={2} />
             </div>
@@ -192,7 +192,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </div>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={3} />
             </div>
@@ -269,7 +269,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </table>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={4} />
             </div>
@@ -293,7 +293,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </div>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={5} />
             </div>
@@ -357,7 +357,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                 </div>
 
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={6} />
             </div>
@@ -418,7 +418,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                 </div>
 
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={7} />
             </div>
@@ -466,7 +466,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </table>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={8} />
             </div>
@@ -516,7 +516,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </div>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={9} />
             </div>
@@ -559,7 +559,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </div>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={10} />
             </div>
@@ -580,7 +580,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
 
 
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={11} />
             </div>
@@ -633,7 +633,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     </div>
                 )}
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={12} />
             </div>
@@ -668,7 +668,7 @@ const ExecutiveKitTemplate = ({ data, type, name }) => {
                     Las decisiones que tomas a partir de él, sí.
                 </p>
                 <div className="kit-page-footer-logo">
-                    <img src="/logo-azul.png" alt="Logo Auténticos" />
+                    <img src="/marca/logo-azul.png" alt="Logo Auténticos" />
                 </div>
                 <PageNumber num={13} />
             </div>

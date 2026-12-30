@@ -721,7 +721,7 @@ const Agenda = () => {
       }}>
         <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
           <img 
-            src="/logo-azul.png" 
+            src="/marca/logo-azul.png" 
             alt="Auténticos" 
             style={{ 
               height: '38px', 

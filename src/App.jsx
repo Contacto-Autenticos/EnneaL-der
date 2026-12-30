@@ -387,7 +387,7 @@ Deseo Básico: ${details.motivations.desire}
         <Route
           path="/eneagrama-result"
           element={
-            testResult ? (
+            testResult || (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1') ? (
               <Result result={testResult} user={user} onReset={handleReset} />
             ) : (
               <Navigate to="/eneagrama" replace />
@@ -424,7 +424,7 @@ Deseo Básico: ${details.motivations.desire}
         <Route
           path="/eneagrama-detailed-result"
           element={
-            testResult ? (
+            testResult || (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1') ? (
               <DetailedResult result={testResult} />
             ) : (
               <Navigate to="/eneagrama" replace />

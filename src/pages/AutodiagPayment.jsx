@@ -423,7 +423,7 @@ export default function AutodiagPayment() {
           </button>
 
           <div className="enes-checkout-header-brand">
-            <img src="/Logo-Blanco.png" alt="Auténticos" className="enes-checkout-header-logo" />
+            <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="enes-checkout-header-logo" />
           </div>
 
           <div className="enes-checkout-header-spacer" aria-hidden="true" />
@@ -626,9 +626,9 @@ export default function AutodiagPayment() {
                     <span>PAGO 100% PROTEGIDO Y ENCRIPTADO</span>
                   </div>
                   <div className="enes-checkout-trust-logos">
-                    <img src="/visa.png" alt="Visa" />
-                    <img src="/mastercard.png" alt="Mastercard" />
-                    <img src="/mercadopago.png" alt="Mercado Pago" />
+                    <img src="/pagos/visa.png" alt="Visa" />
+                    <img src="/pagos/mastercard.png" alt="Mastercard" />
+                    <img src="/pagos/mercadopago.png" alt="Mercado Pago" />
                   </div>
                 </div>
               </>
@@ -639,10 +639,10 @@ export default function AutodiagPayment() {
           <section className="enes-checkout-summary-card">
             <div className="enes-checkout-product-header">
               <img
-                src="/Radar-2.png"
+                src="/test-6-dominios/Radar-2.png"
                 alt="6 Dominios Fundamentales"
                 className="enes-checkout-product-thumb"
-                onError={(e) => { e.currentTarget.src = '/Isotipo-Brujula-MLT.webp'; }}
+                onError={(e) => { e.currentTarget.src = '/programas/Isotipo-Brujula-MLT.webp'; }}
               />
               <div className="enes-checkout-product-info">
                 <span className="enes-checkout-product-tag">Autodiagnóstico Oficial</span>

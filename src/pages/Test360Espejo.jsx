@@ -162,11 +162,11 @@ const Test360Espejo = () => {
     setMeta('description', desc);
     setMeta('og:title', 'Test 360 de Competencias de Liderazgo | Auténticos', true);
     setMeta('og:description', desc, true);
-    setMeta('og:image', 'https://enesencia.autenticos.co/og-test-360.jpg', true);
+    setMeta('og:image', 'https://enesencia.autenticos.co/test-360/og-test-360.jpg', true);
     setMeta('og:url', 'https://enesencia.autenticos.co/test-360', true);
     setMeta('twitter:title', 'Test 360 de Competencias de Liderazgo | Auténticos');
     setMeta('twitter:description', desc);
-    setMeta('twitter:image', 'https://enesencia.autenticos.co/og-test-360.jpg');
+    setMeta('twitter:image', 'https://enesencia.autenticos.co/test-360/og-test-360.jpg');
 
     const bootstrap = async () => {
       try {
@@ -539,7 +539,7 @@ const Test360Espejo = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del diagnóstico">
           {[
             { num: 1, label: 'Privacidad' },
@@ -569,7 +569,7 @@ const Test360Espejo = () => {
             {/* Panel izquierdo: Identidad Auténticos (#002d44 + #ddbe3d) */}
             <aside className="t360-split-aside">
               <div className="t360-aside-top">
-                <img src="/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
+                <img src="/test-360/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
                 <div className="t360-brand-lockup">
                   <h2 className="t360-aside-title">
                     TEST <span>360</span>
@@ -836,7 +836,7 @@ const Test360Espejo = () => {
             <aside className="t360-split-aside t360-quiz-aside">
               <div>
                 <div className="t360-quiz-brand-row">
-                  <img src="/isotipo-test-360.webp" alt="Test 360" className="t360-quiz-iso" />
+                  <img src="/test-360/isotipo-test-360.webp" alt="Test 360" className="t360-quiz-iso" />
                   <div>
                     <div className="t360-quiz-brand-title">TEST <span>360</span></div>
                     <div className="t360-quiz-brand-sub">Competencias de liderazgo</div>

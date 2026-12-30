@@ -92,7 +92,7 @@ const SingleEnneatypeResult = () => {
                     position: 'relative' // For overlay effects if needed
                 }}>
                     <img
-                        src={info.image || "/logo-moneda.png"}
+                        src={info.image || "/marca/logo-moneda.png"}
                         alt={`Moneda Eneatipo ${type}`}
                         style={{
                             width: '100%',
@@ -152,7 +152,7 @@ const SingleEnneatypeResult = () => {
             {/* Brand footer */}
             <div className="detailed-brand-footer" style={{ marginTop: '30px', textAlign: 'center' }}>
                 <img
-                    src="/logo-azul.png"
+                    src="/marca/logo-azul.png"
                     alt="Logo Auténticos"
                     className="register-footer-logo"
                     style={{ maxWidth: '150px', height: 'auto' }}

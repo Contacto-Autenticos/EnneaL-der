@@ -39,7 +39,7 @@ const EmailResultModal = ({ isOpen, onClose, userEmail, imageBlob, top3 }) => {
             }
 
             // 2. Setup EmailJS Parameters
-            const continueUrl = `${window.location.origin}/advanced-landing?t=${top3.map(t => t.type).join(',')}`;
+            const continueUrl = `${window.location.origin}/eneagrama-advanced-test-landing?t=${top3.map(t => t.type).join(',')}`;
 
             const templateParams = {
                 user_email: email,

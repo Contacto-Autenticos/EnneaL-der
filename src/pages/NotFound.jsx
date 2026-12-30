@@ -15,7 +15,7 @@ const NotFound = () => {
           <Link to="/" className="legal-back-link">
             <Home size={16} /> Inicio
           </Link>
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="legal-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="legal-logo" />
         </div>
       </header>
 

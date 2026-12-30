@@ -10,55 +10,55 @@ export const getEnneagramInfo = (type) => {
             name: "El Reformador",
             role: "Idealista, ético, perfeccionista",
             description: "Lideras desde principios claros y un fuerte sentido de lo correcto.\nTienes una capacidad natural para ordenar, mejorar y elevar estándares.\nBuscas coherencia entre lo que piensas, sientes y haces.\nCuando confías en tu criterio, inspiras respeto y credibilidad.",
-            image: "/eneatipo-1.jpg"
+            image: "/test-eneagrama/eneatipo-1.jpg"
         },
         "2": {
             name: "El Servicial",
             role: "Cálido, generoso, complaciente",
             description: "Tu liderazgo nace del cuidado genuino por las personas.\nDetectas necesidades con facilidad y sabes crear vínculos de confianza.\nAportas calidez, apoyo y sentido humano a cualquier equipo.\nCuando lideras desde la conciencia, generas compromiso real.",
-            image: "/eneatipo-2.jpg"
+            image: "/test-eneagrama/eneatipo-2.jpg"
         },
         "3": {
             name: "El Competitivo",
             role: "Eficiente, realizador, orientado al éxito",
             description: "Te mueves con enfoque, energía y orientación a resultados.\nSabes adaptarte y mostrar lo mejor de ti en cada contexto.\nTu liderazgo impulsa el logro y motiva al alto desempeño.\nCuando actúas desde la autenticidad, tu impacto se multiplica.",
-            image: "/eneatipo-3.jpg"
+            image: "/test-eneagrama/eneatipo-3.jpg"
         },
         "4": {
             name: "El Creativo",
             role: "Sensible, profundo, diferente",
             description: "Lideras desde la sensibilidad, la intuición y la profundidad emocional.\nAportas visión, significado y una mirada auténtica al entorno.\nTienes facilidad para conectar con lo que otros sienten.\nCuando expresas tu singularidad, inspiras desde lo genuino.",
-            image: "/eneatipo-4.jpg"
+            image: "/test-eneagrama/eneatipo-4.jpg"
         },
         "5": {
             name: "El Analítico",
             role: "Investigador, reservado, observador",
             description: "Tu liderazgo se apoya en la observación, la claridad y el conocimiento.\nProcesas la información con profundidad y objetividad.\nAportas perspectiva, estrategia y pensamiento independiente.\nCuando compartes lo que sabes, fortaleces decisiones colectivas.",
-            image: "/eneatipo-5.jpg"
+            image: "/test-eneagrama/eneatipo-5.jpg"
         },
         "6": {
             name: "El Leal",
             role: "Comprometido, precavido, confiable",
             description: "Lideras desde el compromiso, la responsabilidad y la previsión.\nAnticipas riesgos y cuidas la estabilidad del grupo.\nGeneras confianza cuando actúas con coherencia y presencia.\nTu fortaleza crece al confiar en tu criterio interno.",
-            image: "/eneatipo-6.jpg"
+            image: "/test-eneagrama/eneatipo-6.jpg"
         },
         "7": {
             name: "El Entusiasta",
             role: "Optimista, espontáneo, inquieto",
             description: "Tu liderazgo se expresa con energía, optimismo y visión de futuro.\nTe mueves hacia nuevas posibilidades con creatividad y entusiasmo.\nAportas dinamismo y motivación al entorno.\nCuando enfocas tu energía, tu impacto se vuelve transformador.",
-            image: "/eneatipo-7.jpg"
+            image: "/test-eneagrama/eneatipo-7.jpg"
         },
         "8": {
             name: "El Líder",
             role: "Intenso, firme, protector",
             description: "Lideras con presencia, determinación y fuerza interior.\nTe resulta natural tomar decisiones y asumir el control.\nProteges lo que consideras importante y actúas con firmeza.\nCuando lideras desde la conciencia, empoderas a otros. ",
-            image: "/eneatipo-8.jpg"
+            image: "/test-eneagrama/eneatipo-8.jpg"
         },
         "9": {
             name: "El Conciliador",
             role: "Tranquilo, pacificador, adaptable",
             description: "Tu liderazgo nace de la calma, la escucha y la integración.\nFacilitas acuerdos y generas ambientes de armonía.\nAportas estabilidad y una visión amplia del conjunto. \nCuando afirmas tu voz, tu influencia se fortalece. ",
-            image: "/eneatipo-9.jpg"
+            image: "/test-eneagrama/eneatipo-9.jpg"
         },
     };
     return info[type] || { name: "Indeterminado", role: "Explorador", description: "" };

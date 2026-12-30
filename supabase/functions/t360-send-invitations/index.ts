@@ -129,7 +129,7 @@ function buildInvitationHtml({
                     <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                       <tr>
                         <td valign="middle" style="padding-right:12px;">
-                          <img src="https://enesencia.autenticos.co/isotipo-test-360.png" width="46" height="46" alt="Test 360" style="display:block;border:0;width:46px;height:46px;" />
+                          <img src="https://enesencia.autenticos.co/test-360/isotipo-test-360.png" width="46" height="46" alt="Test 360" style="display:block;border:0;width:46px;height:46px;" />
                         </td>
                         <td valign="middle">
                           <div style="font-size:21px;font-weight:800;letter-spacing:0.05em;line-height:1.1;color:#ffffff;">
@@ -143,7 +143,7 @@ function buildInvitationHtml({
                     </table>
                   </td>
                   <td align="right" valign="middle" style="width:116px;">
-                    <img src="https://enesencia.autenticos.co/Logo-Blanco.png" width="108" alt="Auténticos" style="display:block;border:0;width:108px;height:auto;" />
+                    <img src="https://enesencia.autenticos.co/marca/Logo-Blanco.png" width="108" alt="Auténticos" style="display:block;border:0;width:108px;height:auto;" />
                   </td>
                 </tr>
               </table>

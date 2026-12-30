@@ -38,7 +38,7 @@ const BusinessReportTemplate = ({ data }) => {
           <h1 style={{ margin: 0, color: navyColor, fontSize: '20px' }}>REPORTE DE DIAGNÓSTICO</h1>
           <h2 style={{ margin: 0, color: goldColor, fontSize: '16px' }}>Escaneo Empresarial</h2>
         </div>
-        <img src="/logo-moneda.png" alt="Auténticos" style={{ height: '50px' }} />
+        <img src="/marca/logo-moneda.png" alt="Auténticos" style={{ height: '50px' }} />
       </div>
 
       <div style={{ fontSize: '10px', color: '#666', marginBottom: '15px' }}>

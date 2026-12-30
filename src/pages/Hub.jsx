@@ -26,11 +26,11 @@ const Hub = () => {
                 <div className="programs-section" style={{ marginTop: '10px', marginBottom: '20px' }}>
                     <div className="programs-list">
                         {[
-                            { name: 'GENUINOS', icon: '/Iconos de programas/Programa_genuinos_huella_icono.png', path: '/Genuinos' },
-                            { name: 'FASCINANTES', icon: '/Logo-Fascinantes-03.png', path: '/Fascinantes' },
-                            { name: 'EXTRAORDINARIOS', icon: '/Logo-Extraordinarios-03.png', path: '/Extraordinarios', locked: true },
-                            { name: 'TRASCENDENTES', icon: '/Logo-Trascendentes-03.png', path: '/Trascendentes', locked: true },
-                            { name: 'CONSCIENTES', icon: '/Logo-Conscientes-03.png', path: '/Conscientes', locked: true }
+                            { name: 'GENUINOS', icon: '/programas/Programa_genuinos_huella_icono.png', path: '/Genuinos' },
+                            { name: 'FASCINANTES', icon: '/programas/Logo-Fascinantes-03.png', path: '/Fascinantes' },
+                            { name: 'EXTRAORDINARIOS', icon: '/programas/Logo-Extraordinarios-03.png', path: '/Extraordinarios', locked: true },
+                            { name: 'TRASCENDENTES', icon: '/programas/Logo-Trascendentes-03.png', path: '/Trascendentes', locked: true },
+                            { name: 'CONSCIENTES', icon: '/programas/Logo-Conscientes-03.png', path: '/Conscientes', locked: true }
                         ].map((program, index) => (
                             <div 
                                 key={index} 
@@ -70,7 +70,7 @@ const Hub = () => {
             </div>
 
             <footer className="hub-footer">
-                <img src="/logo-azul.png" alt="Auténticos" className="hub-footer-logo" />
+                <img src="/marca/logo-azul.png" alt="Auténticos" className="hub-footer-logo" />
             </footer>
 
             {/* Modal de Acceso Bloqueado */}

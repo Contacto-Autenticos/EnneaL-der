@@ -367,13 +367,13 @@ const FascinantesResult = () => {
     <div className="t360-report-page">
       <header className="t360-report-header dom-report-header">
         <div className="t360-report-header-inner dom-report-header-inner">
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">TEST DE 6 DOMINIOS</span>
 
           <div className="dom-hero-coin-stage">
             <div className="dom-hero-coin-halo">
               <img
-                src="/Moneda_test_6_dominios/Autodiagnostico_6_dominios.webp"
+                src="/test-6-dominios/Autodiagnostico_6_dominios.webp"
                 alt="Moneda conmemorativa Test de 6 Dominios"
                 className="dom-hero-coin-img"
                 crossOrigin="anonymous"

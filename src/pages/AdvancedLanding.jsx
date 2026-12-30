@@ -290,7 +290,7 @@ const AdvancedLanding = ({ result, setTestResult }) => {
             <nav className={`al-nav ${isScrolled ? 'scrolled' : ''} ${navHidden ? 'nav-hidden' : ''}`}>
                 <div className="al-nav-content">
                     <div className="al-logo-wrapper">
-                        <img src="/Logo-Blanco.png" alt="Auténticos Logo" className="al-logo" />
+                        <img src="/marca/Logo-Blanco.png" alt="Auténticos Logo" className="al-logo" />
                     </div>
 
                     <div className="al-nav-links">
@@ -342,7 +342,7 @@ const AdvancedLanding = ({ result, setTestResult }) => {
                                 </div>
                             )}
                             <img 
-                                src="/eneagrama_new.png" 
+                                src="/test-eneagrama/eneagrama_new.png" 
                                 alt="Eneagrama"
                                 onLoad={() => setIsVideoLoaded(true)}
                                 className="al-hero-video"
@@ -625,17 +625,17 @@ const AdvancedLanding = ({ result, setTestResult }) => {
                                     marginBottom: '10px' 
                                 }}>
                                     <img 
-                                        src="/Icono - Visa.png" 
+                                        src="/pagos/Icono - Visa.png" 
                                         alt="Visa" 
                                         style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
                                     />
                                     <img 
-                                        src="/Icono - Mastercard.png" 
+                                        src="/pagos/Icono - Mastercard.png" 
                                         alt="Mastercard" 
                                         style={{ height: '24px', width: 'auto', objectFit: 'contain' }} 
                                     />
                                     <img 
-                                        src="/Icono - Wompi.png" 
+                                        src="/pagos/Icono - Wompi.png" 
                                         alt="Wompi" 
                                         style={{ height: '20px', width: 'auto', objectFit: 'contain', filter: 'brightness(0) invert(1)' }} 
                                     />
@@ -718,7 +718,7 @@ const AdvancedLanding = ({ result, setTestResult }) => {
             <section className="al-guarantee-section">
                 <div className="al-guarantee-content al-animate">
                     <img 
-                        src="/Garantia eneagrama.png" 
+                        src="/test-eneagrama/Garantia eneagrama.png" 
                         alt="Garantía Auténticos" 
                         className="al-guarantee-img"
                     />
@@ -780,7 +780,7 @@ const AdvancedLanding = ({ result, setTestResult }) => {
             <footer className="al-footer">
                 <div className="al-footer-content">
                     <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer">
-                        <img src="/logo-azul.png" alt="Auténticos" className="al-footer-logo" />
+                        <img src="/marca/logo-azul.png" alt="Auténticos" className="al-footer-logo" />
                     </a>
                     <div className="al-footer-social">
                         <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer"><Globe size={18} /></a>

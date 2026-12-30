@@ -26,35 +26,35 @@ const MltInteractiveModel = () => {
             id: 'Genuinos',
             title: '1. Genuinos',
             subtitle: 'Autoconocimiento',
-            img: '/Iconos de programas/Programa_genuinos_huella_icono.png',
+            img: '/programas/Programa_genuinos_huella_icono.png',
             text: 'El punto de partida de todo proceso de transformación es el autoconocimiento. Comprender quién eres, reconocer tus fortalezas, identificar tus patrones y entender aquello que impulsa tus decisiones te permite construir sobre una base sólida.'
         },
         {
             id: 'Trascendentes',
             title: '2. Trascendentes',
             subtitle: 'Sentido de propósito',
-            img: '/Logo-Trascendentes-03.png',
+            img: '/programas/Logo-Trascendentes-03.png',
             text: 'Toda persona necesita una dirección. Cuando conectas con aquello que da sentido a tu vida, tus decisiones adquieren mayor coherencia y tu energía encuentra un propósito más claro.'
         },
         {
             id: 'Fascinantes',
             title: '3. Fascinantes',
             subtitle: 'Desarrollo integral',
-            img: '/Logo-Fascinantes-03.png',
+            img: '/programas/Logo-Fascinantes-03.png',
             text: 'No basta con saber quién eres ni hacia dónde quieres ir. También necesitas desarrollar las capacidades físicas, mentales, emocionales, relacionales y espirituales que te permitan sostener ese camino.'
         },
         {
             id: 'Extraordinarios',
             title: '4. Extraordinarios',
             subtitle: 'Liderazgo estratégico',
-            img: '/Logo-Extraordinarios-03.png',
+            img: '/programas/Logo-Extraordinarios-03.png',
             text: 'El liderazgo, la influencia y la capacidad de generar resultados no son fruto del azar. Son el resultado de aprender a actuar con responsabilidad, visión, estrategia y determinación.'
         },
         {
             id: 'Conscientes',
             title: '5. Conscientes',
             subtitle: 'Reconexión personal',
-            img: '/Logo-Conscientes-03.png',
+            img: '/programas/Logo-Conscientes-03.png',
             text: 'La evolución humana no consiste únicamente en lograr más cosas. Consiste en vivir con mayor presencia, sabiduría y conexión contigo mismo, con los demás y con la vida.'
         }
     ];
@@ -509,7 +509,7 @@ const MltInteractiveModel = () => {
                                     Momentos:
                                 </h4>
                                 <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                                    <img src="/Momentos-MLT.png" alt="Momentos" style={{ maxWidth: '100%', height: 'auto', objectFit: 'contain', borderRadius: '16px', boxShadow: '0 15px 35px rgba(0,0,0,0.4)' }} />
+                                    <img src="/programas/Momentos-MLT.png" alt="Momentos" style={{ maxWidth: '100%', height: 'auto', objectFit: 'contain', borderRadius: '16px', boxShadow: '0 15px 35px rgba(0,0,0,0.4)' }} />
                                 </div>
                             </div>
                         </div>

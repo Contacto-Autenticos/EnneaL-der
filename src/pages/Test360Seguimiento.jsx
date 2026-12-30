@@ -148,7 +148,7 @@ const Test360Seguimiento = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <span className="t360-topbar-badge">Seguimiento · 30 días</span>
       </div>
 

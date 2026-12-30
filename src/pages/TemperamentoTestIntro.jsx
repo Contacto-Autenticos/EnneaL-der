@@ -103,7 +103,7 @@ const TemperamentoTestIntro = () => {
     updateMeta('description', desc);
     updateMeta('og:title', 'Test de Temperamento | Auténticos');
     updateMeta('og:description', desc);
-    updateMeta('og:image', 'https://enesencia.autenticos.co/logo-azul.png');
+    updateMeta('og:image', 'https://enesencia.autenticos.co/marca/logo-azul.png');
 
     const applyFullName = (rawName) => {
       if (!rawName) return;
@@ -227,7 +227,7 @@ const TemperamentoTestIntro = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de temperamento">
           {[
             { num: 1, label: 'Privacidad' },
@@ -253,7 +253,7 @@ const TemperamentoTestIntro = () => {
           <aside className="t360-split-aside">
             <div className="t360-aside-top">
               <img
-                src="/Iconos de programas/Programa_genuinos_huella_icono.png"
+                src="/programas/Programa_genuinos_huella_icono.png"
                 alt="Test de Temperamento"
                 className="t360-aside-faro"
               />

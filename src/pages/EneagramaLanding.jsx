@@ -236,7 +236,7 @@ const EneagramaLanding = ({ result, setTestResult }) => {
             <nav className={`el-nav ${isScrolled ? 'scrolled' : ''} ${navHidden ? 'nav-hidden' : ''}`}>
                 <div className="el-nav-content">
                     <div className="el-logo-wrapper">
-                        <img src="/Logo-Blanco.png" alt="Auténticos Logo" className="el-logo" />
+                        <img src="/marca/Logo-Blanco.png" alt="Auténticos Logo" className="el-logo" />
                     </div>
 
                     <div className="el-nav-links">
@@ -392,7 +392,7 @@ const EneagramaLanding = ({ result, setTestResult }) => {
                                     position: 'relative'
                                 }}>
                                     <img 
-                                        src={`/eneatipo-${item.n}.png`} 
+                                        src={`/test-eneagrama/eneatipo-${item.n}.png`} 
                                         alt={item.t} 
                                         style={{ 
                                             width: '100%', 
@@ -562,7 +562,7 @@ const EneagramaLanding = ({ result, setTestResult }) => {
             <footer className="el-footer">
                 <div className="el-footer-content">
                     <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer">
-                        <img src="/logo-azul.png" alt="Auténticos" className="el-footer-logo" />
+                        <img src="/marca/logo-azul.png" alt="Auténticos" className="el-footer-logo" />
                     </a>
                     <div className="el-footer-social">
                         <a href="https://www.autenticos.co/" target="_blank" rel="noopener noreferrer"><Globe size={18} /></a>

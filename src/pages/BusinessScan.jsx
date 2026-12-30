@@ -560,7 +560,7 @@ const BusinessScan = () => {
       <div className="business-scan-card">
         <header className="business-scan-header">
           <div className="header-top">
-            <img src="/logo-moneda.png" alt="Auténticos" className="business-scan-logo" />
+            <img src="/marca/logo-moneda.png" alt="Auténticos" className="business-scan-logo" />
             <div className="progress-bar-container">
               <div className="progress-bar" style={{ width: `${(step / totalSteps) * 100}%` }}></div>
             </div>

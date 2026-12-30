@@ -298,13 +298,13 @@ const LiderazgoResults = () => {
     <div className="t360-report-page">
       <header className="t360-report-header lid-report-header">
         <div className="t360-report-header-inner lid-report-header-inner">
-          <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
+          <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">TEST DE LIDERAZGO</span>
 
           <div className="lid-hero-emblem-stage">
             <div className="lid-hero-coin-halo">
               <img
-                src="/Moneda_Test_de_liderazgo/Liderazgo.webp"
+                src="/test-liderazgo/Liderazgo.webp"
                 alt="Moneda conmemorativa Test de Liderazgo"
                 className="lid-hero-coin-img"
                 crossOrigin="anonymous"

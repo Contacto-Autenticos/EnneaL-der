@@ -408,7 +408,7 @@ const Test360Evaluador = () => {
   return (
     <div className="t360-shell">
       <div className="t360-topbar">
-        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
         <div className="t360-stepper t360-stepper-top" aria-label="Pasos de la evaluación">
           {[
             { num: 1, label: 'Privacidad' },
@@ -435,7 +435,7 @@ const Test360Evaluador = () => {
           <div className="t360-split-card">
             <aside className="t360-split-aside">
               <div className="t360-aside-top">
-                <img src="/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
+                <img src="/test-360/isotipo-test-360.webp" alt="Isotipo Test 360" className="t360-aside-faro" />
                 <div className="t360-brand-lockup">
                   <h2 className="t360-aside-title">
                     TEST <span>360</span>
@@ -638,7 +638,7 @@ const Test360Evaluador = () => {
             <aside className="t360-split-aside t360-quiz-aside">
               <div>
                 <div className="t360-quiz-brand-row">
-                  <img src="/isotipo-test-360.webp" alt="Test 360" className="t360-quiz-iso" />
+                  <img src="/test-360/isotipo-test-360.webp" alt="Test 360" className="t360-quiz-iso" />
                   <div>
                     <div className="t360-quiz-brand-title">TEST <span>360</span></div>
                     <div className="t360-quiz-brand-sub">Evaluando a {nombreLider}</div>

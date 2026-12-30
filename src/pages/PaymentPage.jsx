@@ -462,7 +462,7 @@ export default function PaymentPage() {
           </button>
 
           <div className="enes-checkout-header-brand">
-            <img src="/Logo-Blanco.png" alt="Auténticos" className="enes-checkout-header-logo" />
+            <img src="/marca/Logo-Blanco.png" alt="Auténticos" className="enes-checkout-header-logo" />
           </div>
 
           <div className="enes-checkout-header-spacer" aria-hidden="true" />
@@ -668,9 +668,9 @@ export default function PaymentPage() {
                     <span>PAGO 100% PROTEGIDO Y ENCRIPTADO</span>
                   </div>
                   <div className="enes-checkout-trust-logos">
-                    <img src="/visa.png" alt="Visa" />
-                    <img src="/mastercard.png" alt="Mastercard" />
-                    <img src="/mercadopago.png" alt="Mercado Pago" />
+                    <img src="/pagos/visa.png" alt="Visa" />
+                    <img src="/pagos/mastercard.png" alt="Mastercard" />
+                    <img src="/pagos/mercadopago.png" alt="Mercado Pago" />
                   </div>
                 </div>
               </>
@@ -681,12 +681,12 @@ export default function PaymentPage() {
           <section className="enes-checkout-summary-card">
             <div className="enes-checkout-product-header">
               <img
-                src="/simbolo-eneagrama-dorado.png"
+                src="/test-eneagrama/simbolo-eneagrama-dorado.png"
                 alt="Símbolo Eneagrama Auténticos"
                 className="enes-checkout-product-thumb"
                 loading="eager"
                 decoding="async"
-                onError={(e) => { e.currentTarget.src = '/Circulo_Eneagrama_Autenticos_02.png'; }}
+                onError={(e) => { e.currentTarget.src = '/test-eneagrama/Circulo_Eneagrama_Autenticos_02.png'; }}
               />
               <div className="enes-checkout-product-info">
                 <span className="enes-checkout-product-tag">
