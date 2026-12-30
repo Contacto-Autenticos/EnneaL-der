@@ -1,366 +1,694 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Key } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronLeft,
+  Clock,
+  Compass,
+  ShieldCheck,
+  User,
+  Mail,
+  Phone,
+  Calendar,
+  Key,
+  AlertCircle,
+  Loader2,
+  RotateCcw,
+  ChevronRight,
+} from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { DOMINIOS_FREE_ACCESS } from '../config/dominiosConfig';
-import './AdvancedIntro.css';
+import './Test360Espejo.css';
+import './DominiosUnified.css';
+
+const DAYS = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
+const MONTHS = [
+  { value: '01', label: 'Enero' },
+  { value: '02', label: 'Febrero' },
+  { value: '03', label: 'Marzo' },
+  { value: '04', label: 'Abril' },
+  { value: '05', label: 'Mayo' },
+  { value: '06', label: 'Junio' },
+  { value: '07', label: 'Julio' },
+  { value: '08', label: 'Agosto' },
+  { value: '09', label: 'Septiembre' },
+  { value: '10', label: 'Octubre' },
+  { value: '11', label: 'Noviembre' },
+  { value: '12', label: 'Diciembre' },
+];
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: 95 }, (_, i) => String(CURRENT_YEAR - 14 - i));
+const TOTAL_QUESTIONS = 84;
+
+const readInitialUser = () => {
+  let nombre = '';
+  let apellido = '';
+  let email = '';
+  let phone = '';
+  let day = '';
+  let month = '';
+  let year = '';
+
+  const applyName = (raw) => {
+    if (!raw) return;
+    const parts = String(raw).trim().split(/\s+/);
+    if (!nombre && parts[0]) nombre = parts[0];
+    if (!apellido && parts.length > 1) apellido = parts.slice(1).join(' ');
+  };
+
+  const applyBirth = (raw) => {
+    if (!raw) return;
+    const [y, m, d] = String(raw).split('-');
+    if (!year && y) year = y;
+    if (!month && m) month = m.padStart(2, '0');
+    if (!day && d) day = d.padStart(2, '0');
+  };
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    applyName(params.get('name') || params.get('full_name'));
+    if (params.get('email')) email = params.get('email');
+    if (params.get('phone')) phone = params.get('phone');
+    applyBirth(params.get('birth_date') || params.get('birthDate'));
+  } catch {
+    // ignorar
+  }
+
+  try {
+    const savedStr =
+      localStorage.getItem('tempAutodiagUser') ||
+      localStorage.getItem('autenticos_user_data') ||
+      localStorage.getItem('liderazgo_user_data') ||
+      localStorage.getItem('temperamento_user_data');
+    if (savedStr) {
+      const parsed = JSON.parse(savedStr);
+      applyName(parsed.full_name || parsed.name);
+      if (!email && parsed.email) email = parsed.email;
+      if (!phone && parsed.phone) phone = parsed.phone;
+      applyBirth(parsed.birth_date);
+    }
+  } catch {
+    // ignorar
+  }
+
+  return { nombre, apellido, email, phone, day, month, year };
+};
+
+const readResumeInfo = () => {
+  try {
+    const isPaid = localStorage.getItem('autodiagPaid') === 'true';
+    const hasUser = localStorage.getItem('tempAutodiagUser');
+    const saved = localStorage.getItem('fascinantesProgress');
+    if (isPaid && hasUser && saved) {
+      const { index, answers } = JSON.parse(saved);
+      const count = answers ? Object.keys(answers).length : 0;
+      if (index > 0 && count > 0) {
+        return { hasResume: true, count };
+      }
+    }
+  } catch {
+    // ignorar
+  }
+  return { hasResume: false, count: 0 };
+};
 
 const AutodiagRegister = () => {
-    const navigate = useNavigate();
-    const [name, setName] = useState('');
-    const [day, setDay] = useState('');
-    const [month, setMonth] = useState('');
-    const [year, setYear] = useState('');
-    const [email, setEmail] = useState('');
-    const [accessCode, setAccessCode] = useState('');
-    const [codeError, setCodeError] = useState('');
-    const [isValidating, setIsValidating] = useState(false);
-    const [showAccessCode, setShowAccessCode] = useState(false);
-    const [showResumeModal, setShowResumeModal] = useState(false);
-    const [savedCount, setSavedCount] = useState(0);
-    const [totalQuestions, setTotalQuestions] = useState(84);
+  const navigate = useNavigate();
+  const [initialUser] = useState(readInitialUser);
+  const [resumeInfo, setResumeInfo] = useState(readResumeInfo);
 
-    const days = Array.from({ length: 31 }, (_, i) => i + 1);
-    const months = [
-        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
-    ];
-    const currentYear = new Date().getFullYear();
-    const years = Array.from({ length: 100 }, (_, i) => currentYear - i);
+  // Fases: 'privacidad' (Paso 1) | 'datos' (Paso 2)
+  const [stage, setStage] = useState('privacidad');
+  const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
 
-    // Precargar datos del usuario si vienen en URL o en localStorage
-    useEffect(() => {
-        try {
-            const params = new URLSearchParams(window.location.search);
-            const qEmail = params.get('email');
-            const qName = params.get('name') || params.get('full_name');
-            const qBirthDate = params.get('birth_date') || params.get('birthDate');
+  const [nombre, setNombre] = useState(initialUser.nombre);
+  const [apellido, setApellido] = useState(initialUser.apellido);
+  const [email, setEmail] = useState(initialUser.email);
+  const [phone, setPhone] = useState(initialUser.phone);
+  const [day, setDay] = useState(initialUser.day);
+  const [month, setMonth] = useState(initialUser.month);
+  const [year, setYear] = useState(initialUser.year);
 
-            let preName = qName || '';
-            let preEmail = qEmail || '';
-            let preBirthDate = qBirthDate || '';
+  // Código de acceso (solo visible cuando !DOMINIOS_FREE_ACCESS)
+  const [showAccessCode, setShowAccessCode] = useState(false);
+  const [accessCode, setAccessCode] = useState('');
+  const [codeError, setCodeError] = useState('');
 
-            if (!preName || !preEmail || !preBirthDate) {
-                const savedStr = localStorage.getItem('tempAutodiagUser') || localStorage.getItem('autenticos_user_data');
-                if (savedStr) {
-                    const parsed = JSON.parse(savedStr);
-                    if (!preName) preName = parsed.full_name || parsed.name || '';
-                    if (!preEmail) preEmail = parsed.email || '';
-                    if (!preBirthDate) preBirthDate = parsed.birth_date || '';
-                }
-            }
+  const [formError, setFormError] = useState('');
+  const [isValidating, setIsValidating] = useState(false);
 
-            if (preName) setName(preName);
-            if (preEmail) setEmail(preEmail);
-            if (preBirthDate) {
-                const [y, m, d] = preBirthDate.split('-');
-                if (y) setYear(parseInt(y, 10));
-                if (m) {
-                    const monthIdx = parseInt(m, 10) - 1;
-                    if (months[monthIdx]) setMonth(months[monthIdx]);
-                }
-                if (d) setDay(parseInt(d, 10));
-            }
-        } catch (e) {
-            console.warn('Error precargando datos en AutodiagRegister:', e);
+  const nombreRef = useRef(null);
+  const apellidoRef = useRef(null);
+  const emailRef = useRef(null);
+  const phoneRef = useRef(null);
+
+  const focusField = (ref) => {
+    if (ref?.current) ref.current.focus();
+  };
+
+  const handleFieldKeyDown = (e, nextRef, prevRef = null) => {
+    if ((e.key === 'Enter' || e.key === 'ArrowDown') && nextRef) {
+      e.preventDefault();
+      focusField(nextRef);
+    } else if (e.key === 'ArrowUp' && prevRef) {
+      e.preventDefault();
+      focusField(prevRef);
+    }
+  };
+
+  useEffect(() => {
+    const prevTitle = document.title;
+    document.title = 'Autodiagnóstico 6 Dominios | Auténticos';
+    return () => {
+      document.title = prevTitle;
+    };
+  }, []);
+
+  const handleResumeTest = () => {
+    navigate('/dominios-test');
+  };
+
+  const handleRestartFromBanner = () => {
+    localStorage.removeItem('fascinantesProgress');
+    setResumeInfo({ hasResume: false, count: 0 });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (isValidating) return;
+    setFormError('');
+    setCodeError('');
+
+    const cleanNombre = nombre.trim();
+    const cleanApellido = apellido.trim();
+    const fullName = `${cleanNombre} ${cleanApellido}`.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPhone = phone.trim();
+
+    if (!cleanNombre) {
+      setFormError('Por favor ingresa tu nombre.');
+      return;
+    }
+    if (!cleanEmail || !cleanEmail.includes('@') || !cleanEmail.includes('.')) {
+      setFormError('Por favor ingresa un correo electrónico válido.');
+      return;
+    }
+
+    const birthDate = day && month && year ? `${year}-${month}-${day}` : null;
+
+    const userData = {
+      name: fullName,
+      full_name: fullName,
+      email: cleanEmail,
+      phone: cleanPhone || null,
+      birth_date: birthDate,
+    };
+
+    const persistUser = () => {
+      localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
+      localStorage.setItem('autenticos_user_data', JSON.stringify(userData));
+      localStorage.setItem('autenticos_user_email', cleanEmail);
+    };
+
+    // 1. Código de acceso (si hay cobro activo y el usuario ingresó código)
+    if (!DOMINIOS_FREE_ACCESS && accessCode.trim()) {
+      setIsValidating(true);
+      try {
+        const cleanCode = accessCode.trim().toUpperCase();
+        const { data: redeemData, error: redeemError } = await supabase.rpc('redeem_access_code', {
+          p_code: cleanCode,
+          p_email: userData.email,
+          p_program: 'Fascinantes',
+        });
+
+        if (redeemError) {
+          throw new Error('Error al procesar el código. Intenta de nuevo.');
         }
 
-        const isPaid = localStorage.getItem('autodiagPaid') === 'true';
-        const hasUser = localStorage.getItem('tempAutodiagUser');
-        const saved = localStorage.getItem('fascinantesProgress');
-        
-        if (isPaid && hasUser && saved) {
-            try {
-                const { index, answers } = JSON.parse(saved);
-                if (index > 0 && answers && Object.keys(answers).length > 0) {
-                    setSavedCount(Object.keys(answers).length);
-                    setShowResumeModal(true);
-                }
-            } catch { /* ignore */ }
+        if (!redeemData?.ok) {
+          throw new Error(redeemData?.message || 'El código ingresado no es válido.');
         }
-    }, []);
 
-    const handleResumeTest = () => {
+        await supabase.from('user_leads').insert([
+          {
+            full_name: userData.name,
+            email: userData.email,
+            phone: userData.phone,
+            birth_date: userData.birth_date,
+            source: 'fascinantes_access_code',
+          },
+        ]);
+
+        persistUser();
+        localStorage.setItem('autodiagPaid', 'true');
         navigate('/dominios-test');
-    };
+        return;
+      } catch (err) {
+        setCodeError(err.message);
+        setIsValidating(false);
+        return;
+      }
+    }
 
-    const handleRestartTest = () => {
-        localStorage.removeItem('fascinantesProgress');
-        navigate('/dominios-intro');
-    };
+    // 2. Alianza (ruta oculta)
+    const partnerSource = localStorage.getItem('partner_source_dominios');
+    if (partnerSource) {
+      setIsValidating(true);
+      try {
+        await supabase.from('user_leads').insert([
+          {
+            full_name: userData.name,
+            email: userData.email,
+            phone: userData.phone,
+            birth_date: userData.birth_date,
+            source: partnerSource,
+          },
+        ]);
+      } catch (err) {
+        console.warn('Aviso registrando lead de alianza 6 Dominios:', err);
+      } finally {
+        setIsValidating(false);
+      }
 
-    const handleSubmit = async (e) => {
-        e.preventDefault();
-        setCodeError('');
+      persistUser();
+      localStorage.setItem('autodiagPaid', 'true');
+      navigate('/dominios-test');
+      return;
+    }
 
-        const monthIndex = months.indexOf(month) + 1;
-        const formattedDate = `${year}-${monthIndex.toString().padStart(2, '0')}-${day.toString().padStart(2, '0')}`;
-        
-        const userData = {
-            name,
-            email: email.trim().toLowerCase(),
-            birth_date: formattedDate
-        };
-
-        // Si hay código de acceso, validarlo vía RPC segura en servidor
-        if (accessCode.trim()) {
-            setIsValidating(true);
-            try {
-                const cleanCode = accessCode.trim().toUpperCase();
-                const { data: redeemData, error: redeemError } = await supabase.rpc('redeem_access_code', {
-                    p_code: cleanCode,
-                    p_email: userData.email,
-                    p_program: 'Fascinantes',
-                });
-
-                if (redeemError) {
-                    throw new Error('Error al procesar el código. Intenta de nuevo.');
-                }
-
-                if (!redeemData?.ok) {
-                    throw new Error(redeemData?.message || 'El código ingresado no es válido.');
-                }
-
-                // Registrar al usuario en leads
-                await supabase.from('user_leads').insert([{
-                    full_name: userData.name,
-                    email: userData.email,
-                    birth_date: userData.birth_date,
-                    source: 'fascinantes_access_code'
-                }]);
-
-                // Guardar datos y autorizar el acceso
-                localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
-                localStorage.setItem('autodiagPaid', 'true');
-                
-                navigate('/dominios-intro');
-                return;
-
-            } catch (err) {
-                setCodeError(err.message);
-                setIsValidating(false);
-                return;
-            }
+    // 3. Acceso gratuito habilitado
+    if (DOMINIOS_FREE_ACCESS) {
+      setIsValidating(true);
+      try {
+        const { error: dbError } = await supabase.from('user_leads').insert([
+          {
+            full_name: userData.name,
+            email: userData.email,
+            phone: userData.phone,
+            birth_date: userData.birth_date,
+            source: 'dominios_free_access',
+          },
+        ]);
+        if (dbError) {
+          console.warn('Aviso registrando lead gratuito de 6 Dominios:', dbError.message);
         }
+      } catch (err) {
+        console.warn('Error registrando lead gratuito de 6 Dominios:', err);
+      } finally {
+        setIsValidating(false);
+      }
 
-        // Si NO hay código normal, revisar si viene de una alianza (ruta oculta)
-        const partnerSource = localStorage.getItem('partner_source_dominios');
-        if (partnerSource) {
-            // Guardar leads con el source del socio
-            await supabase.from('user_leads').insert([{
-                full_name: userData.name,
-                email: userData.email,
-                birth_date: userData.birth_date,
-                source: partnerSource
-            }]);
+      persistUser();
+      localStorage.setItem('autodiagPaid', 'true');
+      navigate('/dominios-test');
+      return;
+    }
 
-            // Guardar datos y autorizar el acceso
-            localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
-            localStorage.setItem('autodiagPaid', 'true');
-            navigate('/dominios-intro');
-            return;
-        }
+    // 4. Cobro activo
+    persistUser();
+    navigate('/dominios-payment');
+  };
 
-        // Si el acceso gratuito está activo, registrar lead y pasar directo al test
-        if (DOMINIOS_FREE_ACCESS) {
-            setIsValidating(true);
-            try {
-                await supabase.from('user_leads').insert([{
-                    full_name: userData.name,
-                    email: userData.email,
-                    birth_date: userData.birth_date,
-                    source: 'dominios_free_access'
-                }]);
-            } catch (err) {
-                console.warn('Error registrando lead gratuito de 6 Dominios:', err);
-            } finally {
-                setIsValidating(false);
-            }
+  const currentStepNum = stage === 'privacidad' ? 1 : 2;
 
-            localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
-            localStorage.setItem('autodiagPaid', 'true');
-            navigate('/dominios-intro');
-            return;
-        }
-
-        // Si NO hay código ni socio, proceder al pago normalmente
-        localStorage.setItem('tempAutodiagUser', JSON.stringify(userData));
-        navigate('/dominios-payment');
-    };
-
-    return (
-        <div className="advanced-intro-page">
-            {/* Resume Progress Modal */}
-            {showResumeModal && (
-                <div className="resume-modal-overlay" style={{
-                    position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    zIndex: 9999, padding: '20px', backdropFilter: 'blur(8px)'
-                }}>
-                    <div style={{
-                        background: 'linear-gradient(145deg, #0a1628 0%, #0d2137 100%)',
-                        border: '1px solid rgba(221, 190, 61, 0.3)',
-                        borderRadius: '20px', padding: '40px 35px',
-                        maxWidth: '460px', width: '100%', textAlign: 'center',
-                        boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
-                        animation: 'slideUp 0.4s ease'
-                    }}>
-                        <div style={{ fontSize: '3rem', marginBottom: '15px' }}>⏸️</div>
-                        <h2 style={{ color: '#ddbe3d', fontSize: '1.5rem', margin: '0 0 12px', fontWeight: 800 }}>¡Tienes progreso guardado!</h2>
-                        <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: '1.05rem', margin: '0 0 8px', lineHeight: 1.5 }}>
-                            Respondiste <strong>{savedCount}</strong> de <strong>{totalQuestions}</strong> preguntas.
-                        </p>
-                        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '0.95rem', marginBottom: '25px' }}>¿Deseas continuar donde te quedaste?</p>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                            <button onClick={handleResumeTest} style={{
-                                background: 'linear-gradient(135deg, #ddbe3d 0%, #b89b2d 100%)',
-                                color: '#0a1628', border: 'none', padding: '14px 28px',
-                                borderRadius: '12px', fontSize: '1.05rem', fontWeight: 700,
-                                cursor: 'pointer', transition: 'all 0.3s ease'
-                            }}>Continuar donde me quedé</button>
-                            <button onClick={handleRestartTest} style={{
-                                background: 'transparent', color: 'rgba(255,255,255,0.6)',
-                                border: '1px solid rgba(255,255,255,0.15)', padding: '12px 28px',
-                                borderRadius: '12px', fontSize: '0.95rem', fontWeight: 500,
-                                cursor: 'pointer', transition: 'all 0.3s ease'
-                            }}>Empezar desde cero</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            <div className="advanced-intro">
-                <div className="adv-content-wrapper">
-                    <div className="home-logo-container">
-                        <img
-                            src="/logo-moneda.png"
-                            alt="Logo Eneagrama - Autenticos"
-                            className="home-logo animate-zoom-in-slow"
-                        />
-                    </div>
-
-                    <h1 className="home-title" style={{ lineHeight: '1.1', textTransform: 'none' }}>
-                        Autodiagnóstico<br />
-                        <span style={{ fontSize: '0.85em', fontWeight: 'normal' }}>dominios fundamentales</span>
-                    </h1>
-                    <p className="home-description">
-                        Completa los siguientes datos para crear tu reporte
-                    </p>
-
-                    <div className="advanced-form-section">
-                        <form onSubmit={handleSubmit} className="advanced-reg-form">
-                            <div className="form-group-adv">
-                                <label>Nombre y apellido</label>
-                                <input
-                                    type="text"
-                                    value={name}
-                                    onChange={(e) => setName(e.target.value)}
-                                    required
-                                    placeholder="Tu nombre y apellido"
-                                    className="adv-input"
-                                />
-                            </div>
-
-                            <div className="form-group-adv">
-                                <label>Fecha de nacimiento</label>
-                                <div className="date-grid-adv">
-                                    <select value={day} onChange={(e) => setDay(e.target.value)} required className="adv-input">
-                                        <option value="" disabled>Día</option>
-                                        {days.map(d => <option key={d} value={d}>{d}</option>)}
-                                    </select>
-                                    <select value={month} onChange={(e) => setMonth(e.target.value)} required className="adv-input">
-                                        <option value="" disabled>Mes</option>
-                                        {months.map(m => <option key={m} value={m}>{m}</option>)}
-                                    </select>
-                                    <select value={year} onChange={(e) => setYear(e.target.value)} required className="adv-input">
-                                        <option value="" disabled>Año</option>
-                                        {years.map(y => <option key={y} value={y}>{y}</option>)}
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div className="form-group-adv">
-                                <label>Email</label>
-                                <input
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                    placeholder="tu@email.com"
-                                    className="adv-input"
-                                />
-                            </div>
-
-                            {!DOMINIOS_FREE_ACCESS && (
-                            <div className="form-group-adv">
-                                {!showAccessCode ? (
-                                    <div 
-                                        onClick={() => setShowAccessCode(true)}
-                                        style={{ 
-                                            display: 'flex', 
-                                            alignItems: 'center', 
-                                            gap: '8px', 
-                                            cursor: 'pointer', 
-                                            color: '#ddbe3d', 
-                                            fontSize: '0.9rem', 
-                                            fontWeight: '600',
-                                            marginTop: '5px',
-                                            padding: '8px 0'
-                                        }}
-                                    >
-                                        <Key size={16} /> <span style={{ textDecoration: 'underline' }}>Tengo un código de acceso</span>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <Key size={16} /> Código de acceso
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={accessCode}
-                                            onChange={(e) => setAccessCode(e.target.value.toUpperCase())}
-                                            placeholder="EJ: LIDER-XXXXXX"
-                                            className={`adv-input ${codeError ? 'input-error' : ''}`}
-                                            style={{ border: accessCode.trim() ? '2px solid #ddbe3d' : '' }}
-                                            autoFocus
-                                        />
-                                        {codeError && <p className="code-error-msg" style={{ 
-                                            color: '#ff4d4d', 
-                                            fontSize: '0.85rem', 
-                                            marginTop: '5px',
-                                            fontWeight: '500'
-                                        }}>{codeError}</p>}
-                                        {accessCode.trim() && !codeError && (
-                                            <p style={{ color: '#ddbe3d', fontSize: '0.8rem', marginTop: '5px' }}>
-                                                ✓ Se usará este código para saltar el pago.
-                                            </p>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-                            )}
-
-                            <p className="privacy-note">
-                                🔒 Tus datos están protegidos y no serán compartidos con terceros sin tu autorización.
-                            </p>
-
-                            <button type="submit" className="btn-start-adv" disabled={isValidating}>
-                                {isValidating ? (
-                                    'Validando...'
-                                ) : (
-                                    accessCode.trim() ? (
-                                        <>Continuar <ArrowRight size={19} /></>
-                                    ) : (
-                                        <>Continuar <ArrowRight size={19} /></>
-                                    )
-                                )}
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="t360-shell">
+      <div className="t360-topbar">
+        <img src="/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+        <div className="t360-stepper t360-stepper-top" aria-label="Pasos del test de 6 dominios">
+          {[
+            { num: 1, label: 'Privacidad' },
+            { num: 2, label: 'Tus datos' },
+            { num: 3, label: 'Preguntas' },
+            { num: 4, label: 'Tu resultado' },
+          ].map((s) => (
+            <span
+              key={s.num}
+              className={`t360-step-pill ${
+                currentStepNum === s.num ? 'is-active' : currentStepNum > s.num ? 'is-done' : ''
+              }`}
+            >
+              <span className="t360-step-num">{s.num}</span>
+              <span className="t360-step-label">{s.label}</span>
+            </span>
+          ))}
         </div>
-    );
+      </div>
+
+      <main className="t360-main t360-main-wide">
+        <div className="t360-split-card">
+          <aside className="t360-split-aside">
+            <div className="t360-aside-top">
+              <img
+                src="/Moneda_test_6_dominios/Autodiagnostico_6_dominios.webp"
+                alt="Autodiagnóstico 6 Dominios"
+                className="t360-aside-faro dom-aside-coin"
+              />
+              <div className="t360-brand-lockup">
+                <span className="t360-aside-eyebrow">TEST DE</span>
+                <h2 className="t360-aside-title dom-aside-title">6 DOMINIOS</h2>
+                <span className="t360-brand-rule" aria-hidden="true" />
+                <p className="t360-aside-subtitle dom-aside-subtitle">
+                  6 ÁREAS · 84 PREGUNTAS
+                </p>
+              </div>
+              <p className="t360-aside-desc">
+                Evalúa tu equilibrio actual en las dimensiones corporal, mental, emocional, social, espiritual y financiera.
+              </p>
+            </div>
+
+            <div className="t360-aside-pillars">
+              <div className="t360-pillar-item">
+                <span className="t360-pillar-icon"><Clock size={17} /></span>
+                <div className="t360-pillar-copy">
+                  <strong>15 a 25 minutos</strong>
+                  <span>Tu progreso se guarda automáticamente</span>
+                </div>
+              </div>
+              <div className="t360-pillar-item">
+                <span className="t360-pillar-icon"><ShieldCheck size={17} /></span>
+                <div className="t360-pillar-copy">
+                  <strong>Últimos 90 días</strong>
+                  <span>Responde con honestidad, sin afán</span>
+                </div>
+              </div>
+              <div className="t360-pillar-item">
+                <span className="t360-pillar-icon"><Compass size={17} /></span>
+                <div className="t360-pillar-copy">
+                  <strong>Reporte + PDF 6 dominios</strong>
+                  <span>Mapa radial, análisis y recomendaciones</span>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <div className="t360-split-content">
+            {resumeInfo.hasResume ? (
+              <div className="dom-resume-box t360-step-animate">
+                <span className="dom-milestone-eyebrow">Progreso guardado</span>
+                <h2>Retoma tu autodiagnóstico</h2>
+                <p>
+                  Tienes <strong>{resumeInfo.count} de {TOTAL_QUESTIONS}</strong> preguntas respondidas en este navegador. Puedes seguir desde donde quedaste o empezar de cero.
+                </p>
+                <div className="dom-inline-actions">
+                  <button
+                    type="button"
+                    className="t360-btn-primary"
+                    onClick={handleResumeTest}
+                  >
+                    Continuar donde quedé <ChevronRight size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    className="t360-btn-secondary"
+                    onClick={handleRestartFromBanner}
+                  >
+                    <RotateCcw size={15} /> Empezar de nuevo
+                  </button>
+                </div>
+              </div>
+            ) : stage === 'privacidad' ? (
+              <>
+                <h1 className="t360-title">
+                  Consentimiento y <span className="t360-title-gold">privacidad</span>
+                </h1>
+
+                <div className="t360-consent-text">
+                  <p>
+                    <strong>Auténticos (DO IT COLOMBIA SAS, NIT 901160468-7)</strong> usará tus datos y tus respuestas para calcular tu perfil en los seis dominios fundamentales, generar tu informe en PDF y enviarte una copia a tu correo electrónico.
+                  </p>
+                  <p>
+                    Este ejercicio es un instrumento de autoconocimiento y no reemplaza acompañamiento médico ni psicológico profesional. No compartimos tu información con terceros no autorizados.
+                  </p>
+                  <p>
+                    Puedes conocer, actualizar, rectificar o suprimir tus datos y revocar esta autorización escribiendo a{' '}
+                    <a href="mailto:contacto@autenticos.co">contacto@autenticos.co</a>.
+                  </p>
+                </div>
+
+                <label className="t360-checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={acceptedPrivacy}
+                    onChange={(e) => setAcceptedPrivacy(e.target.checked)}
+                  />
+                  <span>Autorizo el tratamiento de mis datos en los términos descritos.</span>
+                </label>
+
+                <button
+                  type="button"
+                  className="t360-btn-primary t360-btn-full"
+                  disabled={!acceptedPrivacy}
+                  onClick={() => {
+                    setStage('datos');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  Continuar
+                </button>
+              </>
+            ) : (
+              <>
+                <h1 className="t360-title">
+                  Tus datos para el <span className="t360-title-gold">reporte</span>
+                </h1>
+
+                <div className="t360-welcome-copy">
+                  <p>
+                    Ingresa tus datos para personalizar tu informe de los 6 dominios, descargarlo en PDF y consultarlo cuando lo necesites.
+                  </p>
+                  <div className="t360-how-to-box">
+                    <strong>Cómo responder:</strong> Piensa en lo que ha sido real en tus <strong>últimos 90 días</strong>. Elige de 1 a 5 en cada afirmación según tu experiencia habitual, sin idealizar tus respuestas.
+                  </div>
+                </div>
+
+                {formError && (
+                  <div className="t360-alert-error" role="alert">
+                    <AlertCircle size={16} />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="t360-form" noValidate>
+                  <div className="t360-form-grid">
+                    <div className="t360-float-field">
+                      <span className="t360-float-icon"><User size={18} /></span>
+                      <input
+                        ref={nombreRef}
+                        id="dom-nombre"
+                        type="text"
+                        className="t360-float-input"
+                        placeholder=" "
+                        autoComplete="given-name"
+                        enterKeyHint="next"
+                        value={nombre}
+                        onChange={(e) => setNombre(e.target.value)}
+                        onKeyDown={(e) => handleFieldKeyDown(e, apellidoRef)}
+                        required
+                      />
+                      <label htmlFor="dom-nombre" className="t360-float-label">Nombre *</label>
+                      <button
+                        type="button"
+                        className="t360-field-next-btn"
+                        onClick={() => focusField(apellidoRef)}
+                        aria-label="Pasar al campo Apellido"
+                      >
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+
+                    <div className="t360-float-field">
+                      <span className="t360-float-icon"><User size={18} /></span>
+                      <input
+                        ref={apellidoRef}
+                        id="dom-apellido"
+                        type="text"
+                        className="t360-float-input"
+                        placeholder=" "
+                        autoComplete="family-name"
+                        enterKeyHint="next"
+                        value={apellido}
+                        onChange={(e) => setApellido(e.target.value)}
+                        onKeyDown={(e) => handleFieldKeyDown(e, emailRef, nombreRef)}
+                      />
+                      <label htmlFor="dom-apellido" className="t360-float-label">Apellido</label>
+                      <button
+                        type="button"
+                        className="t360-field-next-btn"
+                        onClick={() => focusField(emailRef)}
+                        aria-label="Pasar al campo Correo"
+                      >
+                        <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="t360-float-field">
+                    <span className="t360-float-icon"><Mail size={18} /></span>
+                    <input
+                      ref={emailRef}
+                      id="dom-email"
+                      type="email"
+                      inputMode="email"
+                      className="t360-float-input"
+                      placeholder=" "
+                      autoComplete="email"
+                      enterKeyHint="next"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      onKeyDown={(e) => handleFieldKeyDown(e, phoneRef, apellidoRef)}
+                      required
+                    />
+                    <label htmlFor="dom-email" className="t360-float-label">Correo electrónico *</label>
+                    <button
+                      type="button"
+                      className="t360-field-next-btn"
+                      onClick={() => focusField(phoneRef)}
+                      aria-label="Pasar al campo Celular"
+                    >
+                      <ArrowRight size={16} />
+                    </button>
+                  </div>
+
+                  <div className="t360-float-field">
+                    <span className="t360-float-icon"><Phone size={18} /></span>
+                    <input
+                      ref={phoneRef}
+                      id="dom-phone"
+                      type="tel"
+                      inputMode="tel"
+                      className="t360-float-input"
+                      placeholder=" "
+                      autoComplete="tel"
+                      enterKeyHint="go"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      onKeyDown={(e) => handleFieldKeyDown(e, null, emailRef)}
+                    />
+                    <label htmlFor="dom-phone" className="t360-float-label">Celular / WhatsApp (opcional)</label>
+                  </div>
+
+                  <div className="dom-birth-group">
+                    <span className="dom-birth-label">
+                      <Calendar size={14} /> Fecha de nacimiento (opcional)
+                    </span>
+                    <div className="dom-birth-grid">
+                      <select
+                        className="dom-birth-select"
+                        aria-label="Día de nacimiento"
+                        value={day}
+                        onChange={(e) => setDay(e.target.value)}
+                      >
+                        <option value="">Día</option>
+                        {DAYS.map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                      <select
+                        className="dom-birth-select"
+                        aria-label="Mes de nacimiento"
+                        value={month}
+                        onChange={(e) => setMonth(e.target.value)}
+                      >
+                        <option value="">Mes</option>
+                        {MONTHS.map((m) => (
+                          <option key={m.value} value={m.value}>{m.label}</option>
+                        ))}
+                      </select>
+                      <select
+                        className="dom-birth-select"
+                        aria-label="Año de nacimiento"
+                        value={year}
+                        onChange={(e) => setYear(e.target.value)}
+                      >
+                        <option value="">Año</option>
+                        {YEARS.map((y) => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {!DOMINIOS_FREE_ACCESS && (
+                    <div className="dom-code-box">
+                      {!showAccessCode ? (
+                        <button
+                          type="button"
+                          className="dom-code-toggle"
+                          onClick={() => setShowAccessCode(true)}
+                        >
+                          <Key size={15} /> ¿Tienes un código de acceso?
+                        </button>
+                      ) : (
+                        <>
+                          <input
+                            type="text"
+                            className="dom-code-input"
+                            placeholder="Ej. LIDER-XXXXXX"
+                            aria-label="Código de acceso"
+                            value={accessCode}
+                            onChange={(e) => {
+                              setAccessCode(e.target.value.toUpperCase());
+                              if (codeError) setCodeError('');
+                            }}
+                          />
+                          {codeError && (
+                            <p className="dom-code-error" role="alert">{codeError}</p>
+                          )}
+                          {accessCode.trim() && !codeError && (
+                            <p className="dom-code-hint">
+                              Se validará este código para habilitar el test sin pago.
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="t360-keyboard-hint">
+                    <span>Usa</span>
+                    <span className="t360-kbd">→</span>
+                    <span>o</span>
+                    <span className="t360-kbd">Enter</span>
+                    <span>para pasar al siguiente campo</span>
+                  </div>
+
+                  <div className="t360-form-actions">
+                    <button
+                      type="button"
+                      className="t360-btn-secondary"
+                      onClick={() => setStage('privacidad')}
+                    >
+                      <ChevronLeft size={16} /> Volver
+                    </button>
+                    <button
+                      type="submit"
+                      className="t360-btn-primary"
+                      disabled={isValidating}
+                    >
+                      {isValidating ? (
+                        <>
+                          <Loader2 size={17} className="t360-spin" /> Iniciando...
+                        </>
+                      ) : (
+                        'Comenzar test'
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
+
+      <footer className="t360-micro-footer">
+        © {new Date().getFullYear()} Auténticos ·{' '}
+        <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+        <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
+      </footer>
+    </div>
+  );
 };
 
 export default AutodiagRegister;

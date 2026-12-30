@@ -60,7 +60,7 @@ async function waitForTemplateAssets(container) {
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
-export async function exportTest360Pdf(templateEl, fileName = 'Reporte-Test-360.pdf') {
+export async function buildTest360Pdf(templateEl, options = {}) {
   if (!templateEl) {
     throw new Error('No se encontró la plantilla del informe para generar el PDF.');
   }
@@ -81,7 +81,9 @@ export async function exportTest360Pdf(templateEl, fileName = 'Reporte-Test-360.
   const pdf = new jsPDF('p', 'mm', 'a4');
   const pdfWidth = 210;
   const pdfHeight = 297;
-  const scale = typeof window !== 'undefined' && window.innerWidth < 768 ? 1.35 : 1.75;
+  const defaultScale = typeof window !== 'undefined' && window.innerWidth < 768 ? 1.35 : 1.75;
+  const scale = typeof options.scale === 'number' ? options.scale : defaultScale;
+  const quality = typeof options.quality === 'number' ? options.quality : 0.9;
 
   const addLinksToPdf = (pageEl) => {
     const pageRect = pageEl.getBoundingClientRect();
@@ -156,13 +158,18 @@ export async function exportTest360Pdf(templateEl, fileName = 'Reporte-Test-360.
       throw new Error(`No se pudo renderizar la página ${i + 1} del PDF.`);
     }
 
-    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+    const imgData = canvas.toDataURL('image/jpeg', quality);
     pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
     addLinksToPdf(page);
 
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 
+  return { pdf, pages: pages.length };
+}
+
+export async function exportTest360Pdf(templateEl, fileName = 'Reporte-Test-360.pdf', options = {}) {
+  const { pdf, pages } = await buildTest360Pdf(templateEl, options);
   pdf.save(sanitizePdfFilename(fileName));
-  return { pages: pages.length };
+  return { pages };
 }

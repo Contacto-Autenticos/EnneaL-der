@@ -15,7 +15,7 @@ const DOMAIN_STYLES = {
     financiero: { color: '#d500f9', Icon: TrendingUp }
 };
 
-const CustomTick = ({ payload, x, y, cx, cy, index, isPDF, ...props }) => {
+const CustomTick = ({ payload, x, y, cx, cy, isPDF, ...props }) => {
     if (!payload || !payload.value) return null;
     const domainId = payload.value.toLowerCase().replace('dominio ', '');
     const style = DOMAIN_STYLES[domainId] || { color: '#ddbe3d', Icon: Zap };
@@ -166,14 +166,20 @@ const FascinantesRadar = ({ data, height = 720, radius, isPDF, transparent = fal
                             <stop offset="100%" stopColor="#8a6d00" stopOpacity={0.5} />
                         </radialGradient>
                     </defs>
-                    <PolarGrid polarLines={false} stroke={isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.1)"} />
+                    <PolarGrid
+                        polarLines={false}
+                        stroke={isDark ? "rgba(255,255,255,0.25)" : "#94a3b8"}
+                        strokeOpacity={isDark ? 1 : 0.75}
+                        strokeWidth={1.4}
+                    />
                     {/* Background depth levels */}
                     {[70, 52.5, 35, 17.5].map((level, index) => (
                         <Radar
                             key={`bg-${level}`}
                             dataKey={() => level}
-                            stroke="none"
-                            fill={isDark ? `rgba(255,255,255,${0.03 - index * 0.005})` : `rgba(0,0,0,${0.03 - index * 0.005})`}
+                            stroke={level === 70 ? (isDark ? "rgba(255,255,255,0.12)" : "rgba(100, 116, 139, 0.35)") : "none"}
+                            strokeWidth={level === 70 ? 1 : 0}
+                            fill={isDark ? `rgba(255,255,255,${0.03 - index * 0.005})` : `rgba(0,0,0,${0.045 - index * 0.008})`}
                             fillOpacity={1}
                             isAnimationActive={false}
                             dot={false}
@@ -194,13 +200,13 @@ const FascinantesRadar = ({ data, height = 720, radius, isPDF, transparent = fal
                     <Radar
                         name="Crecimiento"
                         dataKey="score"
-                        stroke="#ddbe3d"
-                        strokeWidth={2}
+                        stroke="#b89217"
+                        strokeWidth={2.8}
                         fill="url(#radarRadialGradient)"
                         fillOpacity={1}
                         isAnimationActive={!isPDF}
                         animationDuration={1500}
-                        dot={{ r: 4, fill: '#fff', stroke: '#ddbe3d', strokeWidth: 2 }}
+                        dot={{ r: 4.5, fill: '#fff', stroke: '#b89217', strokeWidth: 2.2 }}
                         label={<CustomLabel cx="50%" cy="50%" />}
                     />
                 </RadarChart>
