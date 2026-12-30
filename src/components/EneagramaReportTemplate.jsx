@@ -111,7 +111,7 @@ const splitLabel = (text = '') => {
   return { lead: text.slice(0, idx).trim(), rest };
 };
 
-const PdfEnneagramRing = ({ activeType }) => {
+const PdfEnneagramRing = ({ activeType, size = 192 }) => {
   const radius = 180;
   const innerRadius = 150;
   const centerX = 200;
@@ -129,11 +129,11 @@ const PdfEnneagramRing = ({ activeType }) => {
 
   return (
     <svg
-      width={156}
-      height={156}
+      width={size}
+      height={size}
       viewBox="0 0 400 400"
       xmlns="http://www.w3.org/2000/svg"
-      style={{ position: 'absolute', top: 0, left: 0, width: 156, height: 156 }}
+      style={{ position: 'absolute', top: 0, left: 0, width: size, height: size, zIndex: 1 }}
     >
       {types.map((t, index) => {
         const startAngle = (index * 40 - 20) * (Math.PI / 180);
@@ -217,6 +217,7 @@ const EneagramaReportTemplate = forwardRef(
               textAlign: 'left',
               gap: 24,
               padding: '24px 44px 22px',
+              overflow: 'hidden',
             }}
           >
             <div
@@ -262,25 +263,37 @@ const EneagramaReportTemplate = forwardRef(
               style={{
                 flexShrink: 0,
                 position: 'relative',
-                width: 156,
-                height: 156,
+                width: 192,
+                height: 192,
+                margin: '-18px 0',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <PdfEnneagramRing activeType={type} />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: -14,
+                  borderRadius: '50%',
+                  background:
+                    'radial-gradient(circle, rgba(221, 190, 61, 0.34) 0%, rgba(221, 190, 61, 0.12) 48%, rgba(221, 190, 61, 0) 72%)',
+                  pointerEvents: 'none',
+                  zIndex: 0,
+                }}
+              />
+              <PdfEnneagramRing activeType={type} size={192} />
               <img
                 src={`/test-eneagrama/eneatipo-${type}.png`}
                 alt={`Eneatipo ${type}`}
                 crossOrigin="anonymous"
-                width={117}
-                height={117}
+                width={144}
+                height={144}
                 style={{
                   position: 'relative',
-                  zIndex: 1,
-                  width: 117,
-                  height: 117,
+                  zIndex: 2,
+                  width: 144,
+                  height: 144,
                   objectFit: 'contain',
                   display: 'block',
                 }}
