@@ -248,8 +248,8 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(221, 190, 61, 0.28) 0%,
-    rgba(221, 190, 61, 0.08) 52%,
+    rgba(var(--temp-coin-glow-rgb, 236, 178, 52), 0.34) 0%,
+    rgba(var(--temp-coin-glow-rgb, 236, 178, 52), 0.11) 52%,
     transparent 72%
   );
   pointer-events: none;
@@ -264,7 +264,7 @@
   z-index: 1;
   filter:
     drop-shadow(0 14px 26px rgba(0, 0, 0, 0.5))
-    drop-shadow(0 0 18px rgba(221, 190, 61, 0.22));
+    drop-shadow(0 0 22px rgba(var(--temp-coin-glow-rgb, 236, 178, 52), 0.32));
   transition: transform 0.3s ease;
   animation: tempCoinFloat 6s ease-in-out infinite;
 }

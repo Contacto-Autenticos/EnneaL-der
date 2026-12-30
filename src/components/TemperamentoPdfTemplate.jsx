@@ -5,6 +5,8 @@ const TemperamentoPdfTemplate = forwardRef(
   ({ data, userName = '', counts = null, dateStr = '' }, ref) => {
     if (!data) return null;
 
+    const coinGlowRgb = data.coinGlowRgb || '236, 178, 52';
+
     const totalCount = counts
       ? Object.values(counts).reduce((sum, n) => sum + Number(n || 0), 0)
       : 0;
@@ -75,8 +77,7 @@ const TemperamentoPdfTemplate = forwardRef(
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background:
-                    'radial-gradient(circle, rgba(221, 190, 61, 0.26) 0%, rgba(221, 190, 61, 0.05) 60%, transparent 74%)',
+                  background: `radial-gradient(circle, rgba(${coinGlowRgb}, 0.32) 0%, rgba(${coinGlowRgb}, 0.08) 60%, transparent 74%)`,
                 }}
               >
                 <img

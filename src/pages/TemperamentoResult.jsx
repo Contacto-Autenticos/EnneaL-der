@@ -22,6 +22,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     title: 'Sanguíneo',
     tagline: 'Entusiasmo, conexión y expresión',
     coinImage: '/Monedas_Test_de_temperamento/Sanguineo.webp',
+    coinGlowRgb: '238, 124, 68',
     description:
       'A las personas sanguíneas conviene hablarles con entusiasmo, cercanía y claridad. Suelen responder mejor cuando sienten conexión, reconocimiento y posibilidad de participar.',
     leadThem: (
@@ -39,6 +40,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     title: 'Colérico',
     tagline: 'Dirección, decisión y orientación a metas',
     coinImage: '/Monedas_Test_de_temperamento/Colerico.webp',
+    coinGlowRgb: '236, 178, 52',
     description:
       'A las personas coléricas conviene hablarles de forma directa, clara y orientada a resultados. Suelen valorar la autonomía, los retos y las decisiones oportunas.',
     leadThem: (
@@ -56,6 +58,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     title: 'Melancólico',
     tagline: 'Profundidad, orden y alto criterio',
     coinImage: '/Monedas_Test_de_temperamento/Melancolico.webp',
+    coinGlowRgb: '150, 184, 92',
     description:
       'A las personas melancólicas conviene hablarles con profundidad, respeto y precisión. Suelen responder mejor cuando entienden el sentido, los detalles y la coherencia de lo que se les propone.',
     leadThem: (
@@ -73,6 +76,7 @@ const TEMPERAMENT_DESCRIPTIONS = {
     title: 'Flemático',
     tagline: 'Calma, estabilidad y conciliación',
     coinImage: '/Monedas_Test_de_temperamento/Flematico.webp',
+    coinGlowRgb: '118, 204, 218',
     description:
       'A las personas flemáticas conviene hablarles con calma, paciencia y confianza. Suelen valorar la estabilidad, la armonía y los ambientes donde no se sienten presionadas innecesariamente.',
     leadThem: (
@@ -215,7 +219,10 @@ const TemperamentoResult = () => {
         <div className="t360-report-header-inner temp-report-header-inner">
           <img src="/Logo-Blanco.png" alt="Auténticos" className="t360-report-logo" />
           <span className="t360-report-pill">TEST DE TEMPERAMENTO</span>
-          <div className="temp-coin-stage">
+          <div
+            className="temp-coin-stage"
+            style={{ '--temp-coin-glow-rgb': data.coinGlowRgb }}
+          >
             <img
               src={data.coinImage}
               alt={`Moneda conmemorativa temperamento ${data.title}`}
