@@ -1,0 +1,366 @@
+/* ==========================================================================
+   TEST DE TEMPERAMENTO — ESTILOS ESPECÍFICOS SOBRE EL SISTEMA TEST 360
+   Se apoya en Test360Espejo.css y Test360EspejoReport.css para evitar duplicación.
+   ========================================================================== */
+
+/* Lockup lateral con mayor especificidad que .t360-aside-title */
+.t360-split-aside .t360-aside-title.temp-aside-title {
+  font-size: 1.56rem;
+  letter-spacing: 0.03em;
+  line-height: 1.08;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.t360-split-aside .t360-aside-subtitle.temp-aside-subtitle {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 390px) {
+  .t360-split-aside .t360-aside-title.temp-aside-title {
+    font-size: 1.36rem;
+  }
+}
+
+/* Fecha de nacimiento opcional (3 selects compactos) */
+.temp-birth-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.temp-birth-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.temp-birth-grid {
+  display: grid;
+  grid-template-columns: 0.85fr 1.3fr 1fr;
+  gap: 8px;
+}
+
+.temp-birth-select {
+  width: 100%;
+  height: 48px;
+  box-sizing: border-box;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #002d44;
+  font-family: inherit;
+  font-size: 0.9rem;
+  padding: 0 10px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.temp-birth-select:hover {
+  border-color: #94a3b8;
+}
+
+.temp-birth-select:focus {
+  outline: none;
+  border-color: #002d44;
+  box-shadow: 0 0 0 4px rgba(221, 190, 61, 0.24);
+}
+
+/* Opciones A–D del cuestionario de temperamento */
+.temp-option-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #1e293b;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.t360-option-btn.is-selected .temp-option-label {
+  font-weight: 600;
+  color: #002d44;
+}
+
+@media (max-width: 639px) {
+  .temp-option-label {
+    font-size: 0.85rem;
+    line-height: 1.35;
+  }
+
+  .temp-birth-select {
+    height: 46px;
+    font-size: 0.85rem;
+    padding: 0 6px;
+  }
+}
+
+/* Distribución horizontal en página de resultado */
+.temp-dist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.temp-dist-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.temp-dist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.temp-dist-head strong {
+  color: #002d44;
+  font-weight: 700;
+}
+
+.temp-dist-track {
+  width: 100%;
+  height: 10px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.temp-dist-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #335c75;
+  transition: width 0.35s ease;
+}
+
+.temp-dist-fill.is-top {
+  background: linear-gradient(90deg, #9c7a12 0%, #c9a227 52%, #f0d562 100%);
+}
+
+/* Pastillas sobrias ejecutivas por temperamento */
+.temp-trait-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  margin-bottom: 8px;
+}
+
+.temp-trait-sanguineo {
+  color: #8c5619;
+  background: #fbf4ea;
+  border-color: #ead5b7;
+}
+
+.temp-trait-colerico {
+  color: #8a3434;
+  background: #fbf0f0;
+  border-color: #e8c9c9;
+}
+
+.temp-trait-melancolico {
+  color: #1e4766;
+  background: #eef3f8;
+  border-color: #cbd8e6;
+}
+
+.temp-trait-flematico {
+  color: #1f5c4d;
+  background: #eef6f3;
+  border-color: #c7e2d9;
+}
+
+/* Acciones finales */
+.temp-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.temp-btn-academia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  background: linear-gradient(135deg, #ddbe3d 0%, #eed66d 52%, #cfa923 100%);
+  color: #002d44;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 22px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.temp-btn-academia:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+  box-shadow: 0 6px 18px rgba(221, 190, 61, 0.35);
+}
+
+@media (max-width: 639px) {
+  .temp-actions-row {
+    flex-direction: column;
+  }
+
+  .temp-btn-academia {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 0.88rem;
+  }
+}
+
+/* ==========================================================================
+   MONEDA CONMEMORATIVA — RESULTADO TEST DE TEMPERAMENTO
+   ========================================================================== */
+.temp-report-header {
+  padding: 30px 20px 50px;
+}
+
+.temp-coin-stage {
+  width: 176px;
+  height: 176px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 6px 0 4px;
+}
+
+.temp-coin-stage::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(221, 190, 61, 0.28) 0%,
+    rgba(221, 190, 61, 0.08) 52%,
+    transparent 72%
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+.temp-coin-img {
+  width: 168px;
+  height: 168px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+  filter:
+    drop-shadow(0 14px 26px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 18px rgba(221, 190, 61, 0.22));
+  transition: transform 0.3s ease;
+  animation: tempCoinFloat 6s ease-in-out infinite;
+}
+
+.temp-coin-stage:hover .temp-coin-img {
+  transform: scale(1.04);
+}
+
+@keyframes tempCoinFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .temp-coin-img {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .temp-coin-stage {
+    width: 144px;
+    height: 144px;
+  }
+
+  .temp-coin-img {
+    width: 136px;
+    height: 136px;
+  }
+}
+
+/* Escritorio: 2 columnas (textos izquierda, moneda derecha) */
+@media (min-width: 768px) {
+  .temp-report-header {
+    padding: 28px 0 48px;
+  }
+
+  .t360-report-header-inner.temp-report-header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 212px;
+    column-gap: 32px;
+    row-gap: 9px;
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+    max-width: 980px;
+    padding: 0 20px;
+    box-sizing: border-box;
+  }
+
+  .temp-report-header-inner .t360-report-logo {
+    grid-column: 1;
+    grid-row: 1;
+    margin: 0 0 2px;
+  }
+
+  .temp-report-header-inner .t360-report-pill {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .temp-report-header-inner h1 {
+    grid-column: 1;
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .temp-report-header-inner .t360-report-date {
+    grid-column: 1;
+    grid-row: 4;
+  }
+
+  .temp-report-header-inner .t360-espejo-print-btn {
+    grid-column: 1;
+    grid-row: 5;
+    margin-top: 8px;
+    justify-self: start;
+  }
+
+  .temp-report-header-inner .temp-coin-stage {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    justify-self: end;
+    align-self: center;
+    width: 204px;
+    height: 204px;
+    margin: 0;
+  }
+
+  .temp-report-header-inner .temp-coin-img {
+    width: 196px;
+    height: 196px;
+  }
+}
