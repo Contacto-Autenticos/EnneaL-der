@@ -22,6 +22,27 @@ import './Admin.css';
 
 const Test360Facilitador = React.lazy(() => import('./Test360Facilitador'));
 
+const NAME_MINOR_WORDS = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'e', 'da', 'das', 'do', 'dos']);
+
+const formatPersonName = (raw, fallback = '') => {
+    const clean = String(raw || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return fallback;
+    if (clean.includes('_')) return clean;
+    return clean
+        .split(' ')
+        .map((word, index) =>
+            word
+                .toLocaleLowerCase('es-CO')
+                .split('-')
+                .map((seg, segIdx) => {
+                    if (index > 0 && segIdx === 0 && NAME_MINOR_WORDS.has(seg)) return seg;
+                    return seg ? seg.charAt(0).toLocaleUpperCase('es-CO') + seg.slice(1) : '';
+                })
+                .join('-')
+        )
+        .join(' ');
+};
+
 const Admin = () => {
     const navigate = useNavigate();
     
@@ -36,7 +57,7 @@ const Admin = () => {
     const [loggingIn, setLoggingIn] = useState(false);
 
     // Dashboard State
-    const [activeSection, setActiveSection] = useState('inscripciones');
+    const [activeSection, setActiveSection] = useState('clientes-leads');
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [openGroup, setOpenGroup] = useState(null);
@@ -530,7 +551,7 @@ const Admin = () => {
                 : '';
             const vals = [
                 r.workshop_name || 'Taller Eneagrama',
-                r.full_name || '',
+                formatPersonName(r.full_name),
                 r.email || '',
                 r.phone || '',
                 r.city || '',
@@ -622,7 +643,7 @@ const Admin = () => {
                 origin.productLabel,
                 tr.currency || 'COP',
                 amount,
-                tr.customer_name || '',
+                formatPersonName(tr.customer_name),
                 tr.customer_email || '',
                 tr.payment_method_brand || tr.payment_method_type || '',
                 tr.transaction_id || '',
@@ -671,7 +692,7 @@ const Admin = () => {
             : '');
         rows.forEach((c) => {
             const vals = [
-                c.full_name || '',
+                formatPersonName(c.full_name),
                 c.email || '',
                 c.phone || '',
                 c.organization || '',
@@ -803,7 +824,7 @@ const Admin = () => {
 
             // Set the state to render the hidden template
             setPdfReportUser({
-                name: r.full_name || 'Usuario Anónimo',
+                name: formatPersonName(r.full_name, 'Usuario Anónimo'),
                 date: new Date(r.created_at).toLocaleDateString(),
                 domainScores,
                 analysis,
@@ -1510,7 +1531,7 @@ const Admin = () => {
         const org = response.organization_code && response.organization_code !== 'NO_CODE'
             ? response.organization_code : '-';
         const infoRows = [
-            [e('Nombre'), e(response.user_name || '-')],
+            [e('Nombre'), e(formatPersonName(response.user_name, '-'))],
             [e('Correo electrónico'), e(response.user_email || '-')],
             [e('Eneatipo resultado final'), e(`Tipo ${response.enneatype}`)],
             [e('Tipo de test realizado'), e(`${response.test_type} preguntas`)],
@@ -1594,7 +1615,7 @@ const Admin = () => {
                 ];
             } else {
                 return [
-                    e(r.full_name),
+                    e(formatPersonName(r.full_name)),
                     e(r.birth_date),
                     e(r.email),
                     e(dateStr),
@@ -1648,7 +1669,7 @@ const Admin = () => {
             const isAnon = r.is_anonymous || (!r.full_name && !r.email);
             return [
                 e(`#${data.length - index}`),
-                e(isAnon ? 'Anónimo' : (r.full_name || 'Anónimo')),
+                e(isAnon ? 'Anónimo' : formatPersonName(r.full_name, 'Anónimo')),
                 e(r.birth_date || '-'),
                 e(r.email || '-'),
                 e(r.phone || '-'),
@@ -2412,7 +2433,7 @@ const Admin = () => {
                                             return (
                                             <tr key={r.id}>
                                                 <td style={{ fontWeight: '700', color: '#002d44' }}>{r.company_name}</td>
-                                                <td>{r.resp_name} {r.resp_lastname}</td>
+                                                <td>{formatPersonName(`${r.resp_name || ''} ${r.resp_lastname || ''}`, '-')}</td>
                                                 <td>{r.resp_role}</td>
                                                 <td>
                                                     <div className="admin-email-cell">
@@ -2462,7 +2483,7 @@ const Admin = () => {
                                                             title: 'Eliminar diagnóstico empresarial',
                                                             details: [
                                                                 { label: 'Empresa', value: r.company_name || '-' },
-                                                                { label: 'Solicitante', value: `${r.resp_name || ''} ${r.resp_lastname || ''}`.trim() || '-' },
+                                                                { label: 'Solicitante', value: formatPersonName(`${r.resp_name || ''} ${r.resp_lastname || ''}`, '-') },
                                                                 { label: 'Correo', value: r.email || '-' },
                                                             ],
                                                             successMessage: `Diagnóstico de "${r.company_name || r.email}" eliminado en Supabase.`,
@@ -2490,7 +2511,7 @@ const Admin = () => {
                                         <div className="mobile-card-header">
                                             <span className="mobile-card-badge">{r.company_name}</span>
                                         </div>
-                                        <h4 className="mobile-card-name">{r.resp_name} {r.resp_lastname}</h4>
+                                        <h4 className="mobile-card-name">{formatPersonName(`${r.resp_name || ''} ${r.resp_lastname || ''}`, '-')}</h4>
                                         <div className="mobile-card-details-row">
                                             <div className="mobile-card-detail-item"><Tag size={14}/> <span>{r.resp_role}</span></div>
                                         </div>
@@ -2521,7 +2542,7 @@ const Admin = () => {
                                                     title: 'Eliminar diagnóstico empresarial',
                                                     details: [
                                                         { label: 'Empresa', value: r.company_name || '-' },
-                                                        { label: 'Solicitante', value: `${r.resp_name || ''} ${r.resp_lastname || ''}`.trim() || '-' },
+                                                        { label: 'Solicitante', value: formatPersonName(`${r.resp_name || ''} ${r.resp_lastname || ''}`, '-') },
                                                         { label: 'Correo', value: r.email || '-' },
                                                     ],
                                                     successMessage: `Diagnóstico de "${r.company_name || r.email}" eliminado en Supabase.`,
@@ -2637,7 +2658,7 @@ const Admin = () => {
                                             const waHref = buildWhatsAppHref(r.celular);
                                             return (
                                             <tr key={r.email}>
-                                                <td style={{ fontWeight: 700, color: '#002d44' }}>{r.nombre || 'N/A'}</td>
+                                                <td style={{ fontWeight: 700, color: '#002d44' }}>{formatPersonName(r.nombre, 'N/A')}</td>
                                                 <td>
                                                     <div className="admin-email-cell">
                                                         <span>{r.email}</span>
@@ -2672,7 +2693,7 @@ const Admin = () => {
                                                         <button
                                                             type="button"
                                                             className="admin-btn-gold-sm"
-                                                            onClick={() => setSelectedFinanzasReport({ nombre: r.nombre || r.email, email: r.email, text: r.informe_asesor })}
+                                                            onClick={() => setSelectedFinanzasReport({ nombre: formatPersonName(r.nombre, r.email), email: r.email, text: r.informe_asesor })}
                                                         >
                                                             <Eye size={14} /> Ver informe
                                                         </button>
@@ -2692,10 +2713,10 @@ const Admin = () => {
                                                             matchVal: r.id || r.email,
                                                             title: 'Eliminar diagnóstico financiero',
                                                             details: [
-                                                                { label: 'Nombre', value: r.nombre || 'Sin nombre' },
+                                                                { label: 'Nombre', value: formatPersonName(r.nombre, 'Sin nombre') },
                                                                 { label: 'Correo', value: r.email || '-' },
                                                             ],
-                                                            successMessage: `Diagnóstico financiero de "${r.nombre || r.email}" eliminado en Supabase.`,
+                                                            successMessage: `Diagnóstico financiero de "${formatPersonName(r.nombre, r.email)}" eliminado en Supabase.`,
                                                             onDeleted: () => setFinanzasResults((prev) => prev.filter((item) => (r.id ? item.id !== r.id : item.email !== r.email))),
                                                         })}
                                                     >
@@ -2731,17 +2752,17 @@ const Admin = () => {
                                                     matchVal: r.id || r.email,
                                                     title: 'Eliminar diagnóstico financiero',
                                                     details: [
-                                                        { label: 'Nombre', value: r.nombre || 'Sin nombre' },
+                                                        { label: 'Nombre', value: formatPersonName(r.nombre, 'Sin nombre') },
                                                         { label: 'Correo', value: r.email || '-' },
                                                     ],
-                                                    successMessage: `Diagnóstico financiero de "${r.nombre || r.email}" eliminado en Supabase.`,
+                                                    successMessage: `Diagnóstico financiero de "${formatPersonName(r.nombre, r.email)}" eliminado en Supabase.`,
                                                     onDeleted: () => setFinanzasResults((prev) => prev.filter((item) => (r.id ? item.id !== r.id : item.email !== r.email))),
                                                 })}
                                             >
                                                 <Trash2 size={14} />
                                             </button>
                                         </div>
-                                        <h4 className="mobile-card-name">{r.nombre || 'N/A'}</h4>
+                                        <h4 className="mobile-card-name">{formatPersonName(r.nombre, 'N/A')}</h4>
                                         <div className="mobile-card-details-row">
                                             <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email}</span></div>
                                             {r.celular && <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.celular}</span></div>}
@@ -2766,7 +2787,7 @@ const Admin = () => {
                                                     type="button"
                                                     className="admin-btn-gold-sm"
                                                     style={{ width: '100%', justifyContent: 'center', height: '38px' }}
-                                                    onClick={() => setSelectedFinanzasReport({ nombre: r.nombre || r.email, email: r.email, text: r.informe_asesor })}
+                                                    onClick={() => setSelectedFinanzasReport({ nombre: formatPersonName(r.nombre, r.email), email: r.email, text: r.informe_asesor })}
                                                 >
                                                     <Eye size={14} /> Ver informe integrado
                                                 </button>
@@ -3621,7 +3642,7 @@ const Admin = () => {
                                                         </button>
                                                     </div>
                                                 </td>
-                                                <td><span className="admin-person-name">{a.commercial_name}</span></td>
+                                                <td><span className="admin-person-name">{formatPersonName(a.commercial_name, '-')}</span></td>
                                                 <td style={{ textAlign: 'center' }}>
                                                     <span className="admin-discount-val">{a.discount_percentage}%</span>
                                                 </td>
@@ -3650,7 +3671,7 @@ const Admin = () => {
                                                                 title: 'Eliminar código de afiliado',
                                                                 details: [
                                                                     { label: 'Código', value: a.code },
-                                                                    { label: 'Comercial', value: a.commercial_name || '-' },
+                                                                    { label: 'Comercial', value: formatPersonName(a.commercial_name, '-') },
                                                                     { label: 'Descuento', value: `${a.discount_percentage}%` },
                                                                 ],
                                                                 successMessage: `Afiliado "${a.code}" eliminado en Supabase.`,
@@ -3694,7 +3715,7 @@ const Admin = () => {
                                                 {copySuccess === a.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
                                             </button>
                                         </div>
-                                        <h4 className="mobile-card-name" style={{ marginBottom: '10px' }}>{a.commercial_name}</h4>
+                                        <h4 className="mobile-card-name" style={{ marginBottom: '10px' }}>{formatPersonName(a.commercial_name, '-')}</h4>
                                         <div className="mobile-card-details-row">
                                             <div className="mobile-card-detail-item"><Tag size={14} /> <span>{a.discount_percentage}% Descuento</span></div>
                                             <span className={`admin-status-dot-badge ${a.is_active ? 'approved' : 'expired'}`}>
@@ -3721,7 +3742,7 @@ const Admin = () => {
                                                     title: 'Eliminar código de afiliado',
                                                     details: [
                                                         { label: 'Código', value: a.code },
-                                                        { label: 'Comercial', value: a.commercial_name || '-' },
+                                                        { label: 'Comercial', value: formatPersonName(a.commercial_name, '-') },
                                                         { label: 'Descuento', value: `${a.discount_percentage}%` },
                                                     ],
                                                     successMessage: `Afiliado "${a.code}" eliminado en Supabase.`,
@@ -4167,7 +4188,7 @@ const Admin = () => {
                                                         <td style={{ fontSize: '0.8rem', whiteSpace: 'nowrap' }}>
                                                             {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                         </td>
-                                                        <td>{r.user_name || '-'}</td>
+                                                        <td>{formatPersonName(r.user_name, '-')}</td>
                                                         <td style={{ fontSize: '0.82rem' }}>{r.user_email || '-'}</td>
                                                         <td style={{ textAlign: 'center' }}>
                                                             <span className="status-badge used">Tipo {r.enneatype}</span>
@@ -4207,11 +4228,11 @@ const Admin = () => {
                                                                     matchVal: r.id,
                                                                     title: 'Eliminar resultado test avanzado',
                                                                     details: [
-                                                                        { label: 'Nombre', value: r.user_name || 'Sin nombre' },
+                                                                        { label: 'Nombre', value: formatPersonName(r.user_name, 'Sin nombre') },
                                                                         { label: 'Correo', value: r.user_email || '-' },
                                                                         { label: 'Eneatipo', value: `Tipo ${r.enneatype}` },
                                                                     ],
-                                                                    successMessage: `Resultado de "${r.user_name || r.user_email || 'participante'}" eliminado en Supabase.`,
+                                                                    successMessage: `Resultado de "${formatPersonName(r.user_name, r.user_email || 'participante')}" eliminado en Supabase.`,
                                                                     onDeleted: () => {
                                                                         setTestResponses((prev) => prev.filter((item) => item.id !== r.id));
                                                                         setSelectedResponse((prev) => (prev?.id === r.id ? null : prev));
@@ -4248,7 +4269,7 @@ const Admin = () => {
                                                     <span className="mobile-card-badge status-badge used" style={{ fontSize: '0.9rem' }}>Tipo {r.enneatype}</span>
                                                     <span className="status-badge-premium unused mobile-card-status" style={{ fontSize: '0.8rem' }}>{r.test_type} preg.</span>
                                                 </div>
-                                                <h4 className="mobile-card-name" style={{ margin: '10px 0' }}>{r.user_name || 'Sin nombre'}</h4>
+                                                <h4 className="mobile-card-name" style={{ margin: '10px 0' }}>{formatPersonName(r.user_name, 'Sin nombre')}</h4>
                                                 
                                                 <div className="mobile-card-details-row">
                                                     <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.user_email || '-'}</span></div>
@@ -4292,11 +4313,11 @@ const Admin = () => {
                                                             matchVal: r.id,
                                                             title: 'Eliminar resultado test avanzado',
                                                             details: [
-                                                                { label: 'Nombre', value: r.user_name || 'Sin nombre' },
+                                                                { label: 'Nombre', value: formatPersonName(r.user_name, 'Sin nombre') },
                                                                 { label: 'Correo', value: r.user_email || '-' },
                                                                 { label: 'Eneatipo', value: `Tipo ${r.enneatype}` },
                                                             ],
-                                                            successMessage: `Resultado de "${r.user_name || r.user_email || 'participante'}" eliminado en Supabase.`,
+                                                            successMessage: `Resultado de "${formatPersonName(r.user_name, r.user_email || 'participante')}" eliminado en Supabase.`,
                                                             onDeleted: () => {
                                                                 setTestResponses((prev) => prev.filter((item) => item.id !== r.id));
                                                                 setSelectedResponse((prev) => (prev?.id === r.id ? null : prev));
@@ -4653,7 +4674,7 @@ const Admin = () => {
                                                     <td>
                                                         <div className="admin-person-cell">
                                                             <div className="admin-person-name-row">
-                                                                <strong className="admin-person-name">{r.full_name || 'Sin nombre'}</strong>
+                                                                <strong className="admin-person-name">{formatPersonName(r.full_name, 'Sin nombre')}</strong>
                                                                 {isDup && <span className="admin-dup-tag" title="Registro repetido sin pago confirmado en este taller">Duplicado</span>}
                                                                 {r.city && <span className="admin-city-tag"><MapPin size={11} /> {r.city}</span>}
                                                             </div>
@@ -4739,7 +4760,7 @@ const Admin = () => {
                                                     {isApproved ? 'Pagado' : 'Pendiente'}
                                                 </span>
                                             </div>
-                                            <h4 className="mobile-card-name">{r.full_name || '-'}</h4>
+                                            <h4 className="mobile-card-name">{formatPersonName(r.full_name, '-')}</h4>
                                             <div className="mobile-card-details-row">
                                                 <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email || '-'}</span></div>
                                             </div>
@@ -4874,7 +4895,7 @@ const Admin = () => {
                                             <tr key={r.id}>
                                                 <td>
                                                     <div className="admin-person-cell">
-                                                        <strong className="admin-person-name">{r.full_name || '-'}</strong>
+                                                        <strong className="admin-person-name">{formatPersonName(r.full_name, '-')}</strong>
                                                         <div className="admin-email-cell">
                                                             <span>{r.email || '-'}</span>
                                                             {r.email && (
@@ -4945,7 +4966,7 @@ const Admin = () => {
                                             <span className="admin-pill-workshop">{r.workshop_name}</span>
                                             <span className="admin-status-dot-badge approved"><span className="dot" />Registrado</span>
                                         </div>
-                                        <h4 className="mobile-card-name">{r.full_name || '-'}</h4>
+                                        <h4 className="mobile-card-name">{formatPersonName(r.full_name, '-')}</h4>
                                         <div className="mobile-card-details-row">
                                             <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email || '-'}</span></div>
                                         </div>
@@ -5198,14 +5219,14 @@ const Admin = () => {
                             rpcParams: { p_email: c.email },
                             title: 'Eliminar contacto y sus registros',
                             details: [
-                                { label: 'Nombre', value: c.full_name || 'Sin nombre' },
+                                { label: 'Nombre', value: formatPersonName(c.full_name, 'Sin nombre') },
                                 { label: 'Correo', value: c.email },
                                 { label: 'Registros asociados', value: `${c.activities_count} en: ${tagsList}` },
                             ],
                             warning: c.is_customer
                                 ? `ATENCIÓN: Este contacto es un CLIENTE con pagos registrados${paidText}. Se eliminarán permanentemente TODOS sus registros asociados (tests, talleres, pagos y sesiones) en Supabase.`
                                 : `Se eliminarán permanentemente los ${c.activities_count} registros asociados a este correo en todas las tablas origen de Supabase.`,
-                            formatSuccess: (res) => `Contacto "${c.full_name || c.email}" eliminado en Supabase (${res?.deleted_total || c.activities_count} registros).`,
+                            formatSuccess: (res) => `Contacto "${formatPersonName(c.full_name, c.email)}" eliminado en Supabase (${res?.deleted_total || c.activities_count} registros).`,
                             onDeleted: () => {
                                 setUnifiedContacts((prev) => prev.filter((item) => item.email !== c.email));
                                 setSelectedContact((prev) => (prev?.email === c.email ? null : prev));
@@ -5367,7 +5388,7 @@ const Admin = () => {
                                                     <tr key={c.email}>
                                                         <td>
                                                             <div className="admin-person-cell">
-                                                                <span className="admin-person-name">{c.full_name || 'Sin nombre'}</span>
+                                                                <span className="admin-person-name">{formatPersonName(c.full_name, 'Sin nombre')}</span>
                                                                 <div className="admin-email-cell">
                                                                     <span title={c.email}>{c.email}</span>
                                                                     <button
@@ -5489,7 +5510,7 @@ const Admin = () => {
                                                         {c.last_activity_at ? new Date(c.last_activity_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
                                                     </span>
                                                 </div>
-                                                <h4 className="mobile-card-name" style={{ margin: '8px 0 4px' }}>{c.full_name || 'Sin nombre'}</h4>
+                                                <h4 className="mobile-card-name" style={{ margin: '8px 0 4px' }}>{formatPersonName(c.full_name, 'Sin nombre')}</h4>
                                                 <div className="mobile-card-details-row">
                                                     <div className="mobile-card-detail-item"><Mail size={13} /> <span>{c.email}</span></div>
                                                 </div>
@@ -5766,7 +5787,7 @@ const Admin = () => {
                                                     </td>
                                                     <td>
                                                         <div className="admin-person-cell">
-                                                            <span className="admin-person-name">{tr.customer_name || 'Sin nombre'}</span>
+                                                            <span className="admin-person-name">{formatPersonName(tr.customer_name, 'Sin nombre')}</span>
                                                             {tr.customer_email && (
                                                                 <div className="admin-email-cell">
                                                                     <span>{tr.customer_email}</span>
@@ -5839,7 +5860,7 @@ const Admin = () => {
                                                                 matchVal: tr.id,
                                                                 title: 'Eliminar pago / transacción',
                                                                 details: [
-                                                                    { label: 'Usuario', value: tr.customer_name || tr.customer_email || '-' },
+                                                                    { label: 'Usuario', value: formatPersonName(tr.customer_name, tr.customer_email || '-') },
                                                                     { label: 'Monto', value: `${tr.currency || 'COP'} $${amount.toLocaleString('es-CO')}` },
                                                                     { label: 'Referencia', value: tr.reference || `#${tr.transaction_id}` },
                                                                 ],
@@ -5891,7 +5912,7 @@ const Admin = () => {
                                                 </div>
                                             )}
                                             <h4 className="mobile-card-name" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-                                                <span style={{ fontSize: '0.98rem' }}>{tr.customer_name || 'Sin nombre'}</span>
+                                                <span style={{ fontSize: '0.98rem' }}>{formatPersonName(tr.customer_name, 'Sin nombre')}</span>
                                                 <span className={`admin-pay-amount ${st.key === 'APPROVED' ? 'approved' : ''}`}>
                                                     {tr.currency || 'COP'} ${amount.toLocaleString('es-CO')}
                                                 </span>
@@ -5918,7 +5939,7 @@ const Admin = () => {
                                                         matchVal: tr.id,
                                                         title: 'Eliminar pago / transacción',
                                                         details: [
-                                                            { label: 'Usuario', value: tr.customer_name || tr.customer_email || '-' },
+                                                            { label: 'Usuario', value: formatPersonName(tr.customer_name, tr.customer_email || '-') },
                                                             { label: 'Monto', value: `${tr.currency || 'COP'} $${amount.toLocaleString('es-CO')}` },
                                                             { label: 'Referencia', value: tr.reference || `#${tr.transaction_id}` },
                                                         ],
@@ -6262,7 +6283,7 @@ const Admin = () => {
                                                     <td>
                                                         <div className="admin-person-cell">
                                                             <div className="admin-person-name-row">
-                                                                <span className="admin-person-name">{r.full_name}</span>
+                                                                <span className="admin-person-name">{formatPersonName(r.full_name, 'Sin nombre')}</span>
                                                             </div>
                                                             {(r.email || r.birth_date) && (
                                                                 <div className="admin-person-meta">
@@ -6341,11 +6362,11 @@ const Admin = () => {
                                                                     matchVal: r.id,
                                                                     title: 'Eliminar resultado · 6 Dominios',
                                                                     details: [
-                                                                        { label: 'Nombre', value: r.full_name || 'Sin nombre' },
+                                                                        { label: 'Nombre', value: formatPersonName(r.full_name, 'Sin nombre') },
                                                                         { label: 'Correo', value: r.email || '-' },
                                                                         { label: 'Nivel', value: level },
                                                                     ],
-                                                                    successMessage: `Resultado de "${r.full_name || r.email || 'participante'}" eliminado en Supabase.`,
+                                                                    successMessage: `Resultado de "${formatPersonName(r.full_name, r.email || 'participante')}" eliminado en Supabase.`,
                                                                     onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
                                                                 })}
                                                             >
@@ -6372,7 +6393,7 @@ const Admin = () => {
                                                     <span className="mobile-card-badge">Nivel: {level}</span>
                                                     <span className="status-badge-premium unused mobile-card-status" style={{ fontFamily: 'monospace' }}>#{filteredReg.length - index}</span>
                                                 </div>
-                                                <h4 className="mobile-card-name">{r.full_name}</h4>
+                                                <h4 className="mobile-card-name">{formatPersonName(r.full_name, 'Sin nombre')}</h4>
                                                 
                                                 <div className="mobile-card-details-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', margin: '10px 0', textAlign: 'center' }}>
                                                     <div style={{background: '#f8fafc', padding: '8px', borderRadius: '8px'}}><strong>C:</strong> {r.score_corporal}</div>
@@ -6418,11 +6439,11 @@ const Admin = () => {
                                                             matchVal: r.id,
                                                             title: 'Eliminar resultado · 6 Dominios',
                                                             details: [
-                                                                { label: 'Nombre', value: r.full_name || 'Sin nombre' },
+                                                                { label: 'Nombre', value: formatPersonName(r.full_name, 'Sin nombre') },
                                                                 { label: 'Correo', value: r.email || '-' },
                                                                 { label: 'Nivel', value: level },
                                                             ],
-                                                            successMessage: `Resultado de "${r.full_name || r.email || 'participante'}" eliminado en Supabase.`,
+                                                            successMessage: `Resultado de "${formatPersonName(r.full_name, r.email || 'participante')}" eliminado en Supabase.`,
                                                             onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
                                                         })}
                                                     >
@@ -6541,7 +6562,7 @@ const Admin = () => {
                                                                                 <User size={13} style={{ opacity: 0.6 }} /> Anónimo
                                                                             </span>
                                                                         ) : (
-                                                                            <span className="admin-person-name">{r.full_name}</span>
+                                                                            <span className="admin-person-name">{formatPersonName(r.full_name, 'Sin nombre')}</span>
                                                                         )}
                                                                         {r.organization && (
                                                                             <span className="admin-org-tag">
@@ -6612,11 +6633,11 @@ const Admin = () => {
                                                                         matchVal: r.id,
                                                                         title: 'Eliminar resultado · Liderazgo',
                                                                         details: [
-                                                                            { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : (r.full_name || 'Sin nombre') },
+                                                                            { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : formatPersonName(r.full_name, 'Sin nombre') },
                                                                             { label: 'Correo', value: isAnon ? '-' : (r.email || '-') },
                                                                             { label: 'Nivel', value: r.level_label || 'Liderazgo sólido' },
                                                                         ],
-                                                                        successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : (r.full_name || r.email)}" eliminado en Supabase.`,
+                                                                        successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : formatPersonName(r.full_name, r.email)}" eliminado en Supabase.`,
                                                                         onDeleted: () => setLiderazgoResults((prev) => prev.filter((item) => item.id !== r.id)),
                                                                     })}
                                                                 >
@@ -6646,7 +6667,7 @@ const Admin = () => {
                                                         <span className="status-badge-premium unused mobile-card-status" style={{ fontFamily: 'monospace' }}>#{filteredLiderazgo.length - index}</span>
                                                     </div>
                                                     <h4 className="mobile-card-name" style={isAnon ? { color: '#64748b', fontStyle: 'italic' } : {}}>
-                                                        {isAnon ? 'Usuario Anónimo' : (r.full_name || 'Sin nombre')}
+                                                        {isAnon ? 'Usuario Anónimo' : formatPersonName(r.full_name, 'Sin nombre')}
                                                     </h4>
                                                     
                                                     <div className="mobile-card-details-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '6px', margin: '10px 0', textAlign: 'center' }}>
@@ -6694,11 +6715,11 @@ const Admin = () => {
                                                                 matchVal: r.id,
                                                                 title: 'Eliminar resultado · Liderazgo',
                                                                 details: [
-                                                                    { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : (r.full_name || 'Sin nombre') },
+                                                                    { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : formatPersonName(r.full_name, 'Sin nombre') },
                                                                     { label: 'Correo', value: isAnon ? '-' : (r.email || '-') },
                                                                     { label: 'Nivel', value: r.level_label || 'Liderazgo sólido' },
                                                                 ],
-                                                                successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : (r.full_name || r.email)}" eliminado en Supabase.`,
+                                                                successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : formatPersonName(r.full_name, r.email)}" eliminado en Supabase.`,
                                                                 onDeleted: () => setLiderazgoResults((prev) => prev.filter((item) => item.id !== r.id)),
                                                             })}
                                                         >
@@ -6725,7 +6746,7 @@ const Admin = () => {
                                 <div>
                                     <h2>Respuestas del test</h2>
                                     <p style={{ margin: '4px 0 0', fontSize: '0.9rem', color: '#666' }}>
-                                        <strong>{selectedResponse.user_name || 'Sin nombre'}</strong> &nbsp;·&nbsp;
+                                        <strong>{formatPersonName(selectedResponse.user_name, 'Sin nombre')}</strong> &nbsp;·&nbsp;
                                         {selectedResponse.user_email} &nbsp;·&nbsp;
                                         <span style={{ color: '#b89b2d', fontWeight: 'bold' }}>Eneatipo {selectedResponse.enneatype}</span> &nbsp;·&nbsp;
                                         Test de {selectedResponse.test_type} preguntas
@@ -7091,7 +7112,7 @@ const Admin = () => {
                             </div>
                         </div>
                         <div className="admin-confirm-summary">
-                            <div><strong>Participante:</strong> {workshopToDelete.full_name || 'Sin nombre'}</div>
+                            <div><strong>Participante:</strong> {formatPersonName(workshopToDelete.full_name, 'Sin nombre')}</div>
                             <div><strong>Correo:</strong> {workshopToDelete.email || '-'}</div>
                             <div><strong>Taller:</strong> {workshopToDelete.workshop_name || 'Taller Eneagrama'}</div>
                             <div>
@@ -7149,7 +7170,7 @@ const Admin = () => {
                         <div className="admin-confirm-preview-list">
                             {duplicatesCleanupTarget.rows.slice(0, 8).map((r) => (
                                 <div key={r.id} className="admin-confirm-preview-row">
-                                    <span><strong>{r.full_name || r.email || 'Sin nombre'}</strong> · {r.workshop_name || 'Taller'}</span>
+                                    <span><strong>{formatPersonName(r.full_name, r.email || 'Sin nombre')}</strong> · {r.workshop_name || 'Taller'}</span>
                                     <span className="admin-confirm-preview-date">
                                         {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}
                                     </span>
@@ -7194,7 +7215,7 @@ const Admin = () => {
                     >
                         <div className="admin-confirm-head" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
                             <div>
-                                <h3 style={{ margin: 0 }}>Lectura Integrada — {selectedFinanzasReport.nombre}</h3>
+                                <h3 style={{ margin: 0 }}>Lectura Integrada — {formatPersonName(selectedFinanzasReport.nombre)}</h3>
                                 <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: '#64748b' }}>{selectedFinanzasReport.email}</p>
                             </div>
                             <button
@@ -7231,7 +7252,7 @@ const Admin = () => {
                         <div className="admin-confirm-head" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
                             <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                                    <h3 style={{ margin: 0 }}>{selectedContact.full_name || 'Sin nombre'}</h3>
+                                    <h3 style={{ margin: 0 }}>{formatPersonName(selectedContact.full_name, 'Sin nombre')}</h3>
                                     <span className={`admin-status-dot-badge ${selectedContact.is_customer ? 'approved' : 'neutral'}`}>
                                         <span className="dot" />
                                         {selectedContact.is_customer ? 'Cliente' : 'Lead'}
