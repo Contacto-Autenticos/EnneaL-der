@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import { executiveKitData } from '../data/executiveKitInfo';
-import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, BarChart3, CreditCard, Calendar, Filter, Menu, User, Users, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2, ShieldCheck, AlertTriangle, ArrowRight, Lock, Loader2, Search, Compass } from 'lucide-react';
+import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, BarChart3, CreditCard, Calendar, Filter, Menu, User, Users, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2, ShieldCheck, AlertTriangle, ArrowRight, Lock, Loader2, Search, Compass, Layers, UserPlus, Wallet, Radar, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import ExecutiveKitTemplate from '../components/ExecutiveKitTemplate';
@@ -14,7 +14,7 @@ import {
     XAxis, YAxis, CartesianGrid, Tooltip, Legend
 } from 'recharts';
 import { questions as staticQuestions } from '../data/questions';
-import { fascinantesDomains, fascinantesInterpretations } from '../data/fascinantesData';
+import { fascinantesInterpretations } from '../data/fascinantesData';
 import { calculateDomainScores, getExpertAnalysis, DOMAIN_STYLES } from '../utils/fascinantesUtils';
 import './Test360Espejo.css';
 import './Test360Facilitador.css';
@@ -39,9 +39,71 @@ const Admin = () => {
     const [activeSection, setActiveSection] = useState('inscripciones');
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-    const [preguntasOpen, setPreguntasOpen] = useState(false);
-    const [respuestasOpen, setRespuestasOpen] = useState(false);
-    const [expandedProgram, setExpandedProgram] = useState(null);
+    const [openGroup, setOpenGroup] = useState(null);
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+        try {
+            return localStorage.getItem('admin_sidebar_collapsed') === 'true';
+        } catch {
+            return false;
+        }
+    });
+
+    const toggleSidebarCollapsed = () => {
+        setIsSidebarCollapsed((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem('admin_sidebar_collapsed', String(next));
+            } catch {
+                // ignorar
+            }
+            if (next) setIsUserMenuOpen(false);
+            return next;
+        });
+    };
+
+    const selectSection = (id) => {
+        setActiveSection(id);
+        setIsMobileSidebarOpen(false);
+    };
+
+    const toggleAccordion = (group) => {
+        if (isSidebarCollapsed && window.innerWidth > 1000) {
+            setIsSidebarCollapsed(false);
+            try {
+                localStorage.setItem('admin_sidebar_collapsed', 'false');
+            } catch {
+                // ignorar
+            }
+            setOpenGroup(group);
+        } else {
+            setOpenGroup((prev) => (prev === group ? null : group));
+        }
+    };
+
+    const handleUserBarClick = () => {
+        if (isSidebarCollapsed && window.innerWidth > 1000) {
+            setIsSidebarCollapsed(false);
+            try {
+                localStorage.setItem('admin_sidebar_collapsed', 'false');
+            } catch {
+                // ignorar
+            }
+            setIsUserMenuOpen(true);
+        } else {
+            setIsUserMenuOpen((prev) => !prev);
+        }
+    };
+
+    const isDominiosActive = activeSection === 'fascinantes-registrados' || activeSection === 'fascinantes-anonimos';
+    const isEneagramaActive = [
+        'respuestas-inicial',
+        'respuestas-avanzado',
+        'graficas',
+        'preguntas-inicial',
+        'preguntas-avanzado',
+        'plan',
+    ].includes(activeSection);
+    const isOperacionActive = activeSection === 'codigos' || activeSection === 'cupones' || activeSection === 'afiliados';
     const [codes, setCodes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [generating, setGenerating] = useState(false);
@@ -96,7 +158,6 @@ const Admin = () => {
     const [loadingFinanzas, setLoadingFinanzas] = useState(false);
     const [filterFinanzasSearch, setFilterFinanzasSearch] = useState('');
     const [selectedFinanzasReport, setSelectedFinanzasReport] = useState(null);
-    const [deletingFinanzasEmail, setDeletingFinanzasEmail] = useState(null);
 
     // Fascinantes PDF Report State
     const [pdfReportUser, setPdfReportUser] = useState(null);
@@ -147,6 +208,9 @@ const Admin = () => {
     const [loadingTransactions, setLoadingTransactions] = useState(false);
     const [dateFrom, setDateFrom] = useState('');
     const [dateTo, setDateTo] = useState('');
+    const [filterTxSearch, setFilterTxSearch] = useState('');
+    const [filterTxStatus, setFilterTxStatus] = useState('');
+    const [filterTxProject, setFilterTxProject] = useState('');
     const [allCodeUsages, setAllCodeUsages] = useState([]);
     const [selectedCodeForUsages, setSelectedCodeForUsages] = useState(null);
 
@@ -161,17 +225,68 @@ const Admin = () => {
     const [filterSesionesSearch, setFilterSesionesSearch] = useState('');
     const [filterBusinessSearch, setFilterBusinessSearch] = useState('');
     const [filterCodesSearch, setFilterCodesSearch] = useState('');
+    const [filterCodesStatus, setFilterCodesStatus] = useState('');
+    const [filterCouponsSearch, setFilterCouponsSearch] = useState('');
+    const [filterCouponsStatus, setFilterCouponsStatus] = useState('');
+    const [filterAffiliatesSearch, setFilterAffiliatesSearch] = useState('');
+    const [filterAffiliatesStatus, setFilterAffiliatesStatus] = useState('');
+    const [filterFascinantesSearch, setFilterFascinantesSearch] = useState('');
     const [workshopToDelete, setWorkshopToDelete] = useState(null);
     const [deletingWorkshop, setDeletingWorkshop] = useState(false);
     const [duplicatesCleanupTarget, setDuplicatesCleanupTarget] = useState(null);
     const [cleaningDuplicates, setCleaningDuplicates] = useState(false);
     const [workshopActionMsg, setWorkshopActionMsg] = useState('');
+    const [deleteTarget, setDeleteTarget] = useState(null);
+    const [deletingRecord, setDeletingRecord] = useState(false);
+    const [adminToast, setAdminToast] = useState(null);
+    const adminToastTimerRef = React.useRef(null);
+
+    const showAdminToast = (text, type = 'success') => {
+        if (adminToastTimerRef.current) clearTimeout(adminToastTimerRef.current);
+        setAdminToast({ text, type });
+        adminToastTimerRef.current = setTimeout(() => setAdminToast(null), 4500);
+    };
+
+    const handleConfirmDeleteRecord = async () => {
+        if (!deleteTarget?.table || !deleteTarget?.matchCol) return;
+        setDeletingRecord(true);
+        try {
+            if (Array.isArray(deleteTarget.secondaryDeletes)) {
+                for (const sec of deleteTarget.secondaryDeletes) {
+                    const { error: secError } = await supabase
+                        .from(sec.table)
+                        .delete()
+                        .eq(sec.matchCol, sec.matchVal);
+                    if (secError) throw secError;
+                }
+            }
+            const { data, error } = await supabase
+                .from(deleteTarget.table)
+                .delete()
+                .eq(deleteTarget.matchCol, deleteTarget.matchVal)
+                .select();
+            if (error) throw error;
+            if (!data || data.length === 0) {
+                throw new Error('No se eliminó ningún registro en Supabase. Verifica tu sesión y permisos RLS.');
+            }
+            if (typeof deleteTarget.onDeleted === 'function') {
+                deleteTarget.onDeleted();
+            }
+            const msg = deleteTarget.successMessage || 'Registro eliminado en Supabase.';
+            setDeleteTarget(null);
+            showAdminToast(msg, 'success');
+        } catch (error) {
+            console.error('Error deleting record:', error);
+            showAdminToast(error?.message || 'No se pudo eliminar el registro en Supabase.', 'error');
+        } finally {
+            setDeletingRecord(false);
+        }
+    };
 
     // Chart State
     const [chartPeriod, setChartPeriod] = useState('days7'); // 'days7' | 'week' | 'month' | 'year'
     const [chartData, setChartData] = useState([]);
     const [initialChartData, setInitialChartData] = useState([]);
-    const [loadingChart, setLoadingChart] = useState(false);
 
     useEffect(() => {
         let mounted = true;
@@ -286,26 +401,6 @@ const Admin = () => {
         }
     };
 
-    const handleDeleteFinanzas = async (row) => {
-        if (!row?.email) return;
-        const ok = window.confirm(`¿Eliminar definitivamente el diagnóstico financiero de ${row.nombre || row.email}? Esta acción no se puede deshacer.`);
-        if (!ok) return;
-        setDeletingFinanzasEmail(row.email);
-        try {
-            const { error } = await supabase
-                .from('evaluaciones_finanzas')
-                .delete()
-                .eq('email', row.email);
-            if (error) throw error;
-            setFinanzasResults((prev) => prev.filter((item) => item.email !== row.email));
-        } catch (error) {
-            console.error('Error deleting finanzas row:', error);
-            window.alert('No se pudo eliminar el registro. Verifica permisos RLS en Supabase.');
-        } finally {
-            setDeletingFinanzasEmail(null);
-        }
-    };
-
     const fetchBusinessResults = async () => {
         setLoadingBusiness(true);
         try {
@@ -406,6 +501,97 @@ const Admin = () => {
         const link = document.createElement('a');
         link.href = url;
         link.download = `${filename}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    };
+
+    const resolveTxOrigin = (tr) => {
+        const rawProj = String(tr?.project || '').trim().toLowerCase();
+        const rawProd = String(tr?.product || '').trim();
+        const ref = String(tr?.reference || '').toLowerCase();
+        const txId = String(tr?.transaction_id || '').toLowerCase();
+        const redirect = String(tr?.raw_data?.transaction?.redirect_url || '').toLowerCase();
+        const pkgTitle = String(tr?.raw_data?.packageTitle || '').trim();
+
+        let key = rawProj;
+        if (!key) {
+            if (ref.startsWith('mentoria') || txId.startsWith('mentoria')) key = 'mentorias';
+            else if (ref.startsWith('hqs') || ref.startsWith('taller') || ref.startsWith('genuinos')) key = 'talleres';
+            else if (ref.startsWith('academia') || ref.startsWith('sub-') || ref.startsWith('membresia')) key = 'academia';
+            else if (ref.startsWith('mlt')) key = 'mlt';
+            else if (ref.startsWith('ref-') || redirect.includes('enesencia.autenticos.co')) key = 'enesencia';
+            else key = 'otro';
+        }
+
+        const META = {
+            enesencia: { projectLabel: 'Enesencia', projectClass: 'proj-enesencia' },
+            mentorias: { projectLabel: 'Mentorías', projectClass: 'proj-mentorias' },
+            talleres: { projectLabel: 'Talleres', projectClass: 'proj-talleres' },
+            academia: { projectLabel: 'Academia', projectClass: 'proj-academia' },
+            mlt: { projectLabel: 'MLT', projectClass: 'proj-mlt' },
+            otro: { projectLabel: 'Otro', projectClass: 'proj-otro' },
+        };
+        const chosen = META[key] || META.otro;
+
+        let productLabel = rawProd;
+        if (!productLabel) {
+            if (key === 'mentorias') productLabel = pkgTitle || 'Mentoría';
+            else if (ref.startsWith('ref-autodiag') || redirect.includes('dominios')) productLabel = '6 Dominios';
+            else if (key === 'enesencia') productLabel = 'Eneagrama';
+            else if (key === 'talleres') productLabel = 'Taller';
+            else if (key === 'academia') productLabel = 'Academia';
+            else if (key === 'mlt') productLabel = 'MLT';
+            else productLabel = '';
+        }
+
+        return {
+            projectKey: META[key] ? key : 'otro',
+            projectLabel: chosen.projectLabel,
+            projectClass: chosen.projectClass,
+            productLabel,
+        };
+    };
+
+    const handleDownloadTransactionsExcel = (rows) => {
+        const headers = ['Estado', 'Proyecto', 'Producto', 'Moneda', 'Monto', 'Cliente', 'Correo', 'Medio / Pasarela', 'ID Transacción', 'Referencia', 'Fecha'];
+        const csvLines = [headers.join(';')];
+        rows.forEach((tr) => {
+            const raw = (tr.status || '').toUpperCase();
+            const statusLabel = (raw === 'APPROVED' || raw === 'PAID')
+                ? 'Pagada'
+                : (raw === 'PENDING' || raw === 'IN_PROCESS')
+                    ? 'Pendiente'
+                    : 'Rechazada';
+            const origin = resolveTxOrigin(tr);
+            const amount = Number(tr.amount_in_cents || 0) / 100;
+            const dateStr = tr.created_at
+                ? new Date(tr.created_at).toLocaleString('es-CO', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                })
+                : '';
+            const vals = [
+                statusLabel,
+                origin.projectLabel,
+                origin.productLabel,
+                tr.currency || 'COP',
+                amount,
+                tr.customer_name || '',
+                tr.customer_email || '',
+                tr.payment_method_brand || tr.payment_method_type || '',
+                tr.transaction_id || '',
+                tr.reference || '',
+                dateStr,
+            ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+            csvLines.push(vals.join(';'));
+        });
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Pagos_Transacciones_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -788,21 +974,6 @@ const Admin = () => {
         }
     };
 
-    const handleDeleteCoupon = async (id) => {
-        if (!window.confirm('¿Estás seguro de que deseas eliminar este cupón?')) return;
-        try {
-            const { error } = await supabase
-                .from('coupons')
-                .delete()
-                .eq('id', id);
-            if (error) throw error;
-            fetchCoupons();
-        } catch (error) {
-            console.error('Error deleting coupon:', error);
-            alert('Error al eliminar el cupón.');
-        }
-    };
-
     const fetchWorkshopRegistrations = async () => {
         setLoadingWorkshop(true);
         try {
@@ -878,15 +1049,18 @@ const Admin = () => {
         if (!workshopToDelete?.id) return;
         setDeletingWorkshop(true);
         try {
-            const { error } = await supabase
+            const { data, error } = await supabase
                 .from('workshop_registrations')
                 .delete()
-                .eq('id', workshopToDelete.id);
+                .eq('id', workshopToDelete.id)
+                .select();
 
             if (error) throw error;
+            if (!data || data.length === 0) {
+                throw new Error('No se eliminó ningún registro en Supabase. Verifica tu sesión y permisos RLS.');
+            }
             setWorkshopRegistrations((prev) => prev.filter((item) => item.id !== workshopToDelete.id));
-            setWorkshopActionMsg(`Registro de "${workshopToDelete.full_name || workshopToDelete.email || 'participante'}" eliminado en Supabase.`);
-            setTimeout(() => setWorkshopActionMsg(''), 4500);
+            showAdminToast(`Registro de "${workshopToDelete.full_name || workshopToDelete.email || 'participante'}" eliminado en Supabase.`, 'success');
             setWorkshopToDelete(null);
         } catch (error) {
             console.error('Error eliminando inscripción:', error);
@@ -976,20 +1150,6 @@ const Admin = () => {
             fetchAffiliates();
         } catch (error) {
             console.error('Error toggling affiliate:', error);
-        }
-    };
-
-    const handleDeleteAffiliate = async (id) => {
-        if (!window.confirm('¿Estás seguro de eliminar este código de afiliado?')) return;
-        try {
-            const { error } = await supabase
-                .from('affiliate_codes')
-                .delete()
-                .eq('id', id);
-            if (error) throw error;
-            fetchAffiliates();
-        } catch (error) {
-            console.error('Error deleting affiliate:', error);
         }
     };
 
@@ -1127,6 +1287,7 @@ const Admin = () => {
                 alert('Hubo un error al generar el código. Intenta de nuevo.');
             } else {
                 fetchCodes(); // Refresh list to show the new code at top
+                showAdminToast(`Código "${newCode}" generado.`, 'success');
             }
         } catch (error) {
             console.error('Error:', error);
@@ -1165,13 +1326,6 @@ const Admin = () => {
         } else {
             setExpandedInitialGroup(group);
         }
-    };
-
-    const handleCopyLink = (path) => {
-        const fullLink = `${window.location.origin}${path}`;
-        navigator.clipboard.writeText(fullLink);
-        setCopySuccess(path);
-        setTimeout(() => setCopySuccess(''), 2000);
     };
 
     // Group advanced questions by enneatype
@@ -1802,215 +1956,273 @@ const Admin = () => {
             />
 
             {/* ── SIDEBAR ── */}
-            <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''}`}>
+            <aside className={`admin-sidebar ${isMobileSidebarOpen ? 'open' : ''} ${isSidebarCollapsed ? 'is-collapsed' : ''}`}>
                 <div className="admin-sidebar-brand">
                     <img src="/marca/logo-moneda.png" alt="Auténticos" className="admin-sidebar-logo" />
                     <div className="admin-sidebar-brand-copy">
                         <span className="admin-sidebar-brand-name">ENESENCIA <span>ADMIN</span></span>
                         <span className="admin-sidebar-brand-sub">Gestión de programas</span>
                     </div>
+                    <button
+                        type="button"
+                        className="admin-sidebar-collapse-btn"
+                        onClick={toggleSidebarCollapsed}
+                        title={isSidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
+                        aria-label={isSidebarCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
+                    >
+                        {isSidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+                    </button>
                 </div>
 
-                <nav className="admin-sidebar-nav">
-                    <div className="admin-nav-group-label">Operación</div>
-                    <button className={`admin-nav-item ${activeSection === 'inscripciones' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('inscripciones'); setIsMobileSidebarOpen(false); }}>
-                        <Calendar size={16} /> Inscripciones Taller
-                    </button>
-                    <button className={`admin-nav-item ${activeSection === 'sesiones-info' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('sesiones-info'); setIsMobileSidebarOpen(false); }}>
-                        <Users size={16} /> Sesiones Info MLT
-                    </button>
-                    <button className={`admin-nav-item ${activeSection === 'diagnostico-empresarial' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('diagnostico-empresarial'); setIsMobileSidebarOpen(false); }}>
-                        <BarChart2 size={16} /> Diagnóstico Empr.
-                    </button>
-                    <button className={`admin-nav-item ${activeSection === 'diagnostico-financiero' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('diagnostico-financiero'); setIsMobileSidebarOpen(false); }}>
-                        <DollarSign size={16} /> Diagnóstico Fin.
+                <nav className="admin-sidebar-nav" aria-label="Menú principal">
+                    <div className="admin-nav-group-label">Diagnósticos y tests</div>
+                    <button
+                        type="button"
+                        title="Test 360"
+                        className={`admin-nav-item ${activeSection === 'test-360' ? 'active' : ''}`}
+                        onClick={() => selectSection('test-360')}
+                    >
+                        <Radar size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Test 360</span>
                     </button>
                     <button
                         type="button"
-                        className={`admin-nav-item admin-nav-item-360 ${activeSection === 'test-360' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('test-360'); setIsMobileSidebarOpen(false); }}
+                        title="Empresarial"
+                        className={`admin-nav-item ${activeSection === 'diagnostico-empresarial' ? 'active' : ''}`}
+                        onClick={() => selectSection('diagnostico-empresarial')}
                     >
-                        <Compass size={16} /> Panel Test 360
+                        <Building2 size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Empresarial</span>
                     </button>
-
-                    <div className="admin-nav-group-label">Accesos y enlaces</div>
-                    <button className={`admin-nav-item ${activeSection === 'codigos' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('codigos'); setIsMobileSidebarOpen(false); }}>
-                        <Key size={16} /> Códigos de acceso
-                    </button>
-                    <button className={`admin-nav-item ${activeSection === 'compartir' ? 'active' : ''}`}
-                        onClick={() => { setActiveSection('compartir'); setIsMobileSidebarOpen(false); }}>
-                        <Link size={16} /> Links para compartir
-                    </button>
-
-                    <div className="admin-nav-group-label">Programas</div>
-                    <button 
-                        className={`admin-nav-program ${expandedProgram === 'genuinos' ? 'active' : ''}`}
-                        onClick={() => setExpandedProgram(expandedProgram === 'genuinos' ? null : 'genuinos')}
+                    <button
+                        type="button"
+                        title="Financiero"
+                        className={`admin-nav-item ${activeSection === 'diagnostico-financiero' ? 'active' : ''}`}
+                        onClick={() => selectSection('diagnostico-financiero')}
                     >
-                        GENUINOS
-                        <ChevronDown size={14} style={{ transform: expandedProgram === 'genuinos' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                        <Wallet size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Financiero</span>
                     </button>
-                    
-                    {expandedProgram === 'genuinos' && (
-                        <div className="admin-nav-program-content">
-                            <button className={`admin-nav-item ${activeSection === 'cupones' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('cupones'); setIsMobileSidebarOpen(false); }}>
-                                <Ticket size={16} /> Descuentos
-                            </button>
-                            <button className={`admin-nav-item ${activeSection === 'afiliados' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('afiliados'); setIsMobileSidebarOpen(false); }}>
-                                <Plus size={16} /> Afiliados
-                            </button>
-                            <button className={`admin-nav-item ${activeSection === 'plan' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('plan'); setIsMobileSidebarOpen(false); }}>
-                                <Download size={16} /> Plan de acción
-                            </button>
+                    <button
+                        type="button"
+                        title="Liderazgo"
+                        className={`admin-nav-item ${activeSection === 'extraordinarios-liderazgo' ? 'active' : ''}`}
+                        onClick={() => selectSection('extraordinarios-liderazgo')}
+                    >
+                        <Award size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Liderazgo</span>
+                    </button>
 
+                    <button
+                        type="button"
+                        title="6 Dominios"
+                        className={`admin-nav-item ${isDominiosActive ? 'has-active' : ''} ${openGroup === 'dominios' ? 'is-open' : ''}`}
+                        aria-expanded={openGroup === 'dominios'}
+                        onClick={() => toggleAccordion('dominios')}
+                    >
+                        <Layers size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">6 Dominios</span>
+                        <ChevronDown size={14} className="admin-nav-chevron" />
+                    </button>
+                    {(!isSidebarCollapsed || isMobileSidebarOpen) && openGroup === 'dominios' && (
+                        <div className="admin-nav-subitems">
                             <button
-                                className={`admin-nav-item ${activeSection === 'preguntas-inicial' || activeSection === 'preguntas-avanzado' ? 'active' : ''}`}
-                                onClick={() => setPreguntasOpen(o => !o)}>
-                                <HelpCircle size={16} /> Preguntas
-                                <ChevronDown size={15} style={{ transform: preguntasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'fascinantes-registrados' ? 'active' : ''}`}
+                                onClick={() => selectSection('fascinantes-registrados')}
+                            >
+                                Resultados con registro
                             </button>
-                            {preguntasOpen && (
-                                <div className="admin-nav-subitems">
-                                    <button className={`admin-nav-subitem ${activeSection === 'preguntas-inicial' ? 'active' : ''}`}
-                                        onClick={() => { setActiveSection('preguntas-inicial'); setIsMobileSidebarOpen(false); }}>
-                                        Test inicial
-                                    </button>
-                                    <button className={`admin-nav-subitem ${activeSection === 'preguntas-avanzado' ? 'active' : ''}`}
-                                        onClick={() => { setActiveSection('preguntas-avanzado'); setIsMobileSidebarOpen(false); }}>
-                                        Test avanzado
-                                    </button>
-                                </div>
-                            )}
-
                             <button
-                                className={`admin-nav-item ${activeSection === 'respuestas-inicial' || activeSection === 'respuestas-avanzado' ? 'active' : ''}`}
-                                onClick={() => setRespuestasOpen(o => !o)}>
-                                <Lightbulb size={16} /> Respuestas
-                                <ChevronDown size={15} style={{ transform: respuestasOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
-                            </button>
-                            {respuestasOpen && (
-                                <div className="admin-nav-subitems">
-                                    <button className={`admin-nav-subitem ${activeSection === 'respuestas-inicial' ? 'active' : ''}`}
-                                        onClick={() => { setActiveSection('respuestas-inicial'); setIsMobileSidebarOpen(false); }}>
-                                        Test inicial
-                                    </button>
-                                    <button className={`admin-nav-subitem ${activeSection === 'respuestas-avanzado' ? 'active' : ''}`}
-                                        onClick={() => { setActiveSection('respuestas-avanzado'); setIsMobileSidebarOpen(false); }}>
-                                        Test avanzado
-                                    </button>
-                                </div>
-                            )}
-
-                            <button className={`admin-nav-item ${activeSection === 'graficas' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('graficas'); setIsMobileSidebarOpen(false); }}>
-                                <BarChart2 size={16} /> Gráficas
-                            </button>
-                            <button className={`admin-nav-item ${activeSection === 'transacciones' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('transacciones'); setIsMobileSidebarOpen(false); }}>
-                                <CreditCard size={16} /> Transacciones
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'fascinantes-anonimos' ? 'active' : ''}`}
+                                onClick={() => selectSection('fascinantes-anonimos')}
+                            >
+                                Resultados anónimos
                             </button>
                         </div>
                     )}
 
-                    <button 
-                        className={`admin-nav-program ${expandedProgram === 'fascinantes' ? 'active' : ''}`}
-                        onClick={() => setExpandedProgram(expandedProgram === 'fascinantes' ? null : 'fascinantes')}
+                    <button
+                        type="button"
+                        title="Eneagrama"
+                        className={`admin-nav-item ${isEneagramaActive ? 'has-active' : ''} ${openGroup === 'eneagrama' ? 'is-open' : ''}`}
+                        aria-expanded={openGroup === 'eneagrama'}
+                        onClick={() => toggleAccordion('eneagrama')}
                     >
-                        FASCINANTES
-                        <ChevronDown size={14} style={{ transform: expandedProgram === 'fascinantes' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                        <Compass size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Eneagrama</span>
+                        <ChevronDown size={14} className="admin-nav-chevron" />
                     </button>
-                    {expandedProgram === 'fascinantes' && (
-                        <div className="admin-nav-program-content">
-                            <button className={`admin-nav-item ${activeSection === 'fascinantes-anonimos' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('fascinantes-anonimos'); setIsMobileSidebarOpen(false); }}>
-                                <User size={15} /> Usuarios Anónimos
+                    {(!isSidebarCollapsed || isMobileSidebarOpen) && openGroup === 'eneagrama' && (
+                        <div className="admin-nav-subitems">
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'respuestas-inicial' ? 'active' : ''}`}
+                                onClick={() => selectSection('respuestas-inicial')}
+                            >
+                                Resultados test base
                             </button>
-                            <button className={`admin-nav-item ${activeSection === 'fascinantes-registrados' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('fascinantes-registrados'); setIsMobileSidebarOpen(false); }}>
-                                <Users size={15} /> Usuarios Registrados
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'respuestas-avanzado' ? 'active' : ''}`}
+                                onClick={() => selectSection('respuestas-avanzado')}
+                            >
+                                Resultados avanzado
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'graficas' ? 'active' : ''}`}
+                                onClick={() => selectSection('graficas')}
+                            >
+                                Métricas y gráficas
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'preguntas-inicial' ? 'active' : ''}`}
+                                onClick={() => selectSection('preguntas-inicial')}
+                            >
+                                Preguntas test base
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'preguntas-avanzado' ? 'active' : ''}`}
+                                onClick={() => selectSection('preguntas-avanzado')}
+                            >
+                                Preguntas avanzado
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'plan' ? 'active' : ''}`}
+                                onClick={() => selectSection('plan')}
+                            >
+                                PDF Plan de acción
                             </button>
                         </div>
                     )}
 
-                    <button 
-                        className={`admin-nav-program ${expandedProgram === 'extraordinarios' ? 'active' : ''}`}
-                        onClick={() => setExpandedProgram(expandedProgram === 'extraordinarios' ? null : 'extraordinarios')}
+                    <div className="admin-nav-group-label">Operación</div>
+                    <button
+                        type="button"
+                        title="Accesos y descuentos"
+                        className={`admin-nav-item ${isOperacionActive ? 'has-active' : ''} ${openGroup === 'operacion' ? 'is-open' : ''}`}
+                        aria-expanded={openGroup === 'operacion'}
+                        onClick={() => toggleAccordion('operacion')}
                     >
-                        EXTRAORDINARIOS
-                        <ChevronDown size={14} style={{ transform: expandedProgram === 'extraordinarios' ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', marginLeft: 'auto' }} />
+                        <Key size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Accesos y descuentos</span>
+                        <ChevronDown size={14} className="admin-nav-chevron" />
                     </button>
-                    {expandedProgram === 'extraordinarios' && (
-                        <div className="admin-nav-program-content">
-                            <button className={`admin-nav-item ${activeSection === 'extraordinarios-liderazgo' ? 'active' : ''}`}
-                                onClick={() => { setActiveSection('extraordinarios-liderazgo'); setIsMobileSidebarOpen(false); }}>
-                                <Award size={16} /> Test de Liderazgo
+                    {(!isSidebarCollapsed || isMobileSidebarOpen) && openGroup === 'operacion' && (
+                        <div className="admin-nav-subitems">
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'codigos' ? 'active' : ''}`}
+                                onClick={() => selectSection('codigos')}
+                            >
+                                Códigos de acceso
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'cupones' ? 'active' : ''}`}
+                                onClick={() => selectSection('cupones')}
+                            >
+                                Cupones · Eneagrama
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'afiliados' ? 'active' : ''}`}
+                                onClick={() => selectSection('afiliados')}
+                            >
+                                Afiliados · Eneagrama
                             </button>
                         </div>
                     )}
 
-                    <button 
-                        className={`admin-nav-program admin-nav-program-muted ${expandedProgram === 'trascendentes' ? 'active' : ''}`}
-                        onClick={() => setExpandedProgram(expandedProgram === 'trascendentes' ? null : 'trascendentes')}
+                    <div className="admin-nav-group-label">Eventos y sesiones</div>
+                    <button
+                        type="button"
+                        title="Taller Haz que Suceda"
+                        className={`admin-nav-item ${activeSection === 'inscripciones' ? 'active' : ''}`}
+                        onClick={() => selectSection('inscripciones')}
                     >
-                        <span>TRASCENDENTES</span>
-                        <span className="admin-nav-soon-pill">Pronto</span>
+                        <Calendar size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Taller Haz que Suceda</span>
                     </button>
-                    {expandedProgram === 'trascendentes' && (
-                        <div className="admin-nav-program-content placeholder">
-                            <span>Módulo en preparación.</span>
-                        </div>
-                    )}
+                    <button
+                        type="button"
+                        title="Sesiones Info MLT"
+                        className={`admin-nav-item ${activeSection === 'sesiones-info' ? 'active' : ''}`}
+                        onClick={() => selectSection('sesiones-info')}
+                    >
+                        <Users size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Sesiones Info MLT</span>
+                    </button>
 
-                    <button 
-                        className={`admin-nav-program admin-nav-program-muted ${expandedProgram === 'conscientes' ? 'active' : ''}`}
-                        onClick={() => setExpandedProgram(expandedProgram === 'conscientes' ? null : 'conscientes')}
+                    <div className="admin-nav-group-label">Finanzas</div>
+                    <button
+                        type="button"
+                        title="Pagos"
+                        className={`admin-nav-item ${activeSection === 'transacciones' ? 'active' : ''}`}
+                        onClick={() => selectSection('transacciones')}
                     >
-                        <span>CONSCIENTES</span>
-                        <span className="admin-nav-soon-pill">Pronto</span>
+                        <CreditCard size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Pagos</span>
                     </button>
-                    {expandedProgram === 'conscientes' && (
-                        <div className="admin-nav-program-content placeholder">
-                            <span>Módulo en preparación.</span>
-                        </div>
-                    )}
+
+                    <div className="admin-nav-group-label">Compartir</div>
+                    <button
+                        type="button"
+                        title="Enlaces directos"
+                        className={`admin-nav-item ${activeSection === 'compartir' ? 'active' : ''}`}
+                        onClick={() => selectSection('compartir')}
+                    >
+                        <Link size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Enlaces directos</span>
+                    </button>
                 </nav>
 
-                <div 
-                    className="admin-sidebar-user-info" 
-                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                    title={adminEmail || 'Administrador'}
-                >
-                    <div className="admin-sidebar-avatar">
-                        {adminEmail ? adminEmail.charAt(0).toUpperCase() : 'A'}
+                <div className="admin-sidebar-footer">
+                    {isUserMenuOpen && (!isSidebarCollapsed || isMobileSidebarOpen) && (
+                        <div className="admin-sidebar-user-menu">
+                            <button type="button" onClick={handleSubscribeToPush} className="admin-sidebar-logout admin-sidebar-action-alert">
+                                <Bell size={15} /> Suscribirse a alertas
+                            </button>
+                            <button type="button" onClick={() => navigate('/')} className="admin-sidebar-logout admin-sidebar-action-home">
+                                <Home size={15} /> Volver al portal
+                            </button>
+                            <button type="button" onClick={handleLogout} className="admin-sidebar-logout admin-sidebar-logout-danger">
+                                <LogOut size={15} /> Cerrar sesión
+                            </button>
+                        </div>
+                    )}
+
+                    <div
+                        className="admin-sidebar-user-info"
+                        role="button"
+                        tabIndex={0}
+                        onClick={handleUserBarClick}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleUserBarClick();
+                            }
+                        }}
+                        title={adminEmail || 'Administrador'}
+                    >
+                        <div className="admin-sidebar-avatar">
+                            {adminEmail ? adminEmail.charAt(0).toUpperCase() : 'A'}
+                        </div>
+                        <div className="admin-sidebar-user-meta">
+                            <div className="admin-sidebar-user-label">Administrador</div>
+                            <div className="admin-sidebar-user-email">{adminEmail || 'Administrador'}</div>
+                        </div>
+                        <ChevronDown
+                            size={15}
+                            className={`admin-sidebar-user-chevron ${isUserMenuOpen ? 'is-open' : ''}`}
+                        />
                     </div>
-                    <div className="admin-sidebar-user-meta">
-                        <div className="admin-sidebar-user-label">Administrador</div>
-                        <div className="admin-sidebar-user-email">{adminEmail || 'Administrador'}</div>
-                    </div>
-                    <ChevronDown size={15} style={{ transform: isUserMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s', color: '#94a3b8', flexShrink: 0 }} />
                 </div>
-                
-                {isUserMenuOpen && (
-                    <div className="admin-sidebar-user-menu">
-                        <button onClick={handleSubscribeToPush} className="admin-sidebar-logout admin-sidebar-action-alert">
-                            <Bell size={15} /> Suscribirse a alertas
-                        </button>
-                        <button onClick={() => navigate('/')} className="admin-sidebar-logout admin-sidebar-action-home">
-                            <Home size={15} /> Volver al portal
-                        </button>
-                        <button onClick={handleLogout} className="admin-sidebar-logout admin-sidebar-logout-danger">
-                            <LogOut size={15} /> Cerrar sesión
-                        </button>
-                    </div>
-                )}
             </aside>
 
             {/* ── MAIN CONTENT ── */}
@@ -2080,13 +2292,14 @@ const Admin = () => {
                                         <th>Correo</th>
                                         <th>Teléfono</th>
                                         <th style={{ textAlign: 'center' }}>Reporte</th>
+                                        <th style={{ textAlign: 'center' }}>Acción</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     {loadingBusiness ? (
-                                        <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>Cargando diagnósticos...</td></tr>
+                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>Cargando diagnósticos...</td></tr>
                                     ) : filteredBiz.length === 0 ? (
-                                        <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado registros.</td></tr>
+                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado registros.</td></tr>
                                     ) : (
                                         filteredBiz.map((r) => {
                                             const waHref = buildWhatsAppHref(r.phone);
@@ -2130,6 +2343,29 @@ const Admin = () => {
                                                         {isGeneratingBusinessPdf === r.id ? <RefreshCw size={14} className="spinning" /> : <Download size={14} />} PDF
                                                     </button>
                                                 </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        title="Eliminar diagnóstico en Supabase"
+                                                        aria-label={`Eliminar diagnóstico de ${r.company_name || r.email || 'empresa'}`}
+                                                        onClick={() => setDeleteTarget({
+                                                            table: 'business_diagnostics',
+                                                            matchCol: 'id',
+                                                            matchVal: r.id,
+                                                            title: 'Eliminar diagnóstico empresarial',
+                                                            details: [
+                                                                { label: 'Empresa', value: r.company_name || '-' },
+                                                                { label: 'Solicitante', value: `${r.resp_name || ''} ${r.resp_lastname || ''}`.trim() || '-' },
+                                                                { label: 'Correo', value: r.email || '-' },
+                                                            ],
+                                                            successMessage: `Diagnóstico de "${r.company_name || r.email}" eliminado en Supabase.`,
+                                                            onDeleted: () => setBusinessResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                        })}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </td>
                                             </tr>
                                             );
                                         })
@@ -2156,15 +2392,37 @@ const Admin = () => {
                                             <div className="mobile-card-detail-item"><Mail size={14}/> <span>{r.email}</span></div>
                                             <div className="mobile-card-detail-item"><Phone size={14}/> <span>{r.phone}</span></div>
                                         </div>
-                                        <div className="mobile-card-actions">
+                                        <div className="mobile-card-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                             <button 
                                                 onClick={() => handleDownloadBusinessPdf(r)}
                                                 className="admin-btn-gold-sm"
                                                 disabled={isGeneratingBusinessPdf === r.id}
-                                                style={{ width: '100%', justifyContent: 'center', height: '38px' }}
+                                                style={{ flex: 1, justifyContent: 'center', height: '38px' }}
                                             >
                                                 {isGeneratingBusinessPdf === r.id ? <RefreshCw size={14} className="spinning" /> : <Download size={14} />} 
                                                 Descargar PDF
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="admin-btn-delete-icon"
+                                                style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                title="Eliminar diagnóstico en Supabase"
+                                                aria-label={`Eliminar diagnóstico de ${r.company_name || r.email || 'empresa'}`}
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'business_diagnostics',
+                                                    matchCol: 'id',
+                                                    matchVal: r.id,
+                                                    title: 'Eliminar diagnóstico empresarial',
+                                                    details: [
+                                                        { label: 'Empresa', value: r.company_name || '-' },
+                                                        { label: 'Solicitante', value: `${r.resp_name || ''} ${r.resp_lastname || ''}`.trim() || '-' },
+                                                        { label: 'Correo', value: r.email || '-' },
+                                                    ],
+                                                    successMessage: `Diagnóstico de "${r.company_name || r.email}" eliminado en Supabase.`,
+                                                    onDeleted: () => setBusinessResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                })}
+                                            >
+                                                <Trash2 size={15} />
                                             </button>
                                         </div>
                                     </div>
@@ -2320,9 +2578,20 @@ const Admin = () => {
                                                     <button
                                                         type="button"
                                                         className="admin-btn-delete-icon"
-                                                        title="Eliminar registro"
-                                                        disabled={deletingFinanzasEmail === r.email}
-                                                        onClick={() => handleDeleteFinanzas(r)}
+                                                        title="Eliminar registro en Supabase"
+                                                        aria-label={`Eliminar diagnóstico financiero de ${r.nombre || r.email}`}
+                                                        onClick={() => setDeleteTarget({
+                                                            table: 'evaluaciones_finanzas',
+                                                            matchCol: r.id ? 'id' : 'email',
+                                                            matchVal: r.id || r.email,
+                                                            title: 'Eliminar diagnóstico financiero',
+                                                            details: [
+                                                                { label: 'Nombre', value: r.nombre || 'Sin nombre' },
+                                                                { label: 'Correo', value: r.email || '-' },
+                                                            ],
+                                                            successMessage: `Diagnóstico financiero de "${r.nombre || r.email}" eliminado en Supabase.`,
+                                                            onDeleted: () => setFinanzasResults((prev) => prev.filter((item) => (r.id ? item.id !== r.id : item.email !== r.email))),
+                                                        })}
                                                     >
                                                         <Trash2 size={15} />
                                                     </button>
@@ -2348,9 +2617,20 @@ const Admin = () => {
                                             <button
                                                 type="button"
                                                 className="admin-btn-delete-icon"
-                                                title="Eliminar registro"
-                                                disabled={deletingFinanzasEmail === r.email}
-                                                onClick={() => handleDeleteFinanzas(r)}
+                                                title="Eliminar registro en Supabase"
+                                                aria-label={`Eliminar diagnóstico financiero de ${r.nombre || r.email}`}
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'evaluaciones_finanzas',
+                                                    matchCol: r.id ? 'id' : 'email',
+                                                    matchVal: r.id || r.email,
+                                                    title: 'Eliminar diagnóstico financiero',
+                                                    details: [
+                                                        { label: 'Nombre', value: r.nombre || 'Sin nombre' },
+                                                        { label: 'Correo', value: r.email || '-' },
+                                                    ],
+                                                    successMessage: `Diagnóstico financiero de "${r.nombre || r.email}" eliminado en Supabase.`,
+                                                    onDeleted: () => setFinanzasResults((prev) => prev.filter((item) => (r.id ? item.id !== r.id : item.email !== r.email))),
+                                                })}
                                             >
                                                 <Trash2 size={14} />
                                             </button>
@@ -2395,202 +2675,263 @@ const Admin = () => {
                 })()}
 
                 {/* ── SECTION: Códigos de acceso ── */}
-                {activeSection === 'codigos' && (
-                    <div className="admin-card">
-                        <div className="admin-card-header">
-                            <h2><Key size={20} /> Códigos de acceso</h2>
-                        </div>
-                        <div className="code-generator-section">
-                            <div className="code-gen-row">
-                                <label className="code-gen-label">
-                                    <input 
-                                        type="checkbox" 
-                                        checked={isMultiUse} 
-                                        onChange={(e) => setIsMultiUse(e.target.checked)}
-                                        style={{ width: '20px', height: '20px', accentColor: '#b89b2d' }}
-                                    />
-                                    <span>Código Multiuso (Evento)</span>
-                                </label>
+                {activeSection === 'codigos' && (() => {
+                    const getCodeStatus = (item) => {
+                        const isDeactivated = item.expires_at && item.expires_at.startsWith('2020-01-01');
+                        const isExpired = item.expires_at && new Date(item.expires_at) < new Date() && !isDeactivated;
+                        if (isDeactivated) return { status: 'expired', label: 'Inactivo', badgeClass: 'expired', isDeactivated, isExpired: true };
+                        if (!item.is_multi_use && item.is_used) return { status: 'used', label: 'Usado', badgeClass: 'neutral', isDeactivated: false, isExpired };
+                        if (isExpired) return { status: 'expired', label: 'Expirado', badgeClass: 'expired', isDeactivated: false, isExpired: true };
+                        return { status: 'available', label: 'Disponible', badgeClass: 'approved', isDeactivated: false, isExpired: false };
+                    };
 
-                                <div className="code-gen-expiry">
-                                    <span style={{ color: '#002855', fontSize: '0.95rem', fontWeight: '600' }}>Fecha de caducidad (Opcional):</span>
-                                    <input 
-                                        type="datetime-local" 
+                    const formatProgramLabel = (prog) => {
+                        if (!prog) return null;
+                        if (prog === 'Genuinos') return { label: 'Eneagrama', cls: 'eneagrama' };
+                        if (prog === 'Fascinantes') return { label: '6 Dominios', cls: 'dominios' };
+                        return { label: prog, cls: '' };
+                    };
+
+                    const enrichedCodes = codes.map((item) => ({
+                        item,
+                        meta: getCodeStatus(item),
+                        progInfo: formatProgramLabel(item.used_in_program),
+                        usages: allCodeUsages.filter((u) => u.code === item.code),
+                    }));
+
+                    const availableCount = enrichedCodes.filter((c) => c.meta.status === 'available').length;
+                    const usedCount = enrichedCodes.filter((c) => c.meta.status === 'used').length;
+                    const expiredCount = enrichedCodes.filter((c) => c.meta.status === 'expired').length;
+
+                    const qCode = filterCodesSearch.trim().toLowerCase();
+                    const filteredCodes = enrichedCodes.filter(({ item, meta, progInfo }) => {
+                        if (filterCodesStatus && meta.status !== filterCodesStatus) return false;
+                        if (!qCode) return true;
+                        return `${item.code || ''} ${item.used_by || ''} ${item.used_in_program || ''} ${progInfo?.label || ''}`.toLowerCase().includes(qCode);
+                    });
+
+                    return (
+                    <div className="admin-card">
+                        <div className="admin-card-header responses-header-flex">
+                            <h2><Key size={20} /> Códigos de acceso · Eneagrama y 6 Dominios</h2>
+                            <div className="header-actions-group">
+                                <span className="registros-badge">
+                                    {qCode || filterCodesStatus ? `${filteredCodes.length} / ${codes.length}` : `${codes.length}`} códigos
+                                </span>
+                                <button onClick={fetchCodes} className="btn-refresh-boxed" disabled={loading} title="Actualizar">
+                                    <RefreshCw size={16} className={loading ? 'spinning' : ''} />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="admin-code-gen-bar">
+                            <div className="admin-code-gen-controls">
+                                <div className="admin-segmented-toggle" role="group" aria-label="Tipo de código">
+                                    <button
+                                        type="button"
+                                        className={`admin-segmented-btn ${!isMultiUse ? 'active' : ''}`}
+                                        onClick={() => setIsMultiUse(false)}
+                                    >
+                                        Uso único
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-segmented-btn ${isMultiUse ? 'active' : ''}`}
+                                        onClick={() => setIsMultiUse(true)}
+                                    >
+                                        Multiuso (evento)
+                                    </button>
+                                </div>
+
+                                <label className="admin-code-gen-expiry">
+                                    <span>Caducidad (opcional):</span>
+                                    <input
+                                        type="datetime-local"
                                         value={expirationDate}
                                         onChange={(e) => setExpirationDate(e.target.value)}
-                                        className="select-admin code-gen-date-input"
+                                        className="admin-code-date-input"
                                     />
-                                </div>
+                                </label>
                             </div>
 
-                            <button onClick={handleGenerateCode} disabled={generating} className="btn-generate" style={{ alignSelf: 'flex-start' }}>
-                                <Plus size={22} />
-                                {generating ? 'Generando...' : 'Nuevo código de acceso'}
+                            <button
+                                type="button"
+                                onClick={handleGenerateCode}
+                                disabled={generating}
+                                className="admin-btn-gold-sm admin-code-gen-submit"
+                                style={{ height: '38px', padding: '0 16px' }}
+                            >
+                                <Plus size={16} />
+                                {generating ? 'Generando...' : 'Nuevo código'}
                             </button>
                         </div>
 
-                        <div className="codes-list-container">
-                            <div className="codes-list-header">
-                                <h3>Últimos códigos <span className="admin-count-hint">({codes.length} en total)</span></h3>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
-                                    <div className="admin-search-box" style={{ width: '270px', flex: '0 1 270px' }}>
-                                        <Search size={14} />
-                                        <input
-                                            type="text"
-                                            placeholder="Buscar código, correo o programa..."
-                                            value={filterCodesSearch}
-                                            onChange={(e) => setFilterCodesSearch(e.target.value)}
-                                        />
-                                        {filterCodesSearch && (
-                                            <button type="button" className="admin-search-clear" onClick={() => setFilterCodesSearch('')} aria-label="Limpiar búsqueda">
-                                                <X size={13} />
-                                            </button>
-                                        )}
-                                    </div>
-                                    <button onClick={fetchCodes} className="btn-refresh-boxed" disabled={loading} title="Actualizar" style={{ flexShrink: 0 }}>
-                                        <RefreshCw size={16} className={loading ? 'spinning' : ''} />
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar código, correo o programa..."
+                                    value={filterCodesSearch}
+                                    onChange={(e) => setFilterCodesSearch(e.target.value)}
+                                />
+                                {filterCodesSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterCodesSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
                                     </button>
-                                </div>
+                                )}
                             </div>
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '460px' }}>
-                                <table className="codes-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Código</th>
-                                            <th style={{ textAlign: 'center' }}>Copiar</th>
-                                            <th>Tipo</th>
-                                            <th>Programa</th>
-                                            <th>Estado / Expiración</th>
-                                            <th>Uso / Correo</th>
-                                            <th>Fecha Uso</th>
-                                            <th style={{ textAlign: 'center' }}>Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(() => {
-                                            const qCode = filterCodesSearch.trim().toLowerCase();
-                                            const filteredCodes = codes.filter((item) => {
-                                                if (!qCode) return true;
-                                                return `${item.code || ''} ${item.used_by || ''} ${item.used_in_program || ''}`.toLowerCase().includes(qCode);
-                                            });
-                                            if (filteredCodes.length === 0) {
-                                                return (
-                                                    <tr><td colSpan="8" style={{ textAlign: 'center', padding: '18px' }}>
-                                                        {loading ? 'Cargando...' : 'No hay códigos que coincidan.'}
-                                                    </td></tr>
-                                                );
-                                            }
-                                            return filteredCodes.slice(0, qCode ? 100 : 50).map((item) => {
-                                                const usages = allCodeUsages.filter(u => u.code === item.code);
+                            <div className="admin-filter-pills" role="group" aria-label="Filtrar por estado">
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCodesStatus === '' ? 'active' : ''}`}
+                                    onClick={() => setFilterCodesStatus('')}
+                                >
+                                    Todos ({codes.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCodesStatus === 'available' ? 'active' : ''}`}
+                                    onClick={() => setFilterCodesStatus('available')}
+                                >
+                                    Disponibles ({availableCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCodesStatus === 'used' ? 'active' : ''}`}
+                                    onClick={() => setFilterCodesStatus('used')}
+                                >
+                                    Usados ({usedCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCodesStatus === 'expired' ? 'active' : ''}`}
+                                    onClick={() => setFilterCodesStatus('expired')}
+                                >
+                                    Expirados ({expiredCount})
+                                </button>
+                            </div>
+                        </div>
 
-                                                return (
-                                                    <tr key={item.code}>
-                                                        <td className="code-cell">{item.code}</td>
-                                                        <td style={{ textAlign: 'center' }}>
+                        <div className="codes-table-wrapper desktop-table-view admin-table-codes-fullheight">
+                            <table className="codes-table admin-table-codes">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Tipo</th>
+                                        <th>Programa</th>
+                                        <th>Estado</th>
+                                        <th>Uso / Correo</th>
+                                        <th>Fecha uso</th>
+                                        <th style={{ textAlign: 'center' }}>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredCodes.length === 0 ? (
+                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '24px' }}>
+                                            {loading ? 'Cargando...' : 'No hay códigos que coincidan.'}
+                                        </td></tr>
+                                    ) : (
+                                        filteredCodes.slice(0, qCode || filterCodesStatus ? 100 : 50).map(({ item, meta, progInfo, usages }) => {
+                                            const usedDate = item.used_at ? new Date(item.used_at) : null;
+                                            return (
+                                                <tr key={item.code}>
+                                                    <td>
+                                                        <div className="admin-code-inline">
+                                                            <span>{item.code}</span>
                                                             <button
+                                                                type="button"
                                                                 onClick={() => {
                                                                     navigator.clipboard.writeText(item.code);
                                                                     setCopySuccess(item.code);
-                                                                    setTimeout(() => setCopySuccess(''), 2000);
+                                                                    setTimeout(() => setCopySuccess(''), 1800);
                                                                 }}
-                                                                className="btn-action-admin"
+                                                                className="admin-copy-inline"
                                                                 title="Copiar código"
-                                                                style={{ color: copySuccess === item.code ? '#4ade80' : '#b89b2d', margin: '0 auto' }}
+                                                                aria-label={`Copiar código ${item.code}`}
                                                             >
-                                                                {copySuccess === item.code ? <CheckCircle2 size={16} /> : <Copy size={16} />}
+                                                                {copySuccess === item.code ? <CheckCircle2 size={14} color="#10b981" /> : <Copy size={14} />}
                                                             </button>
-                                                        </td>
-                                                        <td>
-                                                            <span style={{ 
-                                                                fontSize: '0.75rem', 
-                                                                padding: '2px 8px', 
-                                                                borderRadius: '10px',
-                                                                background: item.is_multi_use ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                                                                color: item.is_multi_use ? '#1e40af' : '#334155',
-                                                                border: item.is_multi_use ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(148, 163, 184, 0.4)',
-                                                                fontWeight: '600'
-                                                            }}>
-                                                                {item.is_multi_use ? 'Multiuso' : 'Único'}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <span className={`admin-type-pill ${item.is_multi_use ? 'multi' : 'single'}`}>
+                                                            {item.is_multi_use ? 'Multiuso' : 'Único'}
+                                                        </span>
+                                                    </td>
+                                                    <td>
+                                                        {progInfo ? (
+                                                            <span className={`admin-program-tag ${progInfo.cls}`}>{progInfo.label}</span>
+                                                        ) : (
+                                                            <span style={{ color: '#94a3b8' }}>-</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        <div className="admin-status-stack">
+                                                            <span className={`admin-status-dot-badge ${meta.badgeClass}`}>
+                                                                <span className="dot" aria-hidden="true" />
+                                                                {meta.label}
                                                             </span>
-                                                        </td>
-                                                        <td>
-                                                            <span style={{ 
-                                                                fontSize: '0.8rem',
-                                                                color: item.used_in_program === 'Fascinantes' ? '#60a5fa' : 
-                                                                       item.used_in_program === 'Genuinos' ? '#ddbe3d' : '#94a3b8',
-                                                                    fontWeight: item.used_in_program ? '600' : '400'
-                                                            }}>
-                                                                {item.used_in_program || '-'}
-                                                            </span>
-                                                        </td>
-                                                        <td>
-                                                            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                                                                {(() => {
-                                                                    const isDeactivated = item.expires_at && item.expires_at.startsWith('2020-01-01');
-                                                                    const isExpired = item.expires_at && new Date(item.expires_at) < new Date() && !isDeactivated;
-                                                                    if (item.is_multi_use) {
-                                                                        return (
-                                                                            <span className={`status-badge ${isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                                                {isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible')}
-                                                                            </span>
-                                                                        );
-                                                                    }
-                                                                    return (
-                                                                        <span className={`status-badge ${item.is_used || isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                                            {item.is_used ? 'Usado' : (isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible'))}
-                                                                        </span>
-                                                                    );
-                                                                })()}
-                                                                {item.expires_at && !item.expires_at.startsWith('2020-01-01') && (
-                                                                    <span style={{ fontSize: '0.7rem', color: new Date(item.expires_at) < new Date() ? '#ef4444' : '#94a3b8' }}>
-                                                                        Exp: {new Date(item.expires_at).toLocaleDateString()}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </td>
-                                                        <td style={{ fontSize: '0.8rem', color: '#111827', fontWeight: '500' }}>
-                                                            {item.is_multi_use ? (
-                                                                <button 
+                                                            {item.expires_at && !meta.isDeactivated && (
+                                                                <span className={`admin-status-exp ${meta.isExpired ? 'expired' : ''}`}>
+                                                                    Exp: {new Date(item.expires_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        {item.is_multi_use ? (
+                                                            usages.length > 0 ? (
+                                                                <button
+                                                                    type="button"
                                                                     onClick={() => setSelectedCodeForUsages(item)}
-                                                                    className="btn-view-usages"
-                                                                    style={{ 
-                                                                        display: 'flex', 
-                                                                        alignItems: 'center', 
-                                                                        gap: '5px',
-                                                                        background: 'none',
-                                                                        border: 'none',
-                                                                        color: '#1e40af',
-                                                                        cursor: 'pointer',
-                                                                        padding: '4px 8px',
-                                                                        borderRadius: '4px',
-                                                                        transition: 'background 0.2s',
-                                                                        fontWeight: '600'
-                                                                    }}
+                                                                    className="admin-usages-btn"
                                                                 >
-                                                                    <User size={14} color="#1e40af" />
+                                                                    <User size={13} />
                                                                     {usages.length} {usages.length === 1 ? 'persona' : 'personas'}
                                                                 </button>
                                                             ) : (
-                                                                item.used_by || '-'
-                                                            )}
-                                                        </td>
-                                                        <td style={{ fontSize: '0.8rem', color: '#111827', fontWeight: item.used_at ? '500' : '400' }}>
-                                                            {item.used_at ? new Date(item.used_at).toLocaleString('es-CO', {
-                                                                day: '2-digit',
-                                                                month: '2-digit',
-                                                                year: 'numeric',
-                                                                hour: '2-digit',
-                                                                minute: '2-digit'
-                                                            }) : '-'}
-                                                        </td>
-                                                        <td style={{ textAlign: 'center' }}>
-                                                            {item.is_multi_use && (!item.expires_at || item.expires_at.startsWith('2020-01-01')) ? (
+                                                                <span className="admin-usages-empty">Sin usos</span>
+                                                            )
+                                                        ) : item.used_by ? (
+                                                            <div className="admin-email-cell">
+                                                                <span>{item.used_by}</span>
                                                                 <button
+                                                                    type="button"
+                                                                    className="admin-copy-inline"
+                                                                    title="Copiar correo"
+                                                                    onClick={() => {
+                                                                        navigator.clipboard.writeText(item.used_by);
+                                                                        setCopySuccess(`code-mail-${item.code}`);
+                                                                        setTimeout(() => setCopySuccess(''), 1800);
+                                                                    }}
+                                                                >
+                                                                    {copySuccess === `code-mail-${item.code}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                </button>
+                                                            </div>
+                                                        ) : (
+                                                            <span style={{ color: '#94a3b8' }}>-</span>
+                                                        )}
+                                                    </td>
+                                                    <td>
+                                                        {usedDate ? (
+                                                            <div className="admin-date-stack">
+                                                                <span>{usedDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                                                                <span>{usedDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
+                                                            </div>
+                                                        ) : (
+                                                            <span style={{ color: '#94a3b8' }}>-</span>
+                                                        )}
+                                                    </td>
+                                                    <td style={{ textAlign: 'center' }}>
+                                                        <div className="admin-row-actions">
+                                                            {item.is_multi_use && (!item.expires_at || meta.isDeactivated) && (
+                                                                <button
+                                                                    type="button"
                                                                     onClick={() => handleToggleMultiUseCode(item.code, !item.expires_at)}
-                                                                    className={`btn-action-admin`}
+                                                                    className="btn-action-admin"
                                                                     title={!item.expires_at ? 'Desactivar código' : 'Activar código'}
-                                                                    style={{ 
-                                                                        margin: '0 auto',
+                                                                    style={{
                                                                         color: !item.expires_at ? '#ef4444' : '#10b981',
                                                                         background: !item.expires_at ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
                                                                         padding: '6px',
@@ -2605,588 +2946,702 @@ const Admin = () => {
                                                                 >
                                                                     {!item.expires_at ? <EyeOff size={16} /> : <Eye size={16} />}
                                                                 </button>
-                                                            ) : '-'}
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            });
-                                        })()}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="mobile-cards-list">
-                                {codes.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
-                                        {loading ? 'Cargando...' : 'No hay códigos.'}
-                                    </div>
-                                ) : (
-                                    codes.slice(0, 50).map((item) => {
-                                        const usages = allCodeUsages.filter(u => u.code === item.code);
-                                        const isDeactivated = item.expires_at && item.expires_at.startsWith('2020-01-01');
-                                        const isExpired = item.expires_at && new Date(item.expires_at) < new Date() && !isDeactivated;
-                                        
-                                        return (
-                                            <div className="mobile-card" key={item.code}>
-                                                <div className="mobile-card-header">
-                                                    <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{item.code}</span>
-                                                    <button
-                                                        onClick={() => {
-                                                            navigator.clipboard.writeText(item.code);
-                                                            setCopySuccess(item.code);
-                                                            setTimeout(() => setCopySuccess(''), 2000);
-                                                        }}
-                                                        className="btn-action-admin"
-                                                        title="Copiar código"
-                                                        style={{ color: copySuccess === item.code ? '#4ade80' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
-                                                    >
-                                                        {copySuccess === item.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
-                                                    </button>
-                                                </div>
-                                                
-                                                <div className="mobile-card-details-row">
-                                                    <span style={{ 
-                                                        fontSize: '0.75rem', padding: '2px 8px', borderRadius: '10px',
-                                                        background: item.is_multi_use ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                                                        color: item.is_multi_use ? '#1e40af' : '#334155',
-                                                        border: item.is_multi_use ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(148, 163, 184, 0.4)',
-                                                        fontWeight: '600'
-                                                    }}>
-                                                        {item.is_multi_use ? 'Multiuso' : 'Único'}
-                                                    </span>
-                                                    
-                                                    {item.is_multi_use ? (
-                                                        <span className={`status-badge ${isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                            {isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible')}
-                                                        </span>
-                                                    ) : (
-                                                        <span className={`status-badge ${item.is_used || isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                            {item.is_used ? 'Usado' : (isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible'))}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <div className="mobile-card-details-row">
-                                                    <div className="mobile-card-detail-item"><Tag size={14}/> <span>{item.used_in_program || 'Sin programa'}</span></div>
-                                                </div>
-
-                                                <div className="mobile-card-details-row">
-                                                    {item.is_multi_use ? (
-                                                        <button onClick={() => setSelectedCodeForUsages(item)} className="btn-view-usages" style={{ background: 'none', border: 'none', color: '#1e40af', padding: 0, fontWeight: '600', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                                            <User size={14} /> {usages.length} {usages.length === 1 ? 'persona' : 'personas'}
-                                                        </button>
-                                                    ) : (
-                                                        <div className="mobile-card-detail-item"><Mail size={14}/> <span>{item.used_by || 'Sin uso'}</span></div>
-                                                    )}
-                                                </div>
-
-                                                {item.used_at && (
-                                                    <div className="mobile-card-details-row">
-                                                        <div className="mobile-card-detail-item"><Calendar size={14}/> <span>Usado: {new Date(item.used_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
-                                                    </div>
-                                                )}
-
-                                                {item.is_multi_use && (!item.expires_at || item.expires_at.startsWith('2020-01-01')) && (
-                                                    <div className="mobile-card-actions">
-                                                        <button onClick={() => handleToggleMultiUseCode(item.code, !item.expires_at)} className={`btn-action-admin`} style={{ color: !item.expires_at ? '#ef4444' : '#10b981', border: 'none', background: 'transparent' }}>
-                                                            {!item.expires_at ? <EyeOff size={18} /> : <Eye size={18} />} <span style={{fontSize: '0.8rem', fontWeight: '500', marginLeft: '4px'}}>{!item.expires_at ? 'Desactivar' : 'Activar'}</span>
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
-                            <div className="mobile-cards-list">
-                                {codes.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
-                                        {loading ? 'Cargando...' : 'No hay códigos.'}
-                                    </div>
-                                ) : (
-                                    codes.slice(0, 50).map((item) => {
-                                        const usages = allCodeUsages.filter(u => u.code === item.code);
-                                        const isDeactivated = item.expires_at && item.expires_at.startsWith('2020-01-01');
-                                        const isExpired = item.expires_at && new Date(item.expires_at) < new Date() && !isDeactivated;
-                                        
-                                        return (
-                                            <div className="mobile-card" key={item.code}>
-                                                <div className="mobile-card-header">
-                                                    <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{item.code}</span>
-                                                    <button
-                                                        onClick={() => {
-                                                            navigator.clipboard.writeText(item.code);
-                                                            setCopySuccess(item.code);
-                                                            setTimeout(() => setCopySuccess(''), 2000);
-                                                        }}
-                                                        className="btn-action-admin"
-                                                        title="Copiar código"
-                                                        style={{ color: copySuccess === item.code ? '#4ade80' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
-                                                    >
-                                                        {copySuccess === item.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
-                                                    </button>
-                                                </div>
-                                                
-                                                <div className="mobile-card-details-row">
-                                                    <span style={{ 
-                                                        fontSize: '0.75rem', padding: '2px 8px', borderRadius: '10px',
-                                                        background: item.is_multi_use ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.15)',
-                                                        color: item.is_multi_use ? '#1e40af' : '#334155',
-                                                        border: item.is_multi_use ? '1px solid rgba(59, 130, 246, 0.4)' : '1px solid rgba(148, 163, 184, 0.4)',
-                                                        fontWeight: '600'
-                                                    }}>
-                                                        {item.is_multi_use ? 'Multiuso' : 'Único'}
-                                                    </span>
-                                                    
-                                                    {item.is_multi_use ? (
-                                                        <span className={`status-badge ${isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                            {isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible')}
-                                                        </span>
-                                                    ) : (
-                                                        <span className={`status-badge ${item.is_used || isExpired || isDeactivated ? 'used' : 'unused'}`}>
-                                                            {item.is_used ? 'Usado' : (isDeactivated ? 'Inactivo' : (isExpired ? 'Expirado' : 'Disponible'))}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                <div className="mobile-card-details-row">
-                                                    <div className="mobile-card-detail-item"><Tag size={14}/> <span>{item.used_in_program || 'Sin programa'}</span></div>
-                                                </div>
-
-                                                <div className="mobile-card-details-row">
-                                                    {item.is_multi_use ? (
-                                                        <button onClick={() => setSelectedCodeForUsages(item)} className="btn-view-usages" style={{ background: 'none', border: 'none', color: '#1e40af', padding: 0, fontWeight: '600', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                                            <User size={14} /> {usages.length} {usages.length === 1 ? 'persona' : 'personas'}
-                                                        </button>
-                                                    ) : (
-                                                        <div className="mobile-card-detail-item"><Mail size={14}/> <span>{item.used_by || 'Sin uso'}</span></div>
-                                                    )}
-                                                </div>
-
-                                                {item.used_at && (
-                                                    <div className="mobile-card-details-row">
-                                                        <div className="mobile-card-detail-item"><Calendar size={14}/> <span>Usado: {new Date(item.used_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
-                                                    </div>
-                                                )}
-
-                                                {item.is_multi_use && (!item.expires_at || item.expires_at.startsWith('2020-01-01')) && (
-                                                    <div className="mobile-card-actions">
-                                                        <button onClick={() => handleToggleMultiUseCode(item.code, !item.expires_at)} className={`btn-action-admin`} style={{ color: !item.expires_at ? '#ef4444' : '#10b981', border: 'none', background: 'transparent' }}>
-                                                            {!item.expires_at ? <EyeOff size={18} /> : <Eye size={18} />} <span style={{fontSize: '0.8rem', fontWeight: '500', marginLeft: '4px'}}>{!item.expires_at ? 'Desactivar' : 'Activar'}</span>
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
+                                                            )}
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-delete-icon"
+                                                                title="Eliminar código en Supabase"
+                                                                aria-label={`Eliminar código ${item.code}`}
+                                                                onClick={() => setDeleteTarget({
+                                                                    table: 'access_codes',
+                                                                    matchCol: 'code',
+                                                                    matchVal: item.code,
+                                                                    secondaryDeletes: [{ table: 'access_code_usages', matchCol: 'code', matchVal: item.code }],
+                                                                    title: 'Eliminar código de acceso',
+                                                                    details: [
+                                                                        { label: 'Código', value: item.code },
+                                                                        { label: 'Tipo', value: item.is_multi_use ? 'Multiuso' : 'Único' },
+                                                                        { label: 'Usos registrados', value: String(usages.length) },
+                                                                    ],
+                                                                    warning: usages.length > 0 ? `También se eliminarán ${usages.length} registro(s) del historial de usos.` : undefined,
+                                                                    successMessage: `Código "${item.code}" eliminado en Supabase.`,
+                                                                    onDeleted: () => {
+                                                                        setCodes((prev) => prev.filter((c) => c.code !== item.code));
+                                                                        setAllCodeUsages((prev) => prev.filter((u) => u.code !== item.code));
+                                                                    },
+                                                                })}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-                )}
-
-                {/* ── SECTION: Cupones de descuento ── */}
-                {activeSection === 'cupones' && (
-                    <div className="admin-card">
-                        <div className="admin-card-header">
-                            <h2><Ticket size={20} /> Descuentos</h2>
-                        </div>
-
-                        <div className="code-generator-section" style={{ background: '#f8fafc', padding: '15px', borderRadius: '12px', marginBottom: '20px' }}>
-                            <form onSubmit={handleCreateCoupon} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                                    <div className="form-group-admin">
-                                        <label>Código</label>
-                                        <div style={{ position: 'relative' }}>
-                                            <input
-                                                type="text"
-                                                value={newCouponCode}
-                                                onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
-                                                placeholder="EJ: PROMO20"
-                                                className="select-admin"
-                                                style={{ background: 'white', padding: '8px', paddingRight: '35px', width: '100%' }}
-                                                required
-                                            />
+                        <div className="mobile-cards-list">
+                            {filteredCodes.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
+                                    {loading ? 'Cargando...' : 'No hay códigos que coincidan.'}
+                                </div>
+                            ) : (
+                                filteredCodes.slice(0, 50).map(({ item, meta, progInfo, usages }) => (
+                                    <div className="mobile-card" key={item.code}>
+                                        <div className="mobile-card-header">
+                                            <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{item.code}</span>
                                             <button
                                                 type="button"
-                                                onClick={() => setNewCouponCode(generateRandomCoupon())}
-                                                title="Generar otro código"
-                                                style={{
-                                                    position: 'absolute',
-                                                    right: '8px',
-                                                    top: '50%',
-                                                    transform: 'translateY(-50%)',
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    cursor: 'pointer',
-                                                    color: '#b89b2d',
-                                                    display: 'flex',
-                                                    alignItems: 'center'
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(item.code);
+                                                    setCopySuccess(item.code);
+                                                    setTimeout(() => setCopySuccess(''), 1800);
                                                 }}
+                                                className="btn-action-admin"
+                                                title="Copiar código"
+                                                style={{ color: copySuccess === item.code ? '#10b981' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
                                             >
-                                                <RefreshCw size={14} />
+                                                {copySuccess === item.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
+                                            </button>
+                                        </div>
+
+                                        <div className="mobile-card-details-row">
+                                            <span className={`admin-type-pill ${item.is_multi_use ? 'multi' : 'single'}`}>
+                                                {item.is_multi_use ? 'Multiuso' : 'Único'}
+                                            </span>
+                                            <span className={`admin-status-dot-badge ${meta.badgeClass}`}>
+                                                <span className="dot" aria-hidden="true" />
+                                                {meta.label}
+                                            </span>
+                                        </div>
+
+                                        <div className="mobile-card-details-row">
+                                            {progInfo ? (
+                                                <span className={`admin-program-tag ${progInfo.cls}`}>{progInfo.label}</span>
+                                            ) : (
+                                                <div className="mobile-card-detail-item"><Tag size={14} /> <span>Sin programa</span></div>
+                                            )}
+                                        </div>
+
+                                        <div className="mobile-card-details-row">
+                                            {item.is_multi_use ? (
+                                                usages.length > 0 ? (
+                                                    <button type="button" onClick={() => setSelectedCodeForUsages(item)} className="admin-usages-btn">
+                                                        <User size={13} /> {usages.length} {usages.length === 1 ? 'persona' : 'personas'}
+                                                    </button>
+                                                ) : (
+                                                    <span className="admin-usages-empty">Sin usos</span>
+                                                )
+                                            ) : (
+                                                <div className="mobile-card-detail-item"><Mail size={14} /> <span>{item.used_by || 'Sin uso'}</span></div>
+                                            )}
+                                        </div>
+
+                                        {item.used_at && (
+                                            <div className="mobile-card-details-row">
+                                                <div className="mobile-card-detail-item"><Calendar size={14} /> <span>Usado: {new Date(item.used_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
+                                            </div>
+                                        )}
+
+                                        <div className="mobile-card-actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                            {item.is_multi_use && (!item.expires_at || meta.isDeactivated) ? (
+                                                <button type="button" onClick={() => handleToggleMultiUseCode(item.code, !item.expires_at)} className="btn-action-admin" style={{ color: !item.expires_at ? '#ef4444' : '#10b981', border: 'none', background: 'transparent', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                                    {!item.expires_at ? <EyeOff size={18} /> : <Eye size={18} />} <span style={{ fontSize: '0.8rem', fontWeight: '500' }}>{!item.expires_at ? 'Desactivar' : 'Activar'}</span>
+                                                </button>
+                                            ) : <span />}
+                                            <button
+                                                type="button"
+                                                className="admin-btn-delete-icon"
+                                                title="Eliminar código en Supabase"
+                                                aria-label={`Eliminar código ${item.code}`}
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'access_codes',
+                                                    matchCol: 'code',
+                                                    matchVal: item.code,
+                                                    secondaryDeletes: [{ table: 'access_code_usages', matchCol: 'code', matchVal: item.code }],
+                                                    title: 'Eliminar código de acceso',
+                                                    details: [
+                                                        { label: 'Código', value: item.code },
+                                                        { label: 'Tipo', value: item.is_multi_use ? 'Multiuso' : 'Único' },
+                                                        { label: 'Usos registrados', value: String(usages.length) },
+                                                    ],
+                                                    warning: usages.length > 0 ? `También se eliminarán ${usages.length} registro(s) del historial de usos.` : undefined,
+                                                    successMessage: `Código "${item.code}" eliminado en Supabase.`,
+                                                    onDeleted: () => {
+                                                        setCodes((prev) => prev.filter((c) => c.code !== item.code));
+                                                        setAllCodeUsages((prev) => prev.filter((u) => u.code !== item.code));
+                                                    },
+                                                })}
+                                            >
+                                                <Trash2 size={15} />
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="form-group-admin">
-                                        <label>% Desc</label>
-                                        <input
-                                            type="number"
-                                            value={newCouponDiscount}
-                                            onChange={(e) => setNewCouponDiscount(e.target.value)}
-                                            placeholder="20"
-                                            className="select-admin"
-                                            style={{ background: 'white', padding: '8px' }}
-                                            min="1"
-                                            max="100"
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                                <button type="submit" disabled={generatingCoupon} className="btn-generate">
-                                    <Plus size={22} />
-                                    {generatingCoupon ? 'Creando...' : 'Nuevo cupón de descuento'}
-                                </button>
-                            </form>
+                                ))
+                            )}
                         </div>
+                    </div>
+                    );
+                })()}
 
-                        <div className="codes-list-container" style={{ marginTop: '0' }}>
-                            <div className="codes-list-header">
-                                <h3>Cupones configurados</h3>
-                                <button onClick={fetchCoupons} className="btn-refresh" disabled={loadingCoupons} title="Actualizar">
+                {/* ── SECTION: Cupones de descuento ── */}
+                {activeSection === 'cupones' && (() => {
+                    const activeCouponsCount = coupons.filter((c) => c.is_active).length;
+                    const inactiveCouponsCount = coupons.length - activeCouponsCount;
+                    const qCup = filterCouponsSearch.trim().toLowerCase();
+                    const filteredCoupons = coupons.filter((c) => {
+                        if (filterCouponsStatus === 'active' && !c.is_active) return false;
+                        if (filterCouponsStatus === 'inactive' && c.is_active) return false;
+                        if (!qCup) return true;
+                        return `${c.code || ''} ${c.discount_percentage ?? ''}`.toLowerCase().includes(qCup);
+                    });
+
+                    return (
+                    <div className="admin-card">
+                        <div className="admin-card-header responses-header-flex">
+                            <h2><Ticket size={20} /> Cupones de descuento · Eneagrama</h2>
+                            <div className="header-actions-group">
+                                <span className="registros-badge">
+                                    {qCup || filterCouponsStatus ? `${filteredCoupons.length} / ${coupons.length}` : `${coupons.length}`} cupones
+                                </span>
+                                <button onClick={fetchCoupons} className="btn-refresh-boxed" disabled={loadingCoupons} title="Actualizar">
                                     <RefreshCw size={16} className={loadingCoupons ? 'spinning' : ''} />
                                 </button>
                             </div>
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '400px' }}>
-                                <table className="codes-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Código</th>
-                                            <th style={{ textAlign: 'center' }}>Copiar</th>
-                                            <th style={{ textAlign: 'center' }}>%</th>
-                                            <th>Estado</th>
-                                            <th>Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {coupons.length === 0 ? (
-                                            <tr><td colSpan="5" style={{ textAlign: 'center', padding: '10px' }}>
-                                                {loadingCoupons ? 'Cargando...' : 'No hay cupones.'}
-                                            </td></tr>
-                                        ) : (
-                                            coupons.map((c) => (
-                                                <tr key={c.id}>
-                                                    <td className="code-cell">{c.code}</td>
-                                                    <td style={{ textAlign: 'center' }}>
+                        </div>
+
+                        <form onSubmit={handleCreateCoupon} className="admin-code-gen-bar">
+                            <div className="admin-code-gen-controls">
+                                <label className="admin-inline-field">
+                                    <span>Código:</span>
+                                    <span className="admin-inline-input-wrap">
+                                        <input
+                                            type="text"
+                                            value={newCouponCode}
+                                            onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                                            placeholder="PROMO20"
+                                            className="admin-inline-input is-code"
+                                            required
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setNewCouponCode(generateRandomCoupon())}
+                                            title="Generar otro código"
+                                            className="admin-inline-regen"
+                                        >
+                                            <RefreshCw size={13} />
+                                        </button>
+                                    </span>
+                                </label>
+                                <label className="admin-inline-field">
+                                    <span>% Desc.:</span>
+                                    <input
+                                        type="number"
+                                        value={newCouponDiscount}
+                                        onChange={(e) => setNewCouponDiscount(e.target.value)}
+                                        placeholder="20"
+                                        className="admin-inline-input is-pct"
+                                        min="1"
+                                        max="100"
+                                        required
+                                    />
+                                </label>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={generatingCoupon}
+                                className="admin-btn-gold-sm admin-code-gen-submit"
+                                style={{ height: '38px', padding: '0 16px' }}
+                            >
+                                <Plus size={16} />
+                                {generatingCoupon ? 'Creando...' : 'Nuevo cupón'}
+                            </button>
+                        </form>
+
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar cupón o porcentaje..."
+                                    value={filterCouponsSearch}
+                                    onChange={(e) => setFilterCouponsSearch(e.target.value)}
+                                />
+                                {filterCouponsSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterCouponsSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            <div className="admin-filter-pills" role="group" aria-label="Filtrar por estado">
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCouponsStatus === '' ? 'active' : ''}`}
+                                    onClick={() => setFilterCouponsStatus('')}
+                                >
+                                    Todos ({coupons.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCouponsStatus === 'active' ? 'active' : ''}`}
+                                    onClick={() => setFilterCouponsStatus('active')}
+                                >
+                                    Activos ({activeCouponsCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterCouponsStatus === 'inactive' ? 'active' : ''}`}
+                                    onClick={() => setFilterCouponsStatus('inactive')}
+                                >
+                                    Inactivos ({inactiveCouponsCount})
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="codes-table-wrapper desktop-table-view admin-table-codes-fullheight">
+                            <table className="codes-table admin-table-codes">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th style={{ textAlign: 'center' }}>Descuento</th>
+                                        <th>Estado</th>
+                                        <th style={{ textAlign: 'center' }}>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredCoupons.length === 0 ? (
+                                        <tr><td colSpan="4" style={{ textAlign: 'center', padding: '24px' }}>
+                                            {loadingCoupons ? 'Cargando...' : 'No hay cupones que coincidan.'}
+                                        </td></tr>
+                                    ) : (
+                                        filteredCoupons.map((c) => (
+                                            <tr key={c.id}>
+                                                <td>
+                                                    <div className="admin-code-inline">
+                                                        <span>{c.code}</span>
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 navigator.clipboard.writeText(c.code);
                                                                 setCopySuccess(c.code);
-                                                                setTimeout(() => setCopySuccess(''), 2000);
+                                                                setTimeout(() => setCopySuccess(''), 1800);
                                                             }}
-                                                            className="btn-action-admin"
+                                                            className="admin-copy-inline"
                                                             title="Copiar cupón"
-                                                            style={{ color: copySuccess === c.code ? '#4ade80' : '#b89b2d', margin: '0 auto' }}
+                                                            aria-label={`Copiar cupón ${c.code}`}
                                                         >
-                                                            {copySuccess === c.code ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                                                            {copySuccess === c.code ? <CheckCircle2 size={14} color="#10b981" /> : <Copy size={14} />}
                                                         </button>
-                                                    </td>
-                                                    <td style={{ textAlign: 'center' }}>{c.discount_percentage}%</td>
-                                                    <td>
-                                                        <span className={`status-badge ${c.is_active ? 'unused' : 'used'}`}>
-                                                            {c.is_active ? 'Activo' : 'Off'}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                                            <button
-                                                                onClick={() => handleToggleCoupon(c.id, c.is_active)}
-                                                                className="btn-action-admin refresh"
-                                                                title={c.is_active ? 'Desactivar' : 'Activar'}
-                                                            >
-                                                                <RefreshCw size={14} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleDeleteCoupon(c.id)}
-                                                                className="btn-action-admin delete"
-                                                                title="Eliminar"
-                                                            >
-                                                                <span style={{ fontSize: '16px', lineHeight: '1' }}>✕</span>
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="mobile-cards-list">
-                                {coupons.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '10px' }}>
-                                        {loadingCoupons ? 'Cargando...' : 'No hay cupones.'}
-                                    </div>
-                                ) : (
-                                    coupons.map((c) => (
-                                        <div className="mobile-card" key={c.id}>
-                                            <div className="mobile-card-header">
-                                                <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{c.code}</span>
-                                                <button
-                                                    onClick={() => {
-                                                        navigator.clipboard.writeText(c.code);
-                                                        setCopySuccess(c.code);
-                                                        setTimeout(() => setCopySuccess(''), 2000);
-                                                    }}
-                                                    className="btn-action-admin"
-                                                    title="Copiar cupón"
-                                                    style={{ color: copySuccess === c.code ? '#4ade80' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
-                                                >
-                                                    {copySuccess === c.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
-                                                </button>
-                                            </div>
-                                            <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Tag size={14}/> <span>{c.discount_percentage}% Descuento</span></div>
-                                                <span className={`status-badge ${c.is_active ? 'unused' : 'used'}`}>
-                                                    {c.is_active ? 'Activo' : 'Off'}
-                                                </span>
-                                            </div>
-                                            <div className="mobile-card-actions" style={{ justifyContent: 'space-between', padding: '10px', background: '#f8fafc', borderRadius: '8px', marginTop: '10px' }}>
-                                                <button
-                                                    onClick={() => handleToggleCoupon(c.id, c.is_active)}
-                                                    className="btn-action-admin refresh"
-                                                    title={c.is_active ? 'Desactivar' : 'Activar'}
-                                                    style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none' }}
-                                                >
-                                                    <RefreshCw size={14} /> <span style={{fontSize: '0.8rem', fontWeight: 500}}>{c.is_active ? 'Desactivar' : 'Activar'}</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteCoupon(c.id)}
-                                                    className="btn-action-admin delete"
-                                                    title="Eliminar"
-                                                    style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none', color: '#ef4444' }}
-                                                >
-                                                    <Trash2 size={14} /> <span style={{fontSize: '0.8rem', fontWeight: 500}}>Eliminar</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
-                            </div>
+                                                    </div>
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <span className="admin-discount-val">{c.discount_percentage}%</span>
+                                                </td>
+                                                <td>
+                                                    <span className={`admin-status-dot-badge ${c.is_active ? 'approved' : 'expired'}`}>
+                                                        <span className="dot" aria-hidden="true" />
+                                                        {c.is_active ? 'Activo' : 'Inactivo'}
+                                                    </span>
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <div className="admin-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleCoupon(c.id, c.is_active)}
+                                                            className="btn-action-admin refresh"
+                                                            title={c.is_active ? 'Desactivar' : 'Activar'}
+                                                        >
+                                                            <RefreshCw size={14} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setDeleteTarget({
+                                                                table: 'coupons',
+                                                                matchCol: 'id',
+                                                                matchVal: c.id,
+                                                                title: 'Eliminar cupón de descuento',
+                                                                details: [
+                                                                    { label: 'Código', value: c.code },
+                                                                    { label: 'Descuento', value: `${c.discount_percentage}%` },
+                                                                ],
+                                                                successMessage: `Cupón "${c.code}" eliminado en Supabase.`,
+                                                                onDeleted: () => setCoupons((prev) => prev.filter((item) => item.id !== c.id)),
+                                                            })}
+                                                            className="admin-btn-delete-icon"
+                                                            title="Eliminar cupón en Supabase"
+                                                            aria-label={`Eliminar cupón ${c.code}`}
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-                )}
-
-                {/* ── SECTION: Afiliados ── */}
-                {activeSection === 'afiliados' && (
-                    <div className="admin-card">
-                        <div className="admin-card-header">
-                            <h2><Plus size={20} /> Códigos de Afiliados / Comerciales</h2>
-                        </div>
-
-                        <div className="code-generator-section" style={{ background: '#f8fafc', padding: '15px', borderRadius: '12px', marginBottom: '20px' }}>
-                            <form onSubmit={handleCreateAffiliate} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-                                    <div className="form-group-admin">
-                                        <label>Código</label>
-                                        <div style={{ position: 'relative' }}>
-                                            <input
-                                                type="text"
-                                                value={newAffiliateCode}
-                                                onChange={(e) => setNewAffiliateCode(e.target.value.toUpperCase())}
-                                                placeholder="EJ: COMERCIAL01"
-                                                className="select-admin"
-                                                style={{ background: 'white', padding: '8px', paddingRight: '35px', width: '100%' }}
-                                                required
-                                            />
+                        <div className="mobile-cards-list">
+                            {filteredCoupons.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                                    {loadingCoupons ? 'Cargando...' : 'No hay cupones que coincidan.'}
+                                </div>
+                            ) : (
+                                filteredCoupons.map((c) => (
+                                    <div className="mobile-card" key={c.id}>
+                                        <div className="mobile-card-header">
+                                            <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{c.code}</span>
                                             <button
                                                 type="button"
-                                                onClick={() => setNewAffiliateCode(generateRandomCoupon())}
-                                                title="Generar otro código"
-                                                style={{
-                                                    position: 'absolute',
-                                                    right: '8px',
-                                                    top: '50%',
-                                                    transform: 'translateY(-50%)',
-                                                    background: 'none',
-                                                    border: 'none',
-                                                    cursor: 'pointer',
-                                                    color: '#b89b2d',
-                                                    display: 'flex',
-                                                    alignItems: 'center'
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(c.code);
+                                                    setCopySuccess(c.code);
+                                                    setTimeout(() => setCopySuccess(''), 1800);
                                                 }}
+                                                className="btn-action-admin"
+                                                title="Copiar cupón"
+                                                style={{ color: copySuccess === c.code ? '#10b981' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
                                             >
-                                                <RefreshCw size={14} />
+                                                {copySuccess === c.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
+                                            </button>
+                                        </div>
+                                        <div className="mobile-card-details-row">
+                                            <div className="mobile-card-detail-item"><Tag size={14} /> <span>{c.discount_percentage}% Descuento</span></div>
+                                            <span className={`admin-status-dot-badge ${c.is_active ? 'approved' : 'expired'}`}>
+                                                <span className="dot" aria-hidden="true" />
+                                                {c.is_active ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </div>
+                                        <div className="mobile-card-actions" style={{ justifyContent: 'space-between', padding: '10px', background: '#f8fafc', borderRadius: '8px', marginTop: '10px' }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleCoupon(c.id, c.is_active)}
+                                                className="btn-action-admin refresh"
+                                                title={c.is_active ? 'Desactivar' : 'Activar'}
+                                                style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none' }}
+                                            >
+                                                <RefreshCw size={14} /> <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>{c.is_active ? 'Desactivar' : 'Activar'}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'coupons',
+                                                    matchCol: 'id',
+                                                    matchVal: c.id,
+                                                    title: 'Eliminar cupón de descuento',
+                                                    details: [
+                                                        { label: 'Código', value: c.code },
+                                                        { label: 'Descuento', value: `${c.discount_percentage}%` },
+                                                    ],
+                                                    successMessage: `Cupón "${c.code}" eliminado en Supabase.`,
+                                                    onDeleted: () => setCoupons((prev) => prev.filter((item) => item.id !== c.id)),
+                                                })}
+                                                className="admin-btn-delete-icon"
+                                                title="Eliminar cupón en Supabase"
+                                                aria-label={`Eliminar cupón ${c.code}`}
+                                            >
+                                                <Trash2 size={15} />
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="form-group-admin">
-                                        <label>Nombre Comercial</label>
-                                        <input
-                                            type="text"
-                                            value={newAffiliateName}
-                                            onChange={(e) => setNewAffiliateName(e.target.value)}
-                                            placeholder="Nombre de la persona"
-                                            className="select-admin"
-                                            style={{ background: 'white', padding: '8px', width: '100%' }}
-                                            required
-                                        />
-                                    </div>
-                                    <div className="form-group-admin">
-                                        <label>% Descuento</label>
-                                        <input
-                                            type="number"
-                                            value={newAffiliateDiscount}
-                                            onChange={(e) => setNewAffiliateDiscount(e.target.value)}
-                                            placeholder="20"
-                                            className="select-admin"
-                                            style={{ background: 'white', padding: '8px', width: '100%' }}
-                                            min="1"
-                                            max="100"
-                                            required
-                                        />
-                                    </div>
-                                </div>
-                                <button type="submit" disabled={generatingAffiliate} className="btn-generate">
-                                    <Plus size={22} />
-                                    {generatingAffiliate ? 'Creando...' : 'Crear código de afiliado'}
-                                </button>
-                            </form>
+                                ))
+                            )}
                         </div>
+                    </div>
+                    );
+                })()}
 
-                        <div className="codes-list-container" style={{ marginTop: '0' }}>
-                            <div className="codes-list-header">
-                                <h3>Afiliados configurados</h3>
-                                <button onClick={fetchAffiliates} className="btn-refresh" disabled={loadingAffiliates} title="Actualizar">
+                {/* ── SECTION: Afiliados ── */}
+                {activeSection === 'afiliados' && (() => {
+                    const activeAffCount = affiliates.filter((a) => a.is_active).length;
+                    const inactiveAffCount = affiliates.length - activeAffCount;
+                    const qAff = filterAffiliatesSearch.trim().toLowerCase();
+                    const filteredAffiliates = affiliates.filter((a) => {
+                        if (filterAffiliatesStatus === 'active' && !a.is_active) return false;
+                        if (filterAffiliatesStatus === 'inactive' && a.is_active) return false;
+                        if (!qAff) return true;
+                        return `${a.code || ''} ${a.commercial_name || ''} ${a.discount_percentage ?? ''}`.toLowerCase().includes(qAff);
+                    });
+
+                    return (
+                    <div className="admin-card">
+                        <div className="admin-card-header responses-header-flex">
+                            <h2><UserPlus size={20} /> Afiliados y comerciales · Eneagrama</h2>
+                            <div className="header-actions-group">
+                                <span className="registros-badge">
+                                    {qAff || filterAffiliatesStatus ? `${filteredAffiliates.length} / ${affiliates.length}` : `${affiliates.length}`} afiliados
+                                </span>
+                                <button onClick={fetchAffiliates} className="btn-refresh-boxed" disabled={loadingAffiliates} title="Actualizar">
                                     <RefreshCw size={16} className={loadingAffiliates ? 'spinning' : ''} />
                                 </button>
                             </div>
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '400px' }}>
-                                <table className="codes-table">
-                                    <thead>
-                                        <tr>
-                                            <th>Código</th>
-                                            <th style={{ textAlign: 'center' }}>Copiar</th>
-                                            <th>Comercial</th>
-                                            <th style={{ textAlign: 'center' }}>%</th>
-                                            <th>Estado</th>
-                                            <th>Acciones</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {affiliates.length === 0 ? (
-                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '10px' }}>
-                                                {loadingAffiliates ? 'Cargando...' : 'No hay afiliados configurados.'}
-                                            </td></tr>
-                                        ) : (
-                                            affiliates.map((a) => (
-                                                <tr key={a.id}>
-                                                    <td className="code-cell">{a.code}</td>
-                                                    <td style={{ textAlign: 'center' }}>
+                        </div>
+
+                        <form onSubmit={handleCreateAffiliate} className="admin-code-gen-bar">
+                            <div className="admin-code-gen-controls">
+                                <label className="admin-inline-field">
+                                    <span>Código:</span>
+                                    <span className="admin-inline-input-wrap">
+                                        <input
+                                            type="text"
+                                            value={newAffiliateCode}
+                                            onChange={(e) => setNewAffiliateCode(e.target.value.toUpperCase())}
+                                            placeholder="COMERCIAL01"
+                                            className="admin-inline-input is-code"
+                                            required
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => setNewAffiliateCode(generateRandomCoupon())}
+                                            title="Generar otro código"
+                                            className="admin-inline-regen"
+                                        >
+                                            <RefreshCw size={13} />
+                                        </button>
+                                    </span>
+                                </label>
+                                <label className="admin-inline-field">
+                                    <span>Comercial:</span>
+                                    <input
+                                        type="text"
+                                        value={newAffiliateName}
+                                        onChange={(e) => setNewAffiliateName(e.target.value)}
+                                        placeholder="Nombre de la persona"
+                                        className="admin-inline-input is-name"
+                                        required
+                                    />
+                                </label>
+                                <label className="admin-inline-field">
+                                    <span>% Desc.:</span>
+                                    <input
+                                        type="number"
+                                        value={newAffiliateDiscount}
+                                        onChange={(e) => setNewAffiliateDiscount(e.target.value)}
+                                        placeholder="20"
+                                        className="admin-inline-input is-pct"
+                                        min="1"
+                                        max="100"
+                                        required
+                                    />
+                                </label>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={generatingAffiliate}
+                                className="admin-btn-gold-sm admin-code-gen-submit"
+                                style={{ height: '38px', padding: '0 16px' }}
+                            >
+                                <Plus size={16} />
+                                {generatingAffiliate ? 'Creando...' : 'Crear afiliado'}
+                            </button>
+                        </form>
+
+                        <div className="admin-toolbar">
+                            <div className="admin-search-box">
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar código o comercial..."
+                                    value={filterAffiliatesSearch}
+                                    onChange={(e) => setFilterAffiliatesSearch(e.target.value)}
+                                />
+                                {filterAffiliatesSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterAffiliatesSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            <div className="admin-filter-pills" role="group" aria-label="Filtrar por estado">
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterAffiliatesStatus === '' ? 'active' : ''}`}
+                                    onClick={() => setFilterAffiliatesStatus('')}
+                                >
+                                    Todos ({affiliates.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterAffiliatesStatus === 'active' ? 'active' : ''}`}
+                                    onClick={() => setFilterAffiliatesStatus('active')}
+                                >
+                                    Activos ({activeAffCount})
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`admin-filter-pill ${filterAffiliatesStatus === 'inactive' ? 'active' : ''}`}
+                                    onClick={() => setFilterAffiliatesStatus('inactive')}
+                                >
+                                    Inactivos ({inactiveAffCount})
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="codes-table-wrapper desktop-table-view admin-table-codes-fullheight">
+                            <table className="codes-table admin-table-codes">
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Comercial</th>
+                                        <th style={{ textAlign: 'center' }}>Descuento</th>
+                                        <th>Estado</th>
+                                        <th style={{ textAlign: 'center' }}>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {filteredAffiliates.length === 0 ? (
+                                        <tr><td colSpan="5" style={{ textAlign: 'center', padding: '24px' }}>
+                                            {loadingAffiliates ? 'Cargando...' : 'No hay afiliados que coincidan.'}
+                                        </td></tr>
+                                    ) : (
+                                        filteredAffiliates.map((a) => (
+                                            <tr key={a.id}>
+                                                <td>
+                                                    <div className="admin-code-inline">
+                                                        <span>{a.code}</span>
                                                         <button
+                                                            type="button"
                                                             onClick={() => {
                                                                 navigator.clipboard.writeText(a.code);
                                                                 setCopySuccess(a.code);
-                                                                setTimeout(() => setCopySuccess(''), 2000);
+                                                                setTimeout(() => setCopySuccess(''), 1800);
                                                             }}
-                                                            className="btn-action-admin"
+                                                            className="admin-copy-inline"
                                                             title="Copiar código"
-                                                            style={{ color: copySuccess === a.code ? '#4ade80' : '#b89b2d', margin: '0 auto' }}
+                                                            aria-label={`Copiar código ${a.code}`}
                                                         >
-                                                            {copySuccess === a.code ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                                                            {copySuccess === a.code ? <CheckCircle2 size={14} color="#10b981" /> : <Copy size={14} />}
                                                         </button>
-                                                    </td>
-                                                    <td style={{ fontWeight: '600' }}>{a.commercial_name}</td>
-                                                    <td style={{ textAlign: 'center' }}>{a.discount_percentage}%</td>
-                                                    <td>
-                                                        <span className={`status-badge ${a.is_active ? 'unused' : 'used'}`}>
-                                                            {a.is_active ? 'Activo' : 'Off'}
-                                                        </span>
-                                                    </td>
-                                                    <td>
-                                                        <div style={{ display: 'flex', gap: '8px' }}>
-                                                            <button
-                                                                onClick={() => handleToggleAffiliate(a.id, a.is_active)}
-                                                                className="btn-action-admin refresh"
-                                                                title={a.is_active ? 'Desactivar' : 'Activar'}
-                                                            >
-                                                                <RefreshCw size={14} />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleDeleteAffiliate(a.id)}
-                                                                className="btn-action-admin delete"
-                                                                title="Eliminar"
-                                                            >
-                                                                <span style={{ fontSize: '16px', lineHeight: '1' }}>✕</span>
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="mobile-cards-list">
-                                {affiliates.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '10px' }}>
-                                        {loadingAffiliates ? 'Cargando...' : 'No hay afiliados configurados.'}
-                                    </div>
-                                ) : (
-                                    affiliates.map((a) => (
-                                        <div className="mobile-card" key={a.id}>
-                                            <div className="mobile-card-header">
-                                                <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{a.code}</span>
-                                                <button
-                                                    onClick={() => {
-                                                        navigator.clipboard.writeText(a.code);
-                                                        setCopySuccess(a.code);
-                                                        setTimeout(() => setCopySuccess(''), 2000);
-                                                    }}
-                                                    className="btn-action-admin"
-                                                    title="Copiar código"
-                                                    style={{ color: copySuccess === a.code ? '#4ade80' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
-                                                >
-                                                    {copySuccess === a.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
-                                                </button>
-                                            </div>
-                                            <h4 className="mobile-card-name" style={{ marginBottom: '10px' }}>{a.commercial_name}</h4>
-                                            <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Tag size={14}/> <span>{a.discount_percentage}% Descuento</span></div>
-                                                <span className={`status-badge ${a.is_active ? 'unused' : 'used'}`}>
-                                                    {a.is_active ? 'Activo' : 'Off'}
-                                                </span>
-                                            </div>
-                                            <div className="mobile-card-actions" style={{ justifyContent: 'space-between', padding: '10px', background: '#f8fafc', borderRadius: '8px', marginTop: '10px' }}>
-                                                <button
-                                                    onClick={() => handleToggleAffiliate(a.id, a.is_active)}
-                                                    className="btn-action-admin refresh"
-                                                    title={a.is_active ? 'Desactivar' : 'Activar'}
-                                                    style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none' }}
-                                                >
-                                                    <RefreshCw size={14} /> <span style={{fontSize: '0.8rem', fontWeight: 500}}>{a.is_active ? 'Desactivar' : 'Activar'}</span>
-                                                </button>
-                                                <button
-                                                    onClick={() => handleDeleteAffiliate(a.id)}
-                                                    className="btn-action-admin delete"
-                                                    title="Eliminar"
-                                                    style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none', color: '#ef4444' }}
-                                                >
-                                                    <Trash2 size={14} /> <span style={{fontSize: '0.8rem', fontWeight: 500}}>Eliminar</span>
-                                                </button>
-                                            </div>
+                                                    </div>
+                                                </td>
+                                                <td><span className="admin-person-name">{a.commercial_name}</span></td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <span className="admin-discount-val">{a.discount_percentage}%</span>
+                                                </td>
+                                                <td>
+                                                    <span className={`admin-status-dot-badge ${a.is_active ? 'approved' : 'expired'}`}>
+                                                        <span className="dot" aria-hidden="true" />
+                                                        {a.is_active ? 'Activo' : 'Inactivo'}
+                                                    </span>
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <div className="admin-row-actions">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleToggleAffiliate(a.id, a.is_active)}
+                                                            className="btn-action-admin refresh"
+                                                            title={a.is_active ? 'Desactivar' : 'Activar'}
+                                                        >
+                                                            <RefreshCw size={14} />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setDeleteTarget({
+                                                                table: 'affiliate_codes',
+                                                                matchCol: 'id',
+                                                                matchVal: a.id,
+                                                                title: 'Eliminar código de afiliado',
+                                                                details: [
+                                                                    { label: 'Código', value: a.code },
+                                                                    { label: 'Comercial', value: a.commercial_name || '-' },
+                                                                    { label: 'Descuento', value: `${a.discount_percentage}%` },
+                                                                ],
+                                                                successMessage: `Afiliado "${a.code}" eliminado en Supabase.`,
+                                                                onDeleted: () => setAffiliates((prev) => prev.filter((item) => item.id !== a.id)),
+                                                            })}
+                                                            className="admin-btn-delete-icon"
+                                                            title="Eliminar afiliado en Supabase"
+                                                            aria-label={`Eliminar afiliado ${a.code}`}
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        ))
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="mobile-cards-list">
+                            {filteredAffiliates.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '16px', color: '#64748b' }}>
+                                    {loadingAffiliates ? 'Cargando...' : 'No hay afiliados que coincidan.'}
+                                </div>
+                            ) : (
+                                filteredAffiliates.map((a) => (
+                                    <div className="mobile-card" key={a.id}>
+                                        <div className="mobile-card-header">
+                                            <span className="mobile-card-badge" style={{ fontFamily: 'monospace', fontSize: '0.95rem' }}>{a.code}</span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(a.code);
+                                                    setCopySuccess(a.code);
+                                                    setTimeout(() => setCopySuccess(''), 1800);
+                                                }}
+                                                className="btn-action-admin"
+                                                title="Copiar código"
+                                                style={{ color: copySuccess === a.code ? '#10b981' : '#b89b2d', border: 'none', background: 'transparent', padding: 0 }}
+                                            >
+                                                {copySuccess === a.code ? <CheckCircle2 size={20} /> : <Copy size={20} />}
+                                            </button>
                                         </div>
-                                    ))
-                                )}
-                            </div>
+                                        <h4 className="mobile-card-name" style={{ marginBottom: '10px' }}>{a.commercial_name}</h4>
+                                        <div className="mobile-card-details-row">
+                                            <div className="mobile-card-detail-item"><Tag size={14} /> <span>{a.discount_percentage}% Descuento</span></div>
+                                            <span className={`admin-status-dot-badge ${a.is_active ? 'approved' : 'expired'}`}>
+                                                <span className="dot" aria-hidden="true" />
+                                                {a.is_active ? 'Activo' : 'Inactivo'}
+                                            </span>
+                                        </div>
+                                        <div className="mobile-card-actions" style={{ justifyContent: 'space-between', padding: '10px', background: '#f8fafc', borderRadius: '8px', marginTop: '10px' }}>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleToggleAffiliate(a.id, a.is_active)}
+                                                className="btn-action-admin refresh"
+                                                title={a.is_active ? 'Desactivar' : 'Activar'}
+                                                style={{ display: 'flex', alignItems: 'center', gap: '4px', background: 'transparent', border: 'none' }}
+                                            >
+                                                <RefreshCw size={14} /> <span style={{ fontSize: '0.8rem', fontWeight: 500 }}>{a.is_active ? 'Desactivar' : 'Activar'}</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'affiliate_codes',
+                                                    matchCol: 'id',
+                                                    matchVal: a.id,
+                                                    title: 'Eliminar código de afiliado',
+                                                    details: [
+                                                        { label: 'Código', value: a.code },
+                                                        { label: 'Comercial', value: a.commercial_name || '-' },
+                                                        { label: 'Descuento', value: `${a.discount_percentage}%` },
+                                                    ],
+                                                    successMessage: `Afiliado "${a.code}" eliminado en Supabase.`,
+                                                    onDeleted: () => setAffiliates((prev) => prev.filter((item) => item.id !== a.id)),
+                                                })}
+                                                className="admin-btn-delete-icon"
+                                                title="Eliminar afiliado en Supabase"
+                                                aria-label={`Eliminar afiliado ${a.code}`}
+                                            >
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
                         </div>
                     </div>
-                )}
+                    );
+                })()}
 
                 {/* ── SECTION: Plan de Acción ── */}
                 {activeSection === 'plan' && (
                     <>
                         <div className="admin-card">
                             <div className="admin-card-header">
-                                <h2><Download size={20} /> Generador plan de acción</h2>
+                                <h2><Download size={20} /> Generador Plan de acción</h2>
                             </div>
                             <div className="pdf-generator-section">
                                 <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
@@ -3321,7 +3776,7 @@ const Admin = () => {
                     <div className="admin-card">
                         <div className="admin-card-header">
                             <div>
-                                <h2><Link size={20} /> Links oficiales para compartir</h2>
+                                <h2><Link size={20} /> Enlaces para compartir</h2>
                                 <p className="admin-section-subtitle">Todos los enlaces activos y verificados de la plataforma Enesencia</p>
                             </div>
                         </div>
@@ -3371,7 +3826,7 @@ const Admin = () => {
                     activeSection === 'preguntas-inicial' && (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><HelpCircle size={20} /> Preguntas test inicial</h2>
+                                <h2><HelpCircle size={20} /> Preguntas test base</h2>
                                 <div className="header-actions-group">
                                     <span className="registros-badge">
                                         {adminQuestions.length} activas
@@ -3498,7 +3953,7 @@ const Admin = () => {
                     activeSection === 'respuestas-avanzado' && (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><Lightbulb size={20} /> Respuestas test avanzado</h2>
+                                <h2><Lightbulb size={20} /> Resultados test avanzado</h2>
                                 <div className="header-actions-group">
                                     <span className="registros-badge">
                                         {(() => {
@@ -3570,7 +4025,7 @@ const Admin = () => {
                                 )}
                             </div>
 
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '500px' }}>
+                            <div className="codes-table-wrapper desktop-table-view admin-table-fullheight-toolbar">
                                 <table className="codes-table">
                                     <thead>
                                         <tr>
@@ -3583,13 +4038,14 @@ const Admin = () => {
                                             <th>Código acceso</th>
                                             <th>Comercial</th>
                                             <th>Ver respuestas</th>
+                                            <th style={{ textAlign: 'center' }}>Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingResponses ? (
-                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>Cargando...</td></tr>
                                         ) : testResponses.length === 0 ? (
-                                            <tr><td colSpan="9" style={{ textAlign: 'center', padding: '20px' }}>No hay respuestas registradas aún.</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>No hay respuestas registradas aún.</td></tr>
                                         ) : (
                                             testResponses
                                                 .filter(r => {
@@ -3631,6 +4087,32 @@ const Admin = () => {
                                                         <td style={{ textAlign: 'center' }}>
                                                             <button className="btn-ver-respuestas" onClick={() => setSelectedResponse(r)}>
                                                                 Ver respuestas
+                                                            </button>
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-delete-icon"
+                                                                title="Eliminar respuesta en Supabase"
+                                                                aria-label={`Eliminar resultado avanzado de ${r.user_name || r.user_email || 'participante'}`}
+                                                                onClick={() => setDeleteTarget({
+                                                                    table: 'advanced_test_responses',
+                                                                    matchCol: 'id',
+                                                                    matchVal: r.id,
+                                                                    title: 'Eliminar resultado test avanzado',
+                                                                    details: [
+                                                                        { label: 'Nombre', value: r.user_name || 'Sin nombre' },
+                                                                        { label: 'Correo', value: r.user_email || '-' },
+                                                                        { label: 'Eneatipo', value: `Tipo ${r.enneatype}` },
+                                                                    ],
+                                                                    successMessage: `Resultado de "${r.user_name || r.user_email || 'participante'}" eliminado en Supabase.`,
+                                                                    onDeleted: () => {
+                                                                        setTestResponses((prev) => prev.filter((item) => item.id !== r.id));
+                                                                        setSelectedResponse((prev) => (prev?.id === r.id ? null : prev));
+                                                                    },
+                                                                })}
+                                                            >
+                                                                <Trash2 size={15} />
                                                             </button>
                                                         </td>
                                                     </tr>
@@ -3684,13 +4166,38 @@ const Admin = () => {
                                                 <div className="mobile-card-details-row">
                                                     <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                                 </div>
-                                                <div className="mobile-card-actions">
+                                                <div className="mobile-card-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                     <button 
                                                         className="btn-ver-respuestas" 
                                                         onClick={() => setSelectedResponse(r)}
-                                                        style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '6px' }}
+                                                        style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: '6px' }}
                                                     >
                                                         Ver respuestas
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                        title="Eliminar respuesta en Supabase"
+                                                        aria-label={`Eliminar resultado avanzado de ${r.user_name || r.user_email || 'participante'}`}
+                                                        onClick={() => setDeleteTarget({
+                                                            table: 'advanced_test_responses',
+                                                            matchCol: 'id',
+                                                            matchVal: r.id,
+                                                            title: 'Eliminar resultado test avanzado',
+                                                            details: [
+                                                                { label: 'Nombre', value: r.user_name || 'Sin nombre' },
+                                                                { label: 'Correo', value: r.user_email || '-' },
+                                                                { label: 'Eneatipo', value: `Tipo ${r.enneatype}` },
+                                                            ],
+                                                            successMessage: `Resultado de "${r.user_name || r.user_email || 'participante'}" eliminado en Supabase.`,
+                                                            onDeleted: () => {
+                                                                setTestResponses((prev) => prev.filter((item) => item.id !== r.id));
+                                                                setSelectedResponse((prev) => (prev?.id === r.id ? null : prev));
+                                                            },
+                                                        })}
+                                                    >
+                                                        <Trash2 size={15} />
                                                     </button>
                                                 </div>
                                             </div>
@@ -3706,7 +4213,7 @@ const Admin = () => {
                     activeSection === 'respuestas-inicial' && (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><Lightbulb size={20} /> Respuestas test inicial</h2>
+                                <h2><Lightbulb size={20} /> Resultados test base</h2>
                                 <div className="header-actions-group">
                                     <span className="registros-badge">{initialResponses.length} registros</span>
                                     <div className="header-buttons-wrapper">
@@ -3725,7 +4232,7 @@ const Admin = () => {
                                 </div>
                             </div>
 
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '500px' }}>
+                            <div className="codes-table-wrapper desktop-table-view admin-table-fullheight">
                                 <table className="codes-table">
                                     <thead>
                                         <tr>
@@ -3749,9 +4256,35 @@ const Admin = () => {
                                                         {r.session_id}
                                                     </td>
                                                     <td style={{ textAlign: 'center' }}>
-                                                        <button className="btn-ver-respuestas" onClick={() => fetchInitialResponseDetails(r.session_id)} disabled={loadingInitialDetails}>
-                                                            {loadingInitialDetails ? 'Cargando...' : 'Ver respuestas'}
-                                                        </button>
+                                                        <div className="admin-row-actions">
+                                                            <button className="btn-ver-respuestas" onClick={() => fetchInitialResponseDetails(r.session_id)} disabled={loadingInitialDetails}>
+                                                                {loadingInitialDetails ? 'Cargando...' : 'Ver respuestas'}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-delete-icon"
+                                                                title="Eliminar sesión en Supabase"
+                                                                aria-label={`Eliminar sesión ${r.session_id}`}
+                                                                onClick={() => setDeleteTarget({
+                                                                    table: 'basic_test_responses',
+                                                                    matchCol: 'session_id',
+                                                                    matchVal: r.session_id,
+                                                                    title: 'Eliminar sesión del test base',
+                                                                    details: [
+                                                                        { label: 'ID de sesión', value: r.session_id },
+                                                                        { label: 'Fecha', value: new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+                                                                    ],
+                                                                    warning: 'Se eliminarán todas las respuestas asociadas a este ID de sesión.',
+                                                                    successMessage: `Sesión "${r.session_id}" eliminada en Supabase.`,
+                                                                    onDeleted: () => {
+                                                                        setInitialResponses((prev) => prev.filter((item) => item.session_id !== r.session_id));
+                                                                        setSelectedInitialResponse((prev) => (prev?.session_id === r.session_id ? null : prev));
+                                                                    },
+                                                                })}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
                                                     </td>
                                                 </tr>
                                             ))
@@ -3776,14 +4309,39 @@ const Admin = () => {
                                             <div className="mobile-card-details-row">
                                                 <div className="mobile-card-detail-item"><Key size={14}/> <span style={{fontFamily: 'monospace', fontSize: '0.8rem'}}>{r.session_id}</span></div>
                                             </div>
-                                            <div className="mobile-card-actions">
+                                            <div className="mobile-card-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                 <button 
                                                     className="btn-ver-respuestas" 
                                                     onClick={() => fetchInitialResponseDetails(r.session_id)} 
                                                     disabled={loadingInitialDetails}
-                                                    style={{ width: '100%', display: 'flex', justifyContent: 'center', gap: '6px' }}
+                                                    style={{ flex: 1, display: 'flex', justifyContent: 'center', gap: '6px' }}
                                                 >
                                                     {loadingInitialDetails ? 'Cargando...' : 'Ver respuestas'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn-delete-icon"
+                                                    style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                    title="Eliminar sesión en Supabase"
+                                                    aria-label={`Eliminar sesión ${r.session_id}`}
+                                                    onClick={() => setDeleteTarget({
+                                                        table: 'basic_test_responses',
+                                                        matchCol: 'session_id',
+                                                        matchVal: r.session_id,
+                                                        title: 'Eliminar sesión del test base',
+                                                        details: [
+                                                            { label: 'ID de sesión', value: r.session_id },
+                                                            { label: 'Fecha', value: new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) },
+                                                        ],
+                                                        warning: 'Se eliminarán todas las respuestas asociadas a este ID de sesión.',
+                                                        successMessage: `Sesión "${r.session_id}" eliminada en Supabase.`,
+                                                        onDeleted: () => {
+                                                            setInitialResponses((prev) => prev.filter((item) => item.session_id !== r.session_id));
+                                                            setSelectedInitialResponse((prev) => (prev?.session_id === r.session_id ? null : prev));
+                                                        },
+                                                    })}
+                                                >
+                                                    <Trash2 size={15} />
                                                 </button>
                                             </div>
                                         </div>
@@ -4293,6 +4851,17 @@ const Admin = () => {
                                             )}
                                             <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                         </div>
+                                        <div className="mobile-card-actions" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                            <button
+                                                type="button"
+                                                className="admin-btn-delete-icon"
+                                                onClick={() => setWorkshopToDelete(r)}
+                                                title="Eliminar registro en Supabase"
+                                                style={{ width: 'auto', padding: '0 12px', gap: '6px' }}
+                                            >
+                                                <Trash2 size={14} /> <span>Eliminar</span>
+                                            </button>
+                                        </div>
                                     </div>
                                     );
                                 })
@@ -4309,7 +4878,7 @@ const Admin = () => {
                             {/* ── PRIMERA GRÁFICA: TEST INICIAL ── */}
                             <div className="admin-card chart-card">
                                 <div className="admin-card-header responses-header-flex">
-                                    <h2><BarChart2 size={22} /> Actividad test inicial</h2>
+                                    <h2><BarChart2 size={22} /> Actividad test base</h2>
                                     <div className="header-actions-group">
                                         <span className="registros-badge">{initialResponses.length} registros totales</span>
                                     </div>
@@ -4477,84 +5046,319 @@ const Admin = () => {
                 }
 
                 {/* ── SECTION: Transacciones ── */}
-                {
-                    activeSection === 'transacciones' && (
+                {activeSection === 'transacciones' && (() => {
+                    const normalizeTxStatus = (status) => {
+                        const s = (status || '').toUpperCase();
+                        if (s === 'APPROVED' || s === 'PAID') return { key: 'APPROVED', label: 'Pagada', badgeClass: 'approved' };
+                        if (s === 'PENDING' || s === 'IN_PROCESS') return { key: 'PENDING', label: 'Pendiente', badgeClass: 'pending' };
+                        return { key: 'DECLINED', label: 'Rechazada', badgeClass: 'expired' };
+                    };
+
+                    const getGatewayTagClass = (brand) => {
+                        const b = (brand || '').toUpperCase();
+                        if (b.includes('BOLD')) return 'is-bold';
+                        if (b.includes('TEST') || b.includes('DUMMY')) return 'is-test';
+                        return '';
+                    };
+
+                    const enrichedAll = transactions.map((tr) => ({
+                        tr,
+                        st: normalizeTxStatus(tr.status),
+                        origin: resolveTxOrigin(tr),
+                    }));
+
+                    const countByProject = (key) => enrichedAll.filter((x) => x.origin.projectKey === key).length;
+                    const projectCounts = {
+                        enesencia: countByProject('enesencia'),
+                        mentorias: countByProject('mentorias'),
+                        talleres: countByProject('talleres'),
+                        academia: countByProject('academia'),
+                        mlt: countByProject('mlt'),
+                        otro: countByProject('otro'),
+                    };
+
+                    const projectScoped = enrichedAll.filter(({ origin }) =>
+                        !filterTxProject || origin.projectKey === filterTxProject
+                    );
+                    const approvedTxs = projectScoped.filter(({ st }) => st.key === 'APPROVED');
+                    const pendingCount = projectScoped.filter(({ st }) => st.key === 'PENDING').length;
+                    const declinedCount = projectScoped.filter(({ st }) => st.key === 'DECLINED').length;
+                    const totalApprovedCop = approvedTxs.reduce((acc, { tr }) => acc + (Number(tr.amount_in_cents || 0) / 100), 0);
+
+                    const qTx = filterTxSearch.trim().toLowerCase();
+                    const filteredTransactions = projectScoped
+                        .filter(({ tr, st, origin }) => {
+                            if (filterTxStatus && st.key !== filterTxStatus) return false;
+                            if (!qTx) return true;
+                            const haystack = `${tr.customer_name || ''} ${tr.customer_email || ''} ${tr.transaction_id || ''} ${tr.reference || ''} ${tr.payment_method_brand || ''} ${st.label} ${origin.projectLabel} ${origin.productLabel}`.toLowerCase();
+                            return haystack.includes(qTx);
+                        })
+                        .map(({ tr }) => tr);
+
+                    return (
+                    <div className="admin-section-stack">
+                        <div className="admin-kpi-grid admin-kpi-grid-3">
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon"><DollarSign size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Total recaudado (aprobados)</span>
+                                    <strong className="admin-kpi-value">${totalApprovedCop.toLocaleString('es-CO')}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-green"><CheckCircle2 size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Pagos aprobados</span>
+                                    <strong className="admin-kpi-value">{approvedTxs.length}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-amber"><Clock size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Pendientes</span>
+                                    <strong className="admin-kpi-value">{pendingCount}</strong>
+                                </div>
+                            </div>
+                        </div>
+
                         <div className="admin-card">
-                            <div className="admin-card-header transactions-header">
-                                <h2><CreditCard size={20} /> Transacciones Mercado Pago</h2>
-                                <div className="transaction-filters">
-                                    <div className="filter-group">
-                                        <label><Calendar size={14} /> Desde: </label>
-                                        <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+                            <div className="admin-card-header responses-header-flex">
+                                <h2><CreditCard size={20} /> Pagos y transacciones</h2>
+                                <div className="header-actions-group">
+                                    <div className="transaction-filters" style={{ marginRight: '6px', border: 'none', padding: 0, background: 'none' }}>
+                                        <div className="filter-group">
+                                            <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="Desde" />
+                                        </div>
+                                        <div className="filter-group">
+                                            <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="Hasta" />
+                                        </div>
+                                        <button type="button" onClick={() => fetchTransactions()} className="btn-refresh-boxed" style={{ height: '36px' }} disabled={loadingTransactions} title="Aplicar rango de fechas">
+                                            <Filter size={15} />
+                                        </button>
+                                        <button type="button" onClick={() => { setDateFrom(''); setDateTo(''); fetchTransactions('', ''); }} className="btn-refresh-boxed" style={{ height: '36px' }} title="Limpiar fechas y actualizar">
+                                            <RefreshCw size={15} className={loadingTransactions ? 'spinning' : ''} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="admin-btn-gold-sm"
+                                            style={{ height: '36px' }}
+                                            disabled={filteredTransactions.length === 0}
+                                            onClick={() => handleDownloadTransactionsExcel(filteredTransactions)}
+                                            title="Exportar pagos filtrados a Excel (.csv)"
+                                        >
+                                            <Download size={15} /> Excel
+                                        </button>
                                     </div>
-                                    <div className="filter-group">
-                                        <label><Calendar size={14} /> Hasta: </label>
-                                        <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
-                                    </div>
-                                    <button onClick={() => fetchTransactions()} className="btn-refresh transactions-apply" disabled={loadingTransactions}>
-                                        <Filter size={16} /> Aplicar
+                                    <span className="registros-badge">
+                                        {qTx || filterTxStatus || filterTxProject ? `${filteredTransactions.length} / ${transactions.length}` : `${transactions.length}`} registros
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="admin-toolbar">
+                                <div className="admin-search-box">
+                                    <Search size={15} />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar por cliente, correo, referencia o pasarela..."
+                                        value={filterTxSearch}
+                                        onChange={(e) => setFilterTxSearch(e.target.value)}
+                                    />
+                                    {filterTxSearch && (
+                                        <button type="button" className="admin-search-clear" onClick={() => setFilterTxSearch('')} aria-label="Limpiar búsqueda">
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                                <select
+                                    className="admin-compact-select"
+                                    value={filterTxProject}
+                                    onChange={(e) => setFilterTxProject(e.target.value)}
+                                    aria-label="Filtrar por proyecto"
+                                    style={{ maxWidth: '210px' }}
+                                >
+                                    <option value="">Todos los proyectos ({transactions.length})</option>
+                                    <option value="enesencia">Enesencia ({projectCounts.enesencia})</option>
+                                    <option value="mentorias">Mentorías ({projectCounts.mentorias})</option>
+                                    <option value="talleres">Talleres ({projectCounts.talleres})</option>
+                                    <option value="academia">Academia ({projectCounts.academia})</option>
+                                    <option value="mlt">MLT ({projectCounts.mlt})</option>
+                                    {projectCounts.otro > 0 && (
+                                        <option value="otro">Otros ({projectCounts.otro})</option>
+                                    )}
+                                </select>
+                                <div className="admin-filter-pills" role="group" aria-label="Filtrar por estado">
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterTxStatus === '' ? 'active' : ''}`}
+                                        onClick={() => setFilterTxStatus('')}
+                                    >
+                                        Todos ({projectScoped.length})
                                     </button>
-                                    <button onClick={() => { setDateFrom(''); setDateTo(''); fetchTransactions('', ''); }} className="btn-refresh transactions-clear" title="Limpiar">
-                                        <RefreshCw size={16} className={loadingTransactions ? 'spinning' : ''} />
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterTxStatus === 'APPROVED' ? 'active' : ''}`}
+                                        onClick={() => setFilterTxStatus('APPROVED')}
+                                    >
+                                        Pagadas ({approvedTxs.length})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterTxStatus === 'PENDING' ? 'active' : ''}`}
+                                        onClick={() => setFilterTxStatus('PENDING')}
+                                    >
+                                        Pendientes ({pendingCount})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterTxStatus === 'DECLINED' ? 'active' : ''}`}
+                                        onClick={() => setFilterTxStatus('DECLINED')}
+                                    >
+                                        Rechazadas ({declinedCount})
                                     </button>
                                 </div>
                             </div>
 
-                            <div className="transactions-table-wrapper desktop-table-view">
-                                <table className="admin-table">
+                            <div className="codes-table-wrapper desktop-table-view admin-table-payments-fullheight">
+                                <table className="codes-table admin-table-codes">
                                     <thead>
                                         <tr>
                                             <th>Estado</th>
-                                            <th>Monto</th>
-                                            <th>Usuario</th>
-                                            <th>Correo</th>
-                                            <th>Datos del pago</th>
-                                            <th>Hora y Fecha</th>
+                                            <th>Origen</th>
+                                            <th style={{ textAlign: 'right' }}>Monto</th>
+                                            <th>Cliente</th>
+                                            <th>Detalle del pago</th>
+                                            <th>Fecha</th>
+                                            <th style={{ textAlign: 'center', width: '56px' }}>Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingTransactions ? (
-                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>Cargando transacciones...</td></tr>
-                                        ) : transactions.length === 0 ? (
-                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '40px' }}>No se encontraron transacciones en este período.</td></tr>
+                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>Cargando transacciones...</td></tr>
+                                        ) : filteredTransactions.length === 0 ? (
+                                            <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>
+                                                {qTx || filterTxStatus || filterTxProject ? 'No hay pagos que coincidan con el filtro.' : 'No se encontraron transacciones en este período.'}
+                                            </td></tr>
                                         ) : (
-                                            transactions.map((tr) => (
+                                            filteredTransactions.map((tr) => {
+                                                const st = normalizeTxStatus(tr.status);
+                                                const origin = resolveTxOrigin(tr);
+                                                const amount = Number(tr.amount_in_cents || 0) / 100;
+                                                const createdDate = new Date(tr.created_at);
+                                                const primaryRef = tr.transaction_id || tr.reference || '';
+                                                const showSubRef = tr.reference && tr.transaction_id && tr.reference !== tr.transaction_id;
+                                                const brandLabel = tr.payment_method_brand || tr.payment_method_type || '';
+                                                return (
                                                 <tr key={tr.id}>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <span className={`status-badge-premium ${tr.status?.toLowerCase() || ''}`}>
-                                                            {tr.status === 'APPROVED' ? 'Pagada' : tr.status === 'DECLINED' ? 'Declinada' : tr.status}
+                                                    <td>
+                                                        <span className={`admin-status-dot-badge ${st.badgeClass}`}>
+                                                            <span className="dot" aria-hidden="true" />
+                                                            {st.label}
                                                         </span>
                                                     </td>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <div style={{ fontWeight: '600', color: '#002d44', fontSize: '1.05rem' }}>
-                                                            {tr.currency} ${(tr.amount_in_cents / 100).toLocaleString('es-CO')}
+                                                    <td>
+                                                        <div className="admin-origin-cell">
+                                                            <span className={`admin-project-badge ${origin.projectClass}`}>{origin.projectLabel}</span>
+                                                            {origin.productLabel && (
+                                                                <span className="admin-origin-product">{origin.productLabel}</span>
+                                                            )}
                                                         </div>
                                                     </td>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <div style={{ fontWeight: '600', color: '#002d44' }}>{tr.customer_name || '—'}</div>
+                                                    <td style={{ textAlign: 'right' }}>
+                                                        <span className={`admin-pay-amount ${st.key === 'APPROVED' ? 'approved' : ''}`}>
+                                                            {tr.currency || 'COP'} ${amount.toLocaleString('es-CO')}
+                                                        </span>
                                                     </td>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <div style={{ fontSize: '0.85rem', color: '#666' }}>{tr.customer_email}</div>
+                                                    <td>
+                                                        <div className="admin-person-cell">
+                                                            <span className="admin-person-name">{tr.customer_name || 'Sin nombre'}</span>
+                                                            {tr.customer_email && (
+                                                                <div className="admin-email-cell">
+                                                                    <span>{tr.customer_email}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-copy-inline"
+                                                                        title="Copiar correo"
+                                                                        onClick={() => {
+                                                                            navigator.clipboard.writeText(tr.customer_email);
+                                                                            setCopySuccess(`tx-mail-${tr.id}`);
+                                                                            setTimeout(() => setCopySuccess(''), 1800);
+                                                                        }}
+                                                                    >
+                                                                        {copySuccess === `tx-mail-${tr.id}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </td>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <div style={{ fontSize: '0.85rem', fontFamily: 'monospace', color: '#002d44' }}>#{tr.transaction_id}</div>
-                                                        <div style={{ fontSize: '0.75rem', color: '#999' }}>Ref: {tr.reference}</div>
-                                                        {tr.payment_method_brand && (
-                                                            <div style={{ fontSize: '0.75rem', marginTop: '4px', fontWeight: 'bold', color: '#b89b2d' }}>
-                                                                {tr.payment_method_brand} {tr.payment_method_type === 'CARD' ? '💳' : ''}
+                                                    <td>
+                                                        <div className="admin-pay-detail">
+                                                            <div className="admin-pay-top">
+                                                                {brandLabel && (
+                                                                    <span className={`admin-gateway-tag ${getGatewayTagClass(brandLabel)}`}>
+                                                                        {brandLabel}
+                                                                    </span>
+                                                                )}
+                                                                {primaryRef && (
+                                                                    <span className="admin-pay-ref" title={primaryRef}>
+                                                                        #{primaryRef}
+                                                                    </span>
+                                                                )}
+                                                                {primaryRef && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-copy-inline"
+                                                                        title="Copiar referencia"
+                                                                        onClick={() => {
+                                                                            navigator.clipboard.writeText(primaryRef);
+                                                                            setCopySuccess(`tx-ref-${tr.id}`);
+                                                                            setTimeout(() => setCopySuccess(''), 1800);
+                                                                        }}
+                                                                    >
+                                                                        {copySuccess === `tx-ref-${tr.id}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                    </button>
+                                                                )}
                                                             </div>
-                                                        )}
+                                                            {showSubRef && (
+                                                                <span className="admin-pay-subref" title={`Ref: ${tr.reference}`}>
+                                                                    Ref: {tr.reference}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </td>
-                                                    <td style={{ padding: '15px' }}>
-                                                        <div style={{ fontSize: '0.9rem', color: '#002d44', fontWeight: '500' }}>
-                                                            {new Date(tr.created_at).toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                    <td>
+                                                        <div className="admin-date-stack">
+                                                            <span>{createdDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                                                            <span>{createdDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
                                                         </div>
-                                                        <div style={{ fontSize: '0.8rem', color: '#999' }}>
-                                                            {new Date(tr.created_at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: true })}
-                                                        </div>
+                                                    </td>
+                                                    <td style={{ textAlign: 'center' }}>
+                                                        <button
+                                                            type="button"
+                                                            className="admin-btn-delete-icon"
+                                                            title="Eliminar transacción en Supabase"
+                                                            aria-label={`Eliminar transacción ${tr.reference || tr.transaction_id || tr.id}`}
+                                                            onClick={() => setDeleteTarget({
+                                                                table: 'transactions',
+                                                                matchCol: 'id',
+                                                                matchVal: tr.id,
+                                                                title: 'Eliminar pago / transacción',
+                                                                details: [
+                                                                    { label: 'Usuario', value: tr.customer_name || tr.customer_email || '-' },
+                                                                    { label: 'Monto', value: `${tr.currency || 'COP'} $${amount.toLocaleString('es-CO')}` },
+                                                                    { label: 'Referencia', value: tr.reference || `#${tr.transaction_id}` },
+                                                                ],
+                                                                warning: st.key === 'APPROVED' ? 'Pago APROBADO — Verifica antes de eliminar.' : undefined,
+                                                                successMessage: `Transacción "${tr.reference || tr.id}" eliminada en Supabase.`,
+                                                                onDeleted: () => setTransactions((prev) => prev.filter((item) => item.id !== tr.id)),
+                                                            })}
+                                                        >
+                                                            <Trash2 size={15} />
+                                                        </button>
                                                     </td>
                                                 </tr>
-                                            ))
+                                                );
+                                            })
                                         )}
                                     </tbody>
                                 </table>
@@ -4562,44 +5366,91 @@ const Admin = () => {
                             <div className="mobile-cards-list">
                                 {loadingTransactions ? (
                                     <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando transacciones...</div>
-                                ) : transactions.length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No se encontraron transacciones en este período.</div>
+                                ) : filteredTransactions.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
+                                        {qTx || filterTxStatus ? 'No hay pagos que coincidan con el filtro.' : 'No se encontraron transacciones en este período.'}
+                                    </div>
                                 ) : (
-                                    transactions.map((tr) => (
+                                    filteredTransactions.map((tr) => {
+                                        const st = normalizeTxStatus(tr.status);
+                                        const origin = resolveTxOrigin(tr);
+                                        const amount = Number(tr.amount_in_cents || 0) / 100;
+                                        const brandLabel = tr.payment_method_brand || tr.payment_method_type || '';
+                                        return (
                                         <div className="mobile-card" key={tr.id}>
                                             <div className="mobile-card-header">
-                                                <span className="mobile-card-badge">Ref: {tr.reference}</span>
-                                                <span className={`status-badge-premium mobile-card-status ${tr.status?.toLowerCase() || ''}`}>
-                                                    {tr.status === 'APPROVED' ? 'Pagada' : tr.status === 'DECLINED' ? 'Declinada' : tr.status}
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                                    <span className={`admin-project-badge ${origin.projectClass}`}>{origin.projectLabel}</span>
+                                                    {brandLabel && (
+                                                        <span className={`admin-gateway-tag ${getGatewayTagClass(brandLabel)}`}>{brandLabel}</span>
+                                                    )}
+                                                </div>
+                                                <span className={`admin-status-dot-badge ${st.badgeClass}`}>
+                                                    <span className="dot" aria-hidden="true" />
+                                                    {st.label}
                                                 </span>
                                             </div>
-                                            <h4 className="mobile-card-name" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                                <span style={{ fontSize: '1rem' }}>{tr.customer_name || '—'}</span>
-                                                <span style={{ color: '#002d44', fontSize: '1.05rem' }}>{tr.currency} ${(tr.amount_in_cents / 100).toLocaleString('es-CO')}</span>
+                                            {origin.productLabel && (
+                                                <div style={{ fontSize: '0.76rem', color: '#475569', fontWeight: 600, marginBottom: '4px' }}>
+                                                    {origin.productLabel}
+                                                </div>
+                                            )}
+                                            <h4 className="mobile-card-name" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                                                <span style={{ fontSize: '0.98rem' }}>{tr.customer_name || 'Sin nombre'}</span>
+                                                <span className={`admin-pay-amount ${st.key === 'APPROVED' ? 'approved' : ''}`}>
+                                                    {tr.currency || 'COP'} ${amount.toLocaleString('es-CO')}
+                                                </span>
                                             </h4>
                                             <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Mail size={14}/> <span>{tr.customer_email}</span></div>
+                                                <div className="mobile-card-detail-item"><Mail size={14} /> <span>{tr.customer_email}</span></div>
                                             </div>
                                             <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><CreditCard size={14}/> <span>#{tr.transaction_id} {tr.payment_method_brand ? `(${tr.payment_method_brand})` : ''}</span></div>
+                                                <div className="mobile-card-detail-item"><CreditCard size={14} /> <span style={{ fontFamily: 'monospace', fontSize: '0.78rem', wordBreak: 'break-all' }}>#{tr.transaction_id || tr.reference}</span></div>
                                             </div>
                                             <div className="mobile-card-details-row">
-                                                <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(tr.created_at).toLocaleString('es-ES', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}</span></div>
+                                                <div className="mobile-card-detail-item"><Calendar size={14} /> <span>{new Date(tr.created_at).toLocaleString('es-CO', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
+                                            </div>
+                                            <div className="mobile-card-actions" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn-delete-icon"
+                                                    title="Eliminar transacción en Supabase"
+                                                    aria-label={`Eliminar transacción ${tr.reference || tr.transaction_id || tr.id}`}
+                                                    style={{ width: 'auto', padding: '0 12px', gap: '6px' }}
+                                                    onClick={() => setDeleteTarget({
+                                                        table: 'transactions',
+                                                        matchCol: 'id',
+                                                        matchVal: tr.id,
+                                                        title: 'Eliminar pago / transacción',
+                                                        details: [
+                                                            { label: 'Usuario', value: tr.customer_name || tr.customer_email || '-' },
+                                                            { label: 'Monto', value: `${tr.currency || 'COP'} $${amount.toLocaleString('es-CO')}` },
+                                                            { label: 'Referencia', value: tr.reference || `#${tr.transaction_id}` },
+                                                        ],
+                                                        warning: st.key === 'APPROVED' ? 'Pago APROBADO — Verifica antes de eliminar.' : undefined,
+                                                        successMessage: `Transacción "${tr.reference || tr.id}" eliminada en Supabase.`,
+                                                        onDeleted: () => setTransactions((prev) => prev.filter((item) => item.id !== tr.id)),
+                                                    })}
+                                                >
+                                                    <Trash2 size={14} /> <span>Eliminar</span>
+                                                </button>
                                             </div>
                                         </div>
-                                    ))
+                                        );
+                                    })
                                 )}
                             </div>
                         </div>
-                    )
-                }
+                    </div>
+                    );
+                })()}
 
                 {/* ── SECTION: Fascinantes Resultados Anónimos ── */}
                 {
                     activeSection === 'fascinantes-anonimos' && (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><User size={20} /> Usuarios anónimos - Autodiagnóstico</h2>
+                                <h2><User size={20} /> Resultados anónimos · 6 Dominios</h2>
                                 <div className="header-actions-group">
                                     <div className="transaction-filters" style={{ marginRight: '15px', border: 'none', padding: 0, background: 'none' }}>
                                         <div className="filter-group">
@@ -4616,8 +5467,8 @@ const Admin = () => {
                                         </button>
                                         <button 
                                             onClick={() => handleDownloadFascinantesExcel(fascinantesResults.filter(r => r.is_anonymous), 'Reporte_Fascinantes_Anonimos')} 
-                                            className="btn-ver-respuestas" 
-                                            style={{ height: '38px', display: 'flex', alignItems: 'center', gap: '8px' }}
+                                            className="admin-btn-gold-sm" 
+                                            style={{ height: '38px' }}
                                         >
                                             <Download size={16} /> Excel
                                         </button>
@@ -4628,31 +5479,29 @@ const Admin = () => {
                                 </div>
                             </div>
 
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
-                                <table className="codes-table">
+                            <div className="codes-table-wrapper desktop-table-view admin-table-fullheight">
+                                <table className="codes-table admin-table-6dom">
                                     <thead>
                                         <tr>
-                                            <th># Usuario</th>
+                                            <th className="admin-num-col">#</th>
                                             <th>Fecha</th>
-                                            <th>Nivel Obtenido</th>
-
-                                            <th style={{ textAlign: 'center' }}>C.</th>
-                                            <th style={{ textAlign: 'center' }}>M.</th>
-                                            <th style={{ textAlign: 'center' }}>E.</th>
-                                            <th style={{ textAlign: 'center' }}>S.</th>
-                                            <th style={{ textAlign: 'center' }}>Es.</th>
-                                            <th style={{ textAlign: 'center' }}>F.</th>
-                                            <th style={{ textAlign: 'center' }}>Reporte</th>
+                                            <th>Nivel obtenido</th>
+                                            <th className="admin-dim-col" title="Dominio Corporal">C.</th>
+                                            <th className="admin-dim-col" title="Dominio Mental">M.</th>
+                                            <th className="admin-dim-col" title="Dominio Emocional">E.</th>
+                                            <th className="admin-dim-col" title="Dominio Social">S.</th>
+                                            <th className="admin-dim-col" title="Dominio Espiritual">Es.</th>
+                                            <th className="admin-dim-col" title="Dominio Financiero">F.</th>
+                                            <th style={{ textAlign: 'center', width: '120px' }}>Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingFascinantes ? (
-                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>Cargando resultados...</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '24px' }}>Cargando resultados...</td></tr>
                                         ) : fascinantesResults.filter(r => r.is_anonymous).length === 0 ? (
-                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '20px' }}>No hay resultados registrados aún.</td></tr>
+                                            <tr><td colSpan="10" style={{ textAlign: 'center', padding: '24px' }}>No hay resultados registrados aún.</td></tr>
                                         ) : (() => {
                                             const anonData = fascinantesResults.filter(r => r.is_anonymous);
-                                            // Ensure unique by ID or email for safety
                                             const uniqueAnon = [];
                                             const seenAnon = new Set();
                                             anonData.forEach(r => {
@@ -4661,37 +5510,63 @@ const Admin = () => {
                                                     uniqueAnon.push(r);
                                                 }
                                             });
-                                            return uniqueAnon.map((r, index) => (
+                                            return uniqueAnon.map((r, index) => {
+                                                const createdDate = new Date(r.created_at);
+                                                return (
                                                 <tr key={r.id}>
-                                                    <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>#{uniqueAnon.length - index}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>
-                                                        {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                    <td className="admin-num-col">#{uniqueAnon.length - index}</td>
+                                                    <td>
+                                                        <div className="admin-date-stack">
+                                                            <span>{createdDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                                                            <span>{createdDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
+                                                        </div>
                                                     </td>
-                                                    <td style={{ fontWeight: '600', color: '#b89b2d' }}>{calculateFascinantesLevel(r)}</td>
-
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_corporal}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_mental}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_emocional}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_social}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_espiritual}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_financiero}</td>
-                                                     <td style={{ textAlign: 'center' }}>
-                                                         <button 
-                                                             className="btn-ver-respuestas" 
-                                                             style={{ padding: '4px 8px', fontSize: '0.75rem', height: 'auto' }}
-                                                             onClick={() => handleDownloadFascinantesPdf(r)}
-                                                             disabled={isGeneratingFascinantesPdf === r.id}
-                                                         >
-                                                             {isGeneratingFascinantesPdf === r.id ? (
-                                                                 <RefreshCw size={14} className="spinning" />
-                                                             ) : (
-                                                                 <><Download size={14} /> PDF</>
-                                                             )}
-                                                         </button>
-                                                     </td>
-
+                                                    <td><span className="admin-result-level">{calculateFascinantesLevel(r)}</span></td>
+                                                    <td className="admin-dim-col">{r.score_corporal}</td>
+                                                    <td className="admin-dim-col">{r.score_mental}</td>
+                                                    <td className="admin-dim-col">{r.score_emocional}</td>
+                                                    <td className="admin-dim-col">{r.score_social}</td>
+                                                    <td className="admin-dim-col">{r.score_espiritual}</td>
+                                                    <td className="admin-dim-col">{r.score_financiero}</td>
+                                                    <td style={{ textAlign: 'center' }}>
+                                                        <div className="admin-row-actions">
+                                                            <button
+                                                                className="admin-btn-gold-sm"
+                                                                onClick={() => handleDownloadFascinantesPdf(r)}
+                                                                disabled={isGeneratingFascinantesPdf === r.id}
+                                                            >
+                                                                {isGeneratingFascinantesPdf === r.id ? (
+                                                                    <RefreshCw size={14} className="spinning" />
+                                                                ) : (
+                                                                    <><Download size={14} /> PDF</>
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-delete-icon"
+                                                                title="Eliminar resultado en Supabase"
+                                                                aria-label={`Eliminar resultado anónimo ${r.id}`}
+                                                                onClick={() => setDeleteTarget({
+                                                                    table: 'fascinantes_results',
+                                                                    matchCol: 'id',
+                                                                    matchVal: r.id,
+                                                                    title: 'Eliminar resultado anónimo · 6 Dominios',
+                                                                    details: [
+                                                                        { label: 'Registro', value: `#${uniqueAnon.length - index}` },
+                                                                        { label: 'Nivel', value: calculateFascinantesLevel(r) },
+                                                                        { label: 'Fecha', value: createdDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) },
+                                                                    ],
+                                                                    successMessage: 'Resultado anónimo de 6 Dominios eliminado en Supabase.',
+                                                                    onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                                })}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
                                                 </tr>
-                                            ));
+                                                );
+                                            });
                                         })()}
                                     </tbody>
                                 </table>
@@ -4728,10 +5603,10 @@ const Admin = () => {
                                             <div className="mobile-card-details-row">
                                                 <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                             </div>
-                                            <div className="mobile-card-actions">
+                                            <div className="mobile-card-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                 <button 
-                                                    className="btn-ver-respuestas" 
-                                                    style={{ padding: '8px 12px', fontSize: '0.85rem', height: 'auto', display: 'flex', alignItems: 'center', gap: '6px', width: '100%', justifyContent: 'center' }}
+                                                    className="admin-btn-gold-sm" 
+                                                    style={{ flex: 1, justifyContent: 'center', height: '38px' }}
                                                     onClick={() => handleDownloadFascinantesPdf(r)}
                                                     disabled={isGeneratingFascinantesPdf === r.id}
                                                 >
@@ -4740,6 +5615,28 @@ const Admin = () => {
                                                     ) : (
                                                         <><Download size={14} /> Descargar PDF</>
                                                     )}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="admin-btn-delete-icon"
+                                                    style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                    title="Eliminar resultado en Supabase"
+                                                    aria-label={`Eliminar resultado anónimo ${r.id}`}
+                                                    onClick={() => setDeleteTarget({
+                                                        table: 'fascinantes_results',
+                                                        matchCol: 'id',
+                                                        matchVal: r.id,
+                                                        title: 'Eliminar resultado anónimo · 6 Dominios',
+                                                        details: [
+                                                            { label: 'Registro', value: `#${uniqueAnon.length - index}` },
+                                                            { label: 'Nivel', value: calculateFascinantesLevel(r) },
+                                                            { label: 'Fecha', value: new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) },
+                                                        ],
+                                                        successMessage: 'Resultado anónimo de 6 Dominios eliminado en Supabase.',
+                                                        onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                    })}
+                                                >
+                                                    <Trash2 size={15} />
                                                 </button>
                                             </div>
                                         </div>
@@ -4752,10 +5649,43 @@ const Admin = () => {
 
                 {/* ── SECTION: Fascinantes Resultados Registrados ── */}
                 {
-                    activeSection === 'fascinantes-registrados' && (
+                    activeSection === 'fascinantes-registrados' && (() => {
+                        const regData = fascinantesResults.filter(r => !r.is_anonymous);
+                        const uniqueReg = [];
+                        const seenRegEmails = new Set();
+                        regData.forEach(r => {
+                            const email = r.email?.toLowerCase().trim();
+                            if (email) {
+                                if (!seenRegEmails.has(email)) {
+                                    seenRegEmails.add(email);
+                                    uniqueReg.push(r);
+                                }
+                            } else {
+                                uniqueReg.push(r);
+                            }
+                        });
+
+                        const enrichedReg = uniqueReg.map((r) => ({
+                            r,
+                            level: calculateFascinantesLevel(r),
+                            usage: allCodeUsages.find((u) =>
+                                u.user_email?.toLowerCase() === r.email?.toLowerCase() &&
+                                (u.program === 'Fascinantes' || !u.program)
+                            ),
+                        }));
+
+                        const qReg = filterFascinantesSearch.trim().toLowerCase();
+                        const filteredReg = enrichedReg.filter(({ r, usage, level }) => {
+                            if (!qReg) return true;
+                            const accessLabel = usage ? usage.code : 'pagado';
+                            const haystack = `${r.full_name || ''} ${r.email || ''} ${r.commercial_name || ''} ${accessLabel} ${level || ''}`.toLowerCase();
+                            return haystack.includes(qReg);
+                        });
+
+                        return (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><User size={20} /> Usuarios registrados - Autodiagnóstico</h2>
+                                <h2><User size={20} /> Resultados con registro · 6 Dominios</h2>
                                 <div className="header-actions-group">
                                     <div className="transaction-filters" style={{ marginRight: '15px', border: 'none', padding: 0, background: 'none' }}>
                                         <div className="filter-group">
@@ -4770,163 +5700,182 @@ const Admin = () => {
                                         <button onClick={() => { setFascinantesDateFrom(''); setFascinantesDateTo(''); fetchFascinantesResults('', ''); }} className="btn-refresh-boxed" style={{ height: '38px' }} title="Limpiar filtros">
                                             <RefreshCw size={16} className={loadingFascinantes ? 'spinning' : ''} />
                                         </button>
-                                        <button 
-                                            onClick={() => handleDownloadFascinantesExcel(fascinantesResults.filter(r => !r.is_anonymous), 'Reporte_Fascinantes_Registrados')} 
-                                            className="btn-ver-respuestas" 
-                                            style={{ height: '38px', display: 'flex', alignItems: 'center', gap: '8px' }}
+                                        <button
+                                            onClick={() => handleDownloadFascinantesExcel(filteredReg.map((item) => item.r), 'Reporte_Fascinantes_Registrados')}
+                                            className="admin-btn-gold-sm"
+                                            style={{ height: '38px' }}
                                         >
                                             <Download size={16} /> Excel
                                         </button>
                                     </div>
                                     <span className="registros-badge">
-                                        {fascinantesResults.filter(r => !r.is_anonymous).length} registros
+                                        {qReg ? `${filteredReg.length} / ${uniqueReg.length}` : `${filteredReg.length}`} registros
                                     </span>
                                 </div>
                             </div>
 
-                            <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
-                                <table className="codes-table">
+                            <div className="admin-toolbar">
+                                <div className="admin-search-box">
+                                    <Search size={15} />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar por nombre, correo, código de acceso o comercial..."
+                                        value={filterFascinantesSearch}
+                                        onChange={(e) => setFilterFascinantesSearch(e.target.value)}
+                                    />
+                                    {filterFascinantesSearch && (
+                                        <button
+                                            type="button"
+                                            className="admin-search-clear"
+                                            onClick={() => setFilterFascinantesSearch('')}
+                                            aria-label="Limpiar búsqueda"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="codes-table-wrapper desktop-table-view admin-table-fullheight-toolbar">
+                                <table className="codes-table admin-table-6dom">
                                     <thead>
                                         <tr>
-                                            <th>#</th>
-                                            <th>Nombre</th>
-                                            <th>F. Nacimiento</th>
-                                            <th>Email</th>
-                                            <th>Fecha Realización</th>
-                                            <th>Nivel Obtenido</th>
-                                            <th style={{ textAlign: 'center' }}>Acceso</th>
-                                            <th style={{ textAlign: 'center' }}>Comercial</th>
-
-                                            <th style={{ textAlign: 'center' }}>C.</th>
-                                            <th style={{ textAlign: 'center' }}>M.</th>
-                                            <th style={{ textAlign: 'center' }}>E.</th>
-                                            <th style={{ textAlign: 'center' }}>S.</th>
-                                            <th style={{ textAlign: 'center' }}>Es.</th>
-                                            <th style={{ textAlign: 'center' }}>F.</th>
-                                            <th style={{ textAlign: 'center' }}>Reporte</th>
+                                            <th className="admin-num-col">#</th>
+                                            <th>Participante</th>
+                                            <th>Fecha</th>
+                                            <th>Resultado / Acceso</th>
+                                            <th className="admin-dim-col" title="Dominio Corporal">C.</th>
+                                            <th className="admin-dim-col" title="Dominio Mental">M.</th>
+                                            <th className="admin-dim-col" title="Dominio Emocional">E.</th>
+                                            <th className="admin-dim-col" title="Dominio Social">S.</th>
+                                            <th className="admin-dim-col" title="Dominio Espiritual">Es.</th>
+                                            <th className="admin-dim-col" title="Dominio Financiero">F.</th>
+                                            <th style={{ textAlign: 'center', width: '116px' }}>Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingFascinantes ? (
-                                            <tr><td colSpan="12" style={{ textAlign: 'center', padding: '20px' }}>Cargando resultados...</td></tr>
-                                        ) : fascinantesResults.filter(r => !r.is_anonymous).length === 0 ? (
-                                            <tr><td colSpan="12" style={{ textAlign: 'center', padding: '20px' }}>No hay resultados registrados aún.</td></tr>
-                                        ) : (() => {
-                                            const regData = fascinantesResults.filter(r => !r.is_anonymous);
-                                            // FORCED DE-DUPLICATION BY EMAIL
-                                            const uniqueReg = [];
-                                            const seenRegEmails = new Set();
-                                            
-                                            regData.forEach(r => {
-                                                const email = r.email?.toLowerCase().trim();
-                                                if (email) {
-                                                    if (!seenRegEmails.has(email)) {
-                                                        seenRegEmails.add(email);
-                                                        uniqueReg.push(r);
-                                                    }
-                                                } else {
-                                                    uniqueReg.push(r);
-                                                }
-                                            });
-
-                                            return uniqueReg.map((r, index) => {
-                                                // Find if they used an access code
-                                                const usage = allCodeUsages.find(u => 
-                                                    u.user_email?.toLowerCase() === r.email?.toLowerCase() &&
-                                                    (u.program === 'Fascinantes' || !u.program) // fallback to any if program not set historically
-                                                );
-
+                                            <tr><td colSpan="11" style={{ textAlign: 'center', padding: '24px' }}>Cargando resultados...</td></tr>
+                                        ) : filteredReg.length === 0 ? (
+                                            <tr><td colSpan="11" style={{ textAlign: 'center', padding: '24px' }}>{qReg ? 'No hay resultados que coincidan con la búsqueda.' : 'No hay resultados registrados aún.'}</td></tr>
+                                        ) : (
+                                            filteredReg.map(({ r, usage, level }, index) => {
+                                                const createdDate = new Date(r.created_at);
                                                 return (
                                                 <tr key={r.id}>
-                                                    <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>#{uniqueReg.length - index}</td>
-                                                    <td style={{ fontWeight: '500' }}>{r.full_name}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.birth_date}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>{r.email}</td>
-                                                    <td style={{ fontSize: '0.85rem' }}>
-                                                        {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                    <td className="admin-num-col">#{filteredReg.length - index}</td>
+                                                    <td>
+                                                        <div className="admin-person-cell">
+                                                            <div className="admin-person-name-row">
+                                                                <span className="admin-person-name">{r.full_name}</span>
+                                                            </div>
+                                                            {(r.email || r.birth_date) && (
+                                                                <div className="admin-person-meta">
+                                                                    {r.email && (
+                                                                        <span className="admin-email-cell">
+                                                                            <span>{r.email}</span>
+                                                                            <button
+                                                                                type="button"
+                                                                                className="admin-copy-inline"
+                                                                                title="Copiar correo"
+                                                                                onClick={() => {
+                                                                                    navigator.clipboard.writeText(r.email);
+                                                                                    setCopySuccess(`6d-${r.id}`);
+                                                                                    setTimeout(() => setCopySuccess(''), 1800);
+                                                                                }}
+                                                                            >
+                                                                                {copySuccess === `6d-${r.id}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                            </button>
+                                                                        </span>
+                                                                    )}
+                                                                    {r.birth_date && (
+                                                                        <span className="admin-birth-inline">Nac: {r.birth_date}</span>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                        </div>
                                                     </td>
-                                                    <td style={{ fontWeight: '600', color: '#b89b2d' }}>{calculateFascinantesLevel(r)}</td>
-
-                                                    <td style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                                                        {usage ? (
-                                                            <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#b89b2d' }} title="Ingreso con código">
-                                                                {usage.code}
-                                                            </span>
-                                                        ) : (
-                                                            <span style={{ color: '#2ecc71', fontWeight: 500 }} title="Ingreso con pago">
-                                                                Pagado
-                                                            </span>
-                                                        )}
+                                                    <td>
+                                                        <div className="admin-date-stack">
+                                                            <span>{createdDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                                                            <span>{createdDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
+                                                        </div>
                                                     </td>
-
-                                                    <td style={{ textAlign: 'center', fontSize: '0.85rem' }}>
-                                                        {r.commercial_name ? (
-                                                            <span style={{ color: '#b89b2d', fontWeight: 600 }}>{r.commercial_name}</span>
-                                                        ) : (
-                                                            <span style={{ color: '#9ca3af' }}>-</span>
-                                                        )}
+                                                    <td>
+                                                        <div className="admin-result-stack">
+                                                            <span className="admin-result-level">{level}</span>
+                                                            <div className="admin-access-row">
+                                                                {usage ? (
+                                                                    <span className="admin-access-code" title="Ingreso con código">{usage.code}</span>
+                                                                ) : (
+                                                                    <span className="admin-access-paid" title="Ingreso con pago">Pagado</span>
+                                                                )}
+                                                                {r.commercial_name && (
+                                                                    <span className="admin-commercial-tag" title="Comercial">{r.commercial_name}</span>
+                                                                )}
+                                                            </div>
+                                                        </div>
                                                     </td>
-
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_corporal}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_mental}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_emocional}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_social}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_espiritual}</td>
-                                                    <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_financiero}</td>
-                                                     <td style={{ textAlign: 'center' }}>
-                                                         <button 
-                                                             className="btn-ver-respuestas" 
-                                                             style={{ padding: '4px 8px', fontSize: '0.75rem', height: 'auto' }}
-                                                             onClick={() => handleDownloadFascinantesPdf(r)}
-                                                             disabled={isGeneratingFascinantesPdf === r.id}
-                                                         >
-                                                             {isGeneratingFascinantesPdf === r.id ? (
-                                                                 <RefreshCw size={14} className="spinning" />
-                                                             ) : (
-                                                                 <><Download size={14} /> PDF</>
-                                                             )}
-                                                         </button>
-                                                     </td>
-
+                                                    <td className="admin-dim-col">{r.score_corporal}</td>
+                                                    <td className="admin-dim-col">{r.score_mental}</td>
+                                                    <td className="admin-dim-col">{r.score_emocional}</td>
+                                                    <td className="admin-dim-col">{r.score_social}</td>
+                                                    <td className="admin-dim-col">{r.score_espiritual}</td>
+                                                    <td className="admin-dim-col">{r.score_financiero}</td>
+                                                    <td style={{ textAlign: 'center' }}>
+                                                        <div className="admin-row-actions">
+                                                            <button
+                                                                className="admin-btn-gold-sm"
+                                                                onClick={() => handleDownloadFascinantesPdf(r)}
+                                                                disabled={isGeneratingFascinantesPdf === r.id}
+                                                            >
+                                                                {isGeneratingFascinantesPdf === r.id ? (
+                                                                    <RefreshCw size={14} className="spinning" />
+                                                                ) : (
+                                                                    <><Download size={14} /> PDF</>
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-delete-icon"
+                                                                title="Eliminar resultado en Supabase"
+                                                                aria-label={`Eliminar resultado de ${r.full_name || r.email || r.id}`}
+                                                                onClick={() => setDeleteTarget({
+                                                                    table: 'fascinantes_results',
+                                                                    matchCol: 'id',
+                                                                    matchVal: r.id,
+                                                                    title: 'Eliminar resultado · 6 Dominios',
+                                                                    details: [
+                                                                        { label: 'Nombre', value: r.full_name || 'Sin nombre' },
+                                                                        { label: 'Correo', value: r.email || '-' },
+                                                                        { label: 'Nivel', value: level },
+                                                                    ],
+                                                                    successMessage: `Resultado de "${r.full_name || r.email || 'participante'}" eliminado en Supabase.`,
+                                                                    onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                                })}
+                                                            >
+                                                                <Trash2 size={15} />
+                                                            </button>
+                                                        </div>
+                                                    </td>
                                                 </tr>
                                                 );
-                                            });
-                                        })()}
+                                            })
+                                        )}
                                     </tbody>
                                 </table>
                             </div>
                             <div className="mobile-cards-list">
                                 {loadingFascinantes ? (
                                     <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando resultados...</div>
-                                ) : fascinantesResults.filter(r => !r.is_anonymous).length === 0 ? (
-                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No hay resultados registrados aún.</div>
-                                ) : (() => {
-                                    const regData = fascinantesResults.filter(r => !r.is_anonymous);
-                                    const uniqueReg = [];
-                                    const seenRegEmails = new Set();
-                                    regData.forEach(r => {
-                                        const email = r.email?.toLowerCase().trim();
-                                        if (email) {
-                                            if (!seenRegEmails.has(email)) {
-                                                seenRegEmails.add(email);
-                                                uniqueReg.push(r);
-                                            }
-                                        } else {
-                                            uniqueReg.push(r);
-                                        }
-                                    });
-
-                                    return uniqueReg.map((r, index) => {
-                                        const usage = allCodeUsages.find(u => 
-                                            u.user_email?.toLowerCase() === r.email?.toLowerCase() &&
-                                            (u.program === 'Fascinantes' || !u.program)
-                                        );
-
-                                        return (
+                                ) : filteredReg.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>{qReg ? 'No hay resultados que coincidan con la búsqueda.' : 'No hay resultados registrados aún.'}</div>
+                                ) : (
+                                    filteredReg.map(({ r, usage, level }, index) => (
                                             <div className="mobile-card" key={r.id}>
                                                 <div className="mobile-card-header">
-                                                    <span className="mobile-card-badge">Nivel: {calculateFascinantesLevel(r)}</span>
-                                                    <span className="status-badge-premium unused mobile-card-status" style={{ fontFamily: 'monospace' }}>#{uniqueReg.length - index}</span>
+                                                    <span className="mobile-card-badge">Nivel: {level}</span>
+                                                    <span className="status-badge-premium unused mobile-card-status" style={{ fontFamily: 'monospace' }}>#{filteredReg.length - index}</span>
                                                 </div>
                                                 <h4 className="mobile-card-name">{r.full_name}</h4>
                                                 
@@ -4949,10 +5898,10 @@ const Admin = () => {
                                                 <div className="mobile-card-details-row">
                                                     <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                                 </div>
-                                                <div className="mobile-card-actions">
+                                                <div className="mobile-card-actions" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                     <button 
-                                                        className="btn-ver-respuestas" 
-                                                        style={{ padding: '8px 12px', fontSize: '0.85rem', height: 'auto', display: 'flex', alignItems: 'center', gap: '6px', width: '100%', justifyContent: 'center' }}
+                                                        className="admin-btn-gold-sm" 
+                                                        style={{ flex: 1, justifyContent: 'center', height: '38px' }}
                                                         onClick={() => handleDownloadFascinantesPdf(r)}
                                                         disabled={isGeneratingFascinantesPdf === r.id}
                                                     >
@@ -4962,14 +5911,36 @@ const Admin = () => {
                                                             <><Download size={14} /> Descargar PDF</>
                                                         )}
                                                     </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                        title="Eliminar resultado en Supabase"
+                                                        aria-label={`Eliminar resultado de ${r.full_name || r.email || r.id}`}
+                                                        onClick={() => setDeleteTarget({
+                                                            table: 'fascinantes_results',
+                                                            matchCol: 'id',
+                                                            matchVal: r.id,
+                                                            title: 'Eliminar resultado · 6 Dominios',
+                                                            details: [
+                                                                { label: 'Nombre', value: r.full_name || 'Sin nombre' },
+                                                                { label: 'Correo', value: r.email || '-' },
+                                                                { label: 'Nivel', value: level },
+                                                            ],
+                                                            successMessage: `Resultado de "${r.full_name || r.email || 'participante'}" eliminado en Supabase.`,
+                                                            onDeleted: () => setFascinantesResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                        })}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
                                                 </div>
                                             </div>
-                                        );
-                                    });
-                                })()}
+                                    ))
+                                )}
                             </div>
                         </div>
-                    )
+                        );
+                    })()
                 }
 
                 {/* ── SECTION: Extraordinarios Resultados Liderazgo ── */}
@@ -4988,7 +5959,7 @@ const Admin = () => {
                         return (
                             <div className="admin-card">
                                 <div className="admin-card-header responses-header-flex">
-                                    <h2><Award size={20} /> Resultados - Test de Liderazgo (Extraordinarios)</h2>
+                                    <h2><Award size={20} /> Resultados · Liderazgo</h2>
                                     <div className="header-actions-group">
                                         <div className="transaction-filters" style={{ marginRight: '15px', border: 'none', padding: 0, background: 'none' }}>
                                             <div className="filter-group">
@@ -5025,8 +5996,8 @@ const Admin = () => {
                                             </button>
                                             <button 
                                                 onClick={() => handleDownloadLiderazgoExcel(filteredLiderazgo, `Reporte_Liderazgo_${liderazgoFilterType}`)} 
-                                                className="btn-ver-respuestas" 
-                                                style={{ height: '38px', display: 'flex', alignItems: 'center', gap: '8px' }}
+                                                className="admin-btn-gold-sm" 
+                                                style={{ height: '38px' }}
                                             >
                                                 <Download size={16} /> Excel
                                             </button>
@@ -5037,88 +6008,126 @@ const Admin = () => {
                                     </div>
                                 </div>
 
-                                <div className="codes-table-wrapper desktop-table-view" style={{ maxHeight: '600px' }}>
-                                    <table className="codes-table">
+                                <div className="codes-table-wrapper desktop-table-view admin-table-fullheight">
+                                    <table className="codes-table admin-table-liderazgo">
                                         <thead>
                                             <tr>
-                                                <th>#</th>
-                                                <th>Nombre</th>
-                                                <th>F. Nacimiento</th>
-                                                <th>Email</th>
+                                                <th className="admin-num-col">#</th>
+                                                <th>Participante</th>
                                                 <th>Teléfono</th>
-                                                <th>Organización</th>
-                                                <th>Fecha Realización</th>
-                                                <th>Nivel Obtenido</th>
-                                                <th style={{ textAlign: 'center' }}>Total</th>
-
-                                                <th style={{ textAlign: 'center' }} title="Liderazgo Personal">Pers.</th>
-                                                <th style={{ textAlign: 'center' }} title="Liderazgo Estratégico">Est.</th>
-                                                <th style={{ textAlign: 'center' }} title="Liderazgo Relacional">Rel.</th>
-                                                <th style={{ textAlign: 'center' }} title="Liderazgo Multiplicador">Mult.</th>
-                                                <th style={{ textAlign: 'center' }} title="Liderazgo Trascendente">Trasc.</th>
+                                                <th>Fecha</th>
+                                                <th>Resultado</th>
+                                                <th className="admin-dim-col" title="Liderazgo Personal">P.</th>
+                                                <th className="admin-dim-col" title="Liderazgo Estratégico">E.</th>
+                                                <th className="admin-dim-col" title="Liderazgo Relacional">R.</th>
+                                                <th className="admin-dim-col" title="Liderazgo Multiplicador">M.</th>
+                                                <th className="admin-dim-col" title="Liderazgo Trascendente">T.</th>
+                                                <th style={{ textAlign: 'center', width: '54px' }}>Acción</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             {loadingLiderazgo ? (
-                                                <tr><td colSpan="14" style={{ textAlign: 'center', padding: '20px' }}>Cargando resultados...</td></tr>
+                                                <tr><td colSpan="11" style={{ textAlign: 'center', padding: '24px' }}>Cargando resultados...</td></tr>
                                             ) : filteredLiderazgo.length === 0 ? (
-                                                <tr><td colSpan="14" style={{ textAlign: 'center', padding: '20px' }}>No hay resultados registrados aún.</td></tr>
+                                                <tr><td colSpan="11" style={{ textAlign: 'center', padding: '24px' }}>No hay resultados registrados aún.</td></tr>
                                             ) : (
                                                 filteredLiderazgo.map((r, index) => {
                                                     const isAnon = r.is_anonymous || (!r.full_name && !r.email);
+                                                    const waHref = buildWhatsAppHref(r.phone);
+                                                    const createdDate = new Date(r.created_at);
                                                     return (
                                                         <tr key={r.id}>
-                                                            <td style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>#{filteredLiderazgo.length - index}</td>
-                                                            <td style={{ fontWeight: '500' }}>
-                                                                {isAnon ? (
-                                                                    <span style={{ color: '#64748b', fontStyle: 'italic', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                                                                        <User size={13} style={{ opacity: 0.6 }} /> Anónimo
-                                                                    </span>
-                                                                ) : (
-                                                                    r.full_name
-                                                                )}
+                                                            <td className="admin-num-col">#{filteredLiderazgo.length - index}</td>
+                                                            <td>
+                                                                <div className="admin-person-cell">
+                                                                    <div className="admin-person-name-row">
+                                                                        {isAnon ? (
+                                                                            <span style={{ color: '#64748b', fontStyle: 'italic', display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.84rem' }}>
+                                                                                <User size={13} style={{ opacity: 0.6 }} /> Anónimo
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span className="admin-person-name">{r.full_name}</span>
+                                                                        )}
+                                                                        {r.organization && (
+                                                                            <span className="admin-org-tag">
+                                                                                <Building2 size={11} />
+                                                                                {r.organization}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    {(!isAnon && (r.email || r.birth_date)) && (
+                                                                        <div className="admin-person-meta">
+                                                                            {r.email && (
+                                                                                <span className="admin-email-cell">
+                                                                                    <span>{r.email}</span>
+                                                                                    <button
+                                                                                        type="button"
+                                                                                        className="admin-copy-inline"
+                                                                                        title="Copiar correo"
+                                                                                        onClick={() => {
+                                                                                            navigator.clipboard.writeText(r.email);
+                                                                                            setCopySuccess(`lid-${r.id}`);
+                                                                                            setTimeout(() => setCopySuccess(''), 1800);
+                                                                                        }}
+                                                                                    >
+                                                                                        {copySuccess === `lid-${r.id}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                                    </button>
+                                                                                </span>
+                                                                            )}
+                                                                            {r.birth_date && (
+                                                                                <span className="admin-birth-inline">Nac: {r.birth_date}</span>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
                                                             </td>
-                                                            <td style={{ fontSize: '0.85rem' }}>{r.birth_date || <span style={{ color: '#94a3b8' }}>-</span>}</td>
-                                                            <td style={{ fontSize: '0.85rem' }}>{r.email || <span style={{ color: '#94a3b8' }}>-</span>}</td>
-                                                            <td style={{ fontSize: '0.85rem' }}>
-                                                                {buildWhatsAppHref(r.phone) ? (
-                                                                    <a href={buildWhatsAppHref(r.phone)} target="_blank" rel="noopener noreferrer" className="admin-phone-link">
+                                                            <td>
+                                                                {waHref ? (
+                                                                    <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Abrir WhatsApp">
                                                                         <Phone size={12} /> {r.phone}
                                                                     </a>
                                                                 ) : (r.phone || <span style={{ color: '#94a3b8' }}>-</span>)}
                                                             </td>
-                                                            <td style={{ fontSize: '0.85rem' }}>
-                                                                {r.organization ? (
-                                                                    <span style={{
-                                                                        background: '#e0f2fe',
-                                                                        color: '#0369a1',
-                                                                        border: '1px solid #bae6fd',
-                                                                        padding: '3px 8px',
-                                                                        borderRadius: '6px',
-                                                                        fontWeight: '600',
-                                                                        fontSize: '0.8rem',
-                                                                        display: 'inline-flex',
-                                                                        alignItems: 'center',
-                                                                        gap: '4px'
-                                                                    }}>
-                                                                        <Building2 size={12} />
-                                                                        {r.organization}
-                                                                    </span>
-                                                                ) : (
-                                                                    <span style={{ color: '#94a3b8' }}>-</span>
-                                                                )}
+                                                            <td>
+                                                                <div className="admin-date-stack">
+                                                                    <span>{createdDate.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                                                                    <span>{createdDate.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
+                                                                </div>
                                                             </td>
-                                                            <td style={{ fontSize: '0.85rem' }}>
-                                                                {new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                            <td>
+                                                                <div className="admin-result-stack">
+                                                                    <span className="admin-result-level">{r.level_label || 'Liderazgo sólido'}</span>
+                                                                    <span className="admin-result-total">{r.total_score ?? '-'} pts</span>
+                                                                </div>
                                                             </td>
-                                                            <td style={{ fontWeight: '600', color: '#b89b2d' }}>{r.level_label || 'Liderazgo sólido'}</td>
-                                                            <td style={{ textAlign: 'center', fontWeight: '700', color: '#002d44' }}>{r.total_score || '-'}</td>
-
-                                                            <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_personal ?? '-'}</td>
-                                                            <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_estrategico ?? '-'}</td>
-                                                            <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_relacional ?? '-'}</td>
-                                                            <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_multiplicador ?? '-'}</td>
-                                                            <td style={{ textAlign: 'center', fontWeight: '500' }}>{r.score_trascendente ?? '-'}</td>
+                                                            <td className="admin-dim-col">{r.score_personal ?? '-'}</td>
+                                                            <td className="admin-dim-col">{r.score_estrategico ?? '-'}</td>
+                                                            <td className="admin-dim-col">{r.score_relacional ?? '-'}</td>
+                                                            <td className="admin-dim-col">{r.score_multiplicador ?? '-'}</td>
+                                                            <td className="admin-dim-col">{r.score_trascendente ?? '-'}</td>
+                                                            <td style={{ textAlign: 'center' }}>
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-btn-delete-icon"
+                                                                    title="Eliminar resultado en Supabase"
+                                                                    aria-label={`Eliminar resultado de liderazgo ${isAnon ? r.id : (r.full_name || r.email)}`}
+                                                                    onClick={() => setDeleteTarget({
+                                                                        table: 'liderazgo_results',
+                                                                        matchCol: 'id',
+                                                                        matchVal: r.id,
+                                                                        title: 'Eliminar resultado · Liderazgo',
+                                                                        details: [
+                                                                            { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : (r.full_name || 'Sin nombre') },
+                                                                            { label: 'Correo', value: isAnon ? '-' : (r.email || '-') },
+                                                                            { label: 'Nivel', value: r.level_label || 'Liderazgo sólido' },
+                                                                        ],
+                                                                        successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : (r.full_name || r.email)}" eliminado en Supabase.`,
+                                                                        onDeleted: () => setLiderazgoResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                                    })}
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </td>
                                                         </tr>
                                                     );
                                                 })
@@ -5177,6 +6186,30 @@ const Admin = () => {
                                                     <div className="mobile-card-details-row">
                                                         <div className="mobile-card-detail-item"><Calendar size={14}/> <span>{new Date(r.created_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                                     </div>
+                                                    <div className="mobile-card-actions" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                        <button
+                                                            type="button"
+                                                            className="admin-btn-delete-icon"
+                                                            style={{ width: 'auto', padding: '0 12px', gap: '6px' }}
+                                                            title="Eliminar resultado en Supabase"
+                                                            aria-label={`Eliminar resultado de liderazgo ${isAnon ? r.id : (r.full_name || r.email)}`}
+                                                            onClick={() => setDeleteTarget({
+                                                                table: 'liderazgo_results',
+                                                                matchCol: 'id',
+                                                                matchVal: r.id,
+                                                                title: 'Eliminar resultado · Liderazgo',
+                                                                details: [
+                                                                    { label: 'Nombre', value: isAnon ? 'Usuario anónimo' : (r.full_name || 'Sin nombre') },
+                                                                    { label: 'Correo', value: isAnon ? '-' : (r.email || '-') },
+                                                                    { label: 'Nivel', value: r.level_label || 'Liderazgo sólido' },
+                                                                ],
+                                                                successMessage: `Resultado de liderazgo de "${isAnon ? 'anónimo' : (r.full_name || r.email)}" eliminado en Supabase.`,
+                                                                onDeleted: () => setLiderazgoResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                            })}
+                                                        >
+                                                            <Trash2 size={14} /> <span>Eliminar</span>
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             );
                                         })
@@ -5210,11 +6243,10 @@ const Admin = () => {
                                     </p>
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                                    <button className="btn-ver-respuestas"
+                                    <button className="admin-btn-gold-sm"
                                         onClick={() => handleDownloadExcel(selectedResponse)}
-                                        title="Descargar en Excel"
-                                        style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        ↓ Excel
+                                        title="Descargar en Excel">
+                                        <Download size={14} /> Excel
                                     </button>
                                     <button className="responses-modal-close" onClick={() => setSelectedResponse(null)}>✕</button>
                                 </div>
@@ -5450,6 +6482,7 @@ const Admin = () => {
                                                     <th>Correo electrónico</th>
                                                     <th>Programa</th>
                                                     <th style={{ textAlign: 'right' }}>Fecha y hora</th>
+                                                    <th style={{ textAlign: 'center' }}>Acción</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -5470,6 +6503,31 @@ const Admin = () => {
                                                                 minute: '2-digit'
                                                             })}
                                                         </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            {u.id ? (
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-btn-delete-icon"
+                                                                    title="Eliminar uso en Supabase"
+                                                                    aria-label={`Eliminar uso de ${u.user_email}`}
+                                                                    onClick={() => setDeleteTarget({
+                                                                        table: 'access_code_usages',
+                                                                        matchCol: 'id',
+                                                                        matchVal: u.id,
+                                                                        title: 'Eliminar registro de uso',
+                                                                        details: [
+                                                                            { label: 'Código', value: selectedCodeForUsages.code },
+                                                                            { label: 'Correo', value: u.user_email || '-' },
+                                                                            { label: 'Programa', value: u.program || '-' },
+                                                                        ],
+                                                                        successMessage: `Uso de "${u.user_email}" eliminado en Supabase.`,
+                                                                        onDeleted: () => setAllCodeUsages((prev) => prev.filter((item) => item.id !== u.id)),
+                                                                    })}
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            ) : '-'}
+                                                        </td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -5485,6 +6543,31 @@ const Admin = () => {
                                                     <div className="mobile-card-detail-item"><Tag size={14}/> <span className={`program-badge ${u.program.toLowerCase()}`}>{u.program}</span></div>
                                                     <div className="mobile-card-detail-item"><Calendar size={14}/> <span style={{color: '#64748b', fontSize: '0.8rem'}}>{new Date(u.used_at).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>
                                                 </div>
+                                                {u.id && (
+                                                    <div className="mobile-card-actions" style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                                        <button
+                                                            type="button"
+                                                            className="admin-btn-delete-icon"
+                                                            style={{ width: 'auto', padding: '0 12px', gap: '6px' }}
+                                                            title="Eliminar uso en Supabase"
+                                                            onClick={() => setDeleteTarget({
+                                                                table: 'access_code_usages',
+                                                                matchCol: 'id',
+                                                                matchVal: u.id,
+                                                                title: 'Eliminar registro de uso',
+                                                                details: [
+                                                                    { label: 'Código', value: selectedCodeForUsages.code },
+                                                                    { label: 'Correo', value: u.user_email || '-' },
+                                                                    { label: 'Programa', value: u.program || '-' },
+                                                                ],
+                                                                successMessage: `Uso de "${u.user_email}" eliminado en Supabase.`,
+                                                                onDeleted: () => setAllCodeUsages((prev) => prev.filter((item) => item.id !== u.id)),
+                                                            })}
+                                                        >
+                                                            <Trash2 size={14} /> <span>Eliminar</span>
+                                                        </button>
+                                                    </div>
+                                                )}
                                             </div>
                                         ))}
                                     </div>
@@ -5644,6 +6727,55 @@ const Admin = () => {
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+            {/* ── MODAL: Confirmar eliminación genérica en Supabase ── */}
+            {deleteTarget && (
+                <div className="modal-overlay animate-fade-in" style={{ zIndex: 1150 }} onClick={() => !deletingRecord && setDeleteTarget(null)}>
+                    <div className="admin-confirm-modal animate-slide-up" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+                        <div className="admin-confirm-head">
+                            <span className="admin-confirm-icon-danger"><Trash2 size={20} /></span>
+                            <div>
+                                <h3>{deleteTarget.title || 'Eliminar registro'}</h3>
+                                <p>Esta acción eliminará el registro permanentemente de Supabase.</p>
+                            </div>
+                        </div>
+                        <div className="admin-confirm-summary">
+                            {(deleteTarget.details || []).map((d) => (
+                                <div key={d.label}><strong>{d.label}:</strong> {d.value}</div>
+                            ))}
+                            {deleteTarget.warning && (
+                                <div style={{ color: '#dc2626', fontWeight: 700, marginTop: '4px' }}>
+                                    {deleteTarget.warning}
+                                </div>
+                            )}
+                        </div>
+                        <div className="admin-confirm-actions">
+                            <button
+                                type="button"
+                                className="admin-btn-cancel-modal"
+                                onClick={() => setDeleteTarget(null)}
+                                disabled={deletingRecord}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-btn-danger-solid"
+                                onClick={handleConfirmDeleteRecord}
+                                disabled={deletingRecord}
+                            >
+                                {deletingRecord ? <><Loader2 size={15} className="t360-spin" /> Eliminando...</> : <><Trash2 size={15} /> Eliminar definitivamente</>}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {adminToast && (
+                <div className={`admin-action-toast admin-floating-toast ${adminToast.type === 'error' ? 'error' : ''}`} role="status">
+                    {adminToast.type === 'error' ? <AlertTriangle size={16} /> : <CheckCircle2 size={16} />}
+                    <span>{adminToast.text}</span>
                 </div>
             )}
         </div>

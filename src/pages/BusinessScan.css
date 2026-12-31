@@ -7,6 +7,32 @@
   max-width: 1040px;
 }
 
+/* Lockup lateral en pantalla de consentimiento (mismo patrón que Liderazgo) */
+.t360-split-aside .t360-aside-faro.bs-intro-emblem {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+}
+
+.t360-split-aside .t360-aside-title.bs-intro-title {
+  font-size: 1.56rem;
+  letter-spacing: 0.03em;
+  line-height: 1.08;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.t360-split-aside .t360-aside-subtitle.bs-intro-subtitle {
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+}
+
+@media (max-width: 480px) {
+  .t360-split-aside .t360-aside-title.bs-intro-title {
+    font-size: 1.36rem;
+  }
+}
+
 .bs-topbar-meta {
   display: inline-flex;
   align-items: center;

@@ -14,6 +14,7 @@ import {
     CheckCircle2,
     Rocket,
     CreditCard,
+    ChevronLeft,
     ChevronDown,
     HelpCircle,
     Plus,
@@ -254,6 +255,14 @@ const DominiosLanding = ({ result, setTestResult }) => {
                         <a href="#preguntas" className="dl-nav-link">Preguntas</a>
                         <a href="#precios" className="dl-nav-link">{DOMINIOS_FREE_ACCESS ? 'Acceso' : 'Inversión'}</a>
                     </div>
+
+                    <button
+                        type="button"
+                        className="dl-back-home-btn"
+                        onClick={() => navigate('/')}
+                    >
+                        <ChevronLeft size={15} /> Volver al inicio
+                    </button>
                 </div>
             </nav>
 

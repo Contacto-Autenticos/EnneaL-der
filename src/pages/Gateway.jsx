@@ -53,7 +53,7 @@ const PERSONAL_ITEMS = [
     icon: Layers,
     badge: 'Gratis',
     badgeType: 'green',
-    to: '/dominios-landing',
+    to: '/dominios',
   },
   {
     title: 'Eneagrama Personas',

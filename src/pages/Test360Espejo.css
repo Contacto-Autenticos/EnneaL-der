@@ -1705,3 +1705,31 @@
     display: none;
   }
 }
+
+/* Botón rectangular estándar "Volver al inicio" debajo de las tarjetas Split */
+.t360-back-home-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.t360-back-home-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #002d44;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 45, 68, 0.05);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.t360-back-home-btn:hover {
+  background: #f8fafc;
+  border-color: #002d44;
+}

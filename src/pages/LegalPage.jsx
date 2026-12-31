@@ -54,7 +54,7 @@ const LegalPage = ({ type = 'privacidad' }) => {
               <h2>2. Datos recolectados y finalidades</h2>
               <ul>
                 <li>
-                  <strong>Diagnósticos y autoevaluaciones (Eneagrama, 6 Dominios, Liderazgo, Test 360, Temperamento y Diagnóstico Empresarial):</strong>{' '}
+                  <strong>Diagnósticos y autoevaluaciones (Eneagrama, 6 Dominios, Liderazgo, Test 360, Temperamento, Diagnóstico Empresarial y Diagnóstico Financiero):</strong>{' '}
                   nombre, correo electrónico, celular y respuestas de evaluación, usados exclusivamente para generar tus reportes personalizados, coordinar procesos formativos y enviar el enlace de tus resultados.
                 </li>
                 <li>
@@ -91,7 +91,7 @@ const LegalPage = ({ type = 'privacidad' }) => {
 
               <h2>2. Naturaleza formativa de los diagnósticos</h2>
               <p>
-                Todos los tests y reportes de Auténticos (Eneagrama, 6 Dominios, Test 360 de Competencias de Liderazgo, Temperamento y Diagnóstico Empresarial) tienen un carácter <strong>estrictamente formativo y de autoconocimiento</strong>. No sustituyen diagnósticos médicos, psicológicos clínicos ni constituyen decisiones automáticas de empleo, desvinculación o compensación.
+                Todos los tests y reportes de Auténticos (Eneagrama, 6 Dominios, Test 360 de Competencias de Liderazgo, Temperamento, Diagnóstico Empresarial y Diagnóstico Financiero) tienen un carácter <strong>estrictamente formativo y de autoconocimiento</strong>. No sustituyen diagnósticos médicos, psicológicos clínicos ni constituyen decisiones automáticas de empleo, desvinculación o compensación.
               </p>
 
               <h2>3. Pagos, cupones y derecho de retracto</h2>

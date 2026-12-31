@@ -105,6 +105,28 @@ html {
     color: var(--dl-gold);
 }
 
+.dl-back-home-btn {
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid rgba(255, 255, 255, 0.28);
+    background: rgba(0, 26, 41, 0.55);
+    color: #ffffff;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.dl-back-home-btn:hover {
+    border-color: #ddbe3d;
+    color: #ddbe3d;
+    background: rgba(0, 45, 68, 0.85);
+}
+
 .dl-btn-nav {
     background: var(--dl-gold);
     color: var(--dl-blue);

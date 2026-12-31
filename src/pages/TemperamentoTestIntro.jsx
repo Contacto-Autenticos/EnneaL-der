@@ -538,6 +538,18 @@ const TemperamentoTestIntro = () => {
             )}
           </div>
         </div>
+
+        {stage === 'privacidad' && (
+          <div className="t360-back-home-wrap">
+            <button
+              type="button"
+              className="t360-back-home-btn"
+              onClick={() => navigate('/')}
+            >
+              <ChevronLeft size={15} /> Volver al inicio
+            </button>
+          </div>
+        )}
       </main>
 
       <footer className="t360-micro-footer">

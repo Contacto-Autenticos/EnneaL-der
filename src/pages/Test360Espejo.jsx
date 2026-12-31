@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   ChevronLeft,
@@ -37,6 +38,7 @@ const CONSENT_VERSION = 'v2.0-borrador';
 const CLARITY_LABELS = { 1: 'Nada claras', 2: 'Poco claras', 3: 'Aceptables', 4: 'Claras', 5: 'Muy claras' };
 
 const Test360Espejo = () => {
+  const navigate = useNavigate();
   // Catálogos cargados desde Supabase (sin textos ni umbrales quemados)
   const [params, setParams] = useState(DEFAULT_PARAMETROS);
   const [items, setItems] = useState([]);
@@ -823,6 +825,18 @@ const Test360Espejo = () => {
               )}
             </div>
           </div>
+
+          {stage === 'consentimiento' && (
+            <div className="t360-back-home-wrap">
+              <button
+                type="button"
+                className="t360-back-home-btn"
+                onClick={() => navigate('/')}
+              >
+                <ChevronLeft size={15} /> Volver al inicio
+              </button>
+            </div>
+          )}
         </main>
       )}
 

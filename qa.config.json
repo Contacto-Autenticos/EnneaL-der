@@ -18,12 +18,43 @@
       "name": "Test 360 · Inicio",
       "expectText": "360",
       "allowAutoClick": true,
-      "maxSafeClicks": 3
+      "maxSafeClicks": 2
+    },
+    {
+      "path": "/test-360/evaluar/demo",
+      "name": "Test 360 · Evaluador Demo",
+      "expectText": "360",
+      "allowAutoClick": false
     },
     {
       "path": "/liderazgo-test-intro",
       "name": "Test de Liderazgo · Intro",
       "expectText": "Liderazgo",
+      "allowAutoClick": true,
+      "maxSafeClicks": 2
+    },
+    {
+      "path": "/diagnostico-empresarial",
+      "name": "Diagnóstico Empresarial",
+      "expectText": "Empresarial",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/eneagrama-empresas",
+      "name": "Eneagrama · Empresas",
+      "expectText": "Eneagrama",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/dominios",
+      "name": "6 Dominios · Registro",
+      "expectText": "Dominios",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/dominios-landing",
+      "name": "6 Dominios · Landing",
+      "expectText": "Dominios",
       "allowAutoClick": true,
       "maxSafeClicks": 2
     },
@@ -35,22 +66,33 @@
       "maxSafeClicks": 2
     },
     {
-      "path": "/eneagrama-empresas",
-      "name": "Eneagrama · Empresas",
-      "expectText": "Personalicemos tu informe",
+      "path": "/eneagrama-landing",
+      "name": "Eneagrama · Landing",
+      "expectText": "Eneagrama",
       "allowAutoClick": false
     },
     {
-      "path": "/dominios-landing",
-      "name": "6 Dominios · Landing",
-      "expectText": "Dominios",
-      "allowAutoClick": true,
-      "maxSafeClicks": 3
+      "path": "/diagnostico-financiero",
+      "name": "Diagnóstico Financiero · Inicio",
+      "expectText": "Financiero",
+      "allowAutoClick": false
     },
     {
-      "path": "/diagnostico-empresarial",
-      "name": "Diagnóstico Empresarial",
-      "expectText": "Información General",
+      "path": "/diagnostico-financiero/nivel-1",
+      "name": "Diagnóstico Financiero · Nivel 1",
+      "expectText": "Nivel 1",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/diagnostico-financiero/nivel-2",
+      "name": "Diagnóstico Financiero · Nivel 2",
+      "expectText": "Nivel 2",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/diagnostico-financiero/nivel-3",
+      "name": "Diagnóstico Financiero · Nivel 3",
+      "expectText": "Nivel 3",
       "allowAutoClick": false
     },
     {
@@ -59,6 +101,30 @@
       "expectText": "Temperamento",
       "allowAutoClick": true,
       "maxSafeClicks": 2
+    },
+    {
+      "path": "/programa-genuinos",
+      "name": "Programa Genuinos · Landing",
+      "expectText": "Genuinos",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/agenda",
+      "name": "Agenda",
+      "expectText": "reservar",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/postulacion-mlt",
+      "name": "Postulación MLT",
+      "expectText": "Datos Básicos",
+      "allowAutoClick": false
+    },
+    {
+      "path": "/inscripcion-haz-que-suceda",
+      "name": "Workshop Haz que Suceda",
+      "expectText": "Suceda",
+      "allowAutoClick": false
     },
     {
       "path": "/politica-privacidad",
@@ -76,19 +142,19 @@
       "path": "/admin",
       "name": "Panel Admin · Login",
       "expectText": "Acceso",
-      "safeClick": false
+      "allowAutoClick": false
     },
     {
       "path": "/test-360/facilitador",
       "name": "Panel Facilitador 360 · Login",
       "expectText": "Facilitador",
-      "safeClick": false
+      "allowAutoClick": false
     },
     {
       "path": "/ruta-inexistente-qa-check",
       "name": "Página 404 personalizada",
       "expectText": "No encontramos esta página",
-      "safeClick": false
+      "allowAutoClick": false
     }
   ],
   "mediaChecks": [

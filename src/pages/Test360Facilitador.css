@@ -743,8 +743,16 @@
   transition: background-color 0.12s ease;
 }
 
+.t360-fac-table tbody tr:nth-child(odd) {
+  background-color: #ffffff;
+}
+
+.t360-fac-table tbody tr:nth-child(even) {
+  background-color: #eef3f8;
+}
+
 .t360-fac-table tbody tr:hover {
-  background: #f8fafc;
+  background-color: #e3edf6;
 }
 
 .t360-fac-table th {

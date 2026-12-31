@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Clock, ShieldCheck, Compass, RotateCcw, ChevronRight } from 'lucide-react';
+import { ArrowRight, Clock, ShieldCheck, Compass, RotateCcw, ChevronLeft, ChevronRight } from 'lucide-react';
 import './Test360Espejo.css';
 import './EneagramaUnified.css';
 
@@ -161,6 +161,16 @@ const Home = () => {
               Comenzar test <ArrowRight size={18} />
             </button>
           </div>
+        </div>
+
+        <div className="t360-back-home-wrap">
+          <button
+            type="button"
+            className="t360-back-home-btn"
+            onClick={() => navigate('/')}
+          >
+            <ChevronLeft size={15} /> Volver al inicio
+          </button>
         </div>
       </main>
 

@@ -18,6 +18,8 @@ import {
   Save,
   Loader2,
   ExternalLink,
+  Clock,
+  Compass,
 } from 'lucide-react';
 import './Test360Espejo.css';
 import './BusinessScan.css';
@@ -137,6 +139,7 @@ const loadDraft = () => {
 const BusinessScan = () => {
   const navigate = useNavigate();
   const [initialDraft] = useState(() => loadDraft());
+  const [stage, setStage] = useState(initialDraft?.acceptedPrivacy ? 'formulario' : 'privacidad');
   const [step, setStep] = useState(initialDraft?.step || 1);
   const [maxStepReached, setMaxStepReached] = useState(initialDraft?.maxStepReached || 1);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(initialDraft?.acceptedPrivacy || false);
@@ -184,10 +187,10 @@ const BusinessScan = () => {
     };
   }, []);
 
-  // Scroll to top on step change
+  // Scroll to top on step/stage change
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, [step]);
+  }, [step, stage]);
 
   // Guardar borrador automático en localStorage
   useEffect(() => {
@@ -304,6 +307,7 @@ const BusinessScan = () => {
     }
     setFormData(INITIAL_FORM_DATA);
     setAcceptedPrivacy(false);
+    setStage('privacidad');
     setStep(1);
     setMaxStepReached(1);
     setErrors([]);
@@ -536,28 +540,6 @@ const BusinessScan = () => {
                 />
                 <label htmlFor="bs-respRole" className="t360-float-label">Tu cargo *</label>
               </div>
-            </div>
-
-            <div className="bs-privacy-box" style={{ marginTop: 18 }}>
-              <label
-                className="t360-checkbox-row"
-                style={errors.includes('privacy') ? { borderColor: '#b91c1c', background: '#fef2f2' } : undefined}
-              >
-                <input
-                  type="checkbox"
-                  checked={acceptedPrivacy}
-                  onChange={(e) => {
-                    setAcceptedPrivacy(e.target.checked);
-                    clearFieldError('privacy');
-                  }}
-                />
-                <span>
-                  Autorizo a <strong>Auténticos (DO IT COLOMBIA SAS)</strong> a tratar estos datos según la Ley 1581 de 2012 para analizar el diagnóstico y preparar una propuesta.{' '}
-                  <a href="/politica-privacidad" target="_blank" rel="noopener noreferrer">
-                    Ver política de privacidad
-                  </a>.
-                </span>
-              </label>
             </div>
           </div>
         );
@@ -990,6 +972,138 @@ const BusinessScan = () => {
     );
   }
 
+  if (stage === 'privacidad') {
+    return (
+      <div className="t360-shell">
+        <div className="t360-topbar">
+          <img src="/marca/logo-azul.png" alt="Auténticos" className="t360-topbar-logo" />
+          <div className="t360-stepper t360-stepper-top" aria-label="Pasos del diagnóstico empresarial">
+            {[
+              { num: 1, label: 'Privacidad' },
+              { num: 2, label: 'Tus datos' },
+              { num: 3, label: 'Diagnóstico' },
+              { num: 4, label: 'Envío' },
+            ].map((s) => (
+              <span
+                key={s.num}
+                className={`t360-step-pill ${s.num === 1 ? 'is-active' : ''}`}
+              >
+                <span className="t360-step-num">{s.num}</span>
+                <span className="t360-step-label">{s.label}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <main className="t360-main t360-main-wide">
+          <div className="t360-split-card">
+            <aside className="t360-split-aside">
+              <div className="t360-aside-top">
+                <img
+                  src="/marca/logo-moneda.png"
+                  alt="Diagnóstico Empresarial"
+                  className="t360-aside-faro bs-intro-emblem"
+                />
+                <div className="t360-brand-lockup">
+                  <span className="t360-aside-eyebrow">DIAGNÓSTICO</span>
+                  <h2 className="t360-aside-title bs-intro-title">EMPRESARIAL</h2>
+                  <span className="t360-brand-rule" aria-hidden="true" />
+                  <p className="t360-aside-subtitle bs-intro-subtitle">
+                    7 BLOQUES · DIAGNÓSTICO INTEGRAL
+                  </p>
+                </div>
+                <p className="t360-aside-desc">
+                  Comprende la madurez de tu liderazgo, cultura y brechas estratégicas para diseñar una intervención a la medida.
+                </p>
+              </div>
+
+              <div className="t360-aside-pillars">
+                <div className="t360-pillar-item">
+                  <span className="t360-pillar-icon"><Clock size={17} /></span>
+                  <div className="t360-pillar-copy">
+                    <strong>5 a 8 minutos</strong>
+                    <span>Tu progreso se guarda automáticamente</span>
+                  </div>
+                </div>
+                <div className="t360-pillar-item">
+                  <span className="t360-pillar-icon"><ShieldCheck size={17} /></span>
+                  <div className="t360-pillar-copy">
+                    <strong>Confidencialidad real</strong>
+                    <span>Uso exclusivo para tu propuesta</span>
+                  </div>
+                </div>
+                <div className="t360-pillar-item">
+                  <span className="t360-pillar-icon"><Compass size={17} /></span>
+                  <div className="t360-pillar-copy">
+                    <strong>Propuesta a la medida</strong>
+                    <span>Mapa de brechas, alcance y ruta sugerida</span>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <div className="t360-split-content">
+              <h1 className="t360-title">
+                Consentimiento y <span className="t360-title-gold">privacidad</span>
+              </h1>
+
+              <div className="t360-consent-text">
+                <p>
+                  <strong>Auténticos (DO IT COLOMBIA SAS, NIT 901160468-7)</strong> usará tus datos y tus respuestas para analizar las necesidades estratégicas de tu empresa, generar tu diagnóstico y preparar una propuesta de acompañamiento.
+                </p>
+                <p>
+                  No compartimos tu información con terceros no autorizados. Los resultados son confidenciales y se utilizan exclusivamente para diseñar una intervención pertinente para tu organización.
+                </p>
+                <p>
+                  Puedes conocer, actualizar, rectificar o suprimir tus datos y revocar esta autorización escribiendo a{' '}
+                  <a href="mailto:contacto@autenticos.co">contacto@autenticos.co</a>. Consulta nuestra{' '}
+                  <a href="/politica-privacidad" target="_blank" rel="noopener noreferrer">política de privacidad</a>.
+                </p>
+              </div>
+
+              <label className="t360-checkbox-row">
+                <input
+                  type="checkbox"
+                  checked={acceptedPrivacy}
+                  onChange={(e) => {
+                    setAcceptedPrivacy(e.target.checked);
+                    clearFieldError('privacy');
+                  }}
+                />
+                <span>Autorizo el tratamiento de mis datos en los términos descritos.</span>
+              </label>
+
+              <button
+                type="button"
+                className="t360-btn-primary t360-btn-full"
+                disabled={!acceptedPrivacy}
+                onClick={() => setStage('formulario')}
+              >
+                Continuar
+              </button>
+            </div>
+          </div>
+
+          <div className="t360-back-home-wrap">
+            <button
+              type="button"
+              className="t360-back-home-btn"
+              onClick={() => navigate('/')}
+            >
+              <ChevronLeft size={15} /> Volver al inicio
+            </button>
+          </div>
+        </main>
+
+        <footer className="t360-micro-footer">
+          © {new Date().getFullYear()} Auténticos ·{' '}
+          <a href="/politica-privacidad" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacidad</a> ·{' '}
+          <a href="/terminos-y-condiciones" style={{ color: 'inherit', textDecoration: 'underline' }}>Términos</a>
+        </footer>
+      </div>
+    );
+  }
+
   return (
     <div className="t360-shell">
       <div className="t360-topbar bs-topbar">
@@ -1090,7 +1204,16 @@ const BusinessScan = () => {
               {renderStep()}
 
               <div className="bs-nav-row">
-                {step > 1 && (
+                {step === 1 ? (
+                  <button
+                    key="prev-consent"
+                    type="button"
+                    className="t360-btn-secondary"
+                    onClick={() => setStage('privacidad')}
+                  >
+                    <ChevronLeft size={17} /> Volver
+                  </button>
+                ) : (
                   <button
                     key={`prev-${step}`}
                     type="button"

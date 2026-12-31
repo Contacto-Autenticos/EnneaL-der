@@ -437,12 +437,24 @@ serve(async (req) => {
     const normalizedStatus = String(mpData.status || "").toUpperCase(); // 'APPROVED', 'PENDING', etc.
     let automatedCode: string | null = null;
 
-    // 1. Registrar siempre la transacción en la tabla transactions (con reference 'ref-...' para Eneagrama/Dominios)
+    // 1. Registrar siempre la transacción en la tabla transactions (con project/product explícitos)
+    const txProject = (flow === "hqs" || flow === "genuinos") ? "talleres" : "enesencia";
+    const txProduct =
+      flow === "dominios"
+        ? "6 Dominios"
+        : flow === "hqs"
+          ? "Taller Haz que Suceda"
+          : flow === "genuinos"
+            ? (plan === "presencial" ? "Taller Genuinos Presencial" : "Taller Genuinos Virtual")
+            : "Eneagrama";
+
     try {
       await supabaseAdmin.from("transactions").insert([
         {
           transaction_id: paymentIdStr,
           reference: externalReference,
+          project: txProject,
+          product: txProduct,
           customer_email: cleanEmail,
           customer_name: cleanName,
           amount_in_cents: Math.round(paidCOP * 100),

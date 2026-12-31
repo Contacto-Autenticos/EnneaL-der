@@ -85,12 +85,16 @@ const ImageCarousel = ({ images }) => {
                 }} 
             />
             <button 
+                type="button"
+                aria-label="Imagen anterior"
                 onClick={prev}
                 style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', background: 'rgba(10,22,30,0.7)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '50%', width: '45px', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, transition: 'all 0.3s' }}
             >
                 <ChevronLeft size={24} />
             </button>
             <button 
+                type="button"
+                aria-label="Imagen siguiente"
                 onClick={next}
                 style={{ position: 'absolute', right: '15px', top: '50%', transform: 'translateY(-50%)', background: 'rgba(10,22,30,0.7)', color: '#fff', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '50%', width: '45px', height: '45px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 10, transition: 'all 0.3s' }}
             >
@@ -159,8 +163,8 @@ const TestimonialCarousel = ({ testimonials }) => {
                                 <p style={{ color: '#ddbe3d', fontSize: '0.85rem', margin: 0, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{testimonial.title}</p>
                             </div>
                             <div style={{ display: 'flex', gap: '15px', justifyContent: 'center' }}>
-                                <button onClick={prev} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '50%', width: '45px', height: '45px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s' }}><ChevronLeft size={20} /></button>
-                                <button onClick={next} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '50%', width: '45px', height: '45px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s' }}><ChevronRight size={20} /></button>
+                                <button type="button" aria-label="Testimonio anterior" onClick={prev} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '50%', width: '45px', height: '45px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s' }}><ChevronLeft size={20} /></button>
+                                <button type="button" aria-label="Testimonio siguiente" onClick={next} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', borderRadius: '50%', width: '45px', height: '45px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.3s' }}><ChevronRight size={20} /></button>
                             </div>
                         </div>
                     </div>
@@ -170,6 +174,8 @@ const TestimonialCarousel = ({ testimonials }) => {
                 {testimonials.map((_, i) => (
                     <button 
                         key={i} 
+                        type="button"
+                        aria-label={`Ver testimonio ${i + 1}`}
                         onClick={() => setCurrentIndex(i)}
                         style={{ 
                             width: i === currentIndex ? '20px' : '6px', 
@@ -1329,6 +1335,8 @@ const GenuinosLanding = () => {
                             {[0, 1].map((dotIdx) => (
                                 <button
                                     key={dotIdx}
+                                    type="button"
+                                    aria-label={`Ver mentor ${dotIdx + 1}`}
                                     onClick={() => setActiveInstructor(dotIdx)}
                                     style={{
                                         width: '12px',

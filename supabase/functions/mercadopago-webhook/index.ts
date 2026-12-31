@@ -125,6 +125,25 @@ serve(async (req) => {
       }
     }
 
+    if (
+      ["rejected", "cancelled", "refunded", "charged_back"].includes(status) &&
+      (external_reference.startsWith("ref-") ||
+        external_reference.startsWith("gen-") ||
+        external_reference.toLowerCase().startsWith("workshop-mlt-"))
+    ) {
+      try {
+        await supabase
+          .from("transactions")
+          .update({
+            status: String(status).toUpperCase(),
+            raw_data: paymentData,
+          })
+          .eq("transaction_id", String(paymentId));
+      } catch (txStatusErr) {
+        console.warn("Aviso actualizando estado terminal en transactions:", txStatusErr);
+      }
+    }
+
     if (status === "approved" && external_reference) {
       const match = external_reference.match(/workshop(?:-[a-z]+)?-(.+)-(\d+)$/i);
 
@@ -165,6 +184,72 @@ serve(async (req) => {
           console.error("Error updating registration status:", updateError);
         } else if (updatedData && updatedData.length > 0) {
           console.log(`Registration ${registrationId} marked as APPROVED.`);
+
+          // Registrar / sincronizar transacción en la tabla centralizada public.transactions
+          try {
+            const txWorkshopNormalized = String(regData.workshop_name || "").toLowerCase();
+            const isMltTx =
+              external_reference.toLowerCase().startsWith("workshop-mlt-") ||
+              txWorkshopNormalized.includes("mlt dirección") ||
+              txWorkshopNormalized.includes("mlt direccion");
+            const txProject = isMltTx ? "mlt" : "talleres";
+            const txProduct = String(
+              regData.workshop_name || (isMltTx ? "MLT Dirección" : "Taller")
+            ).trim();
+            const txId = String(paymentId);
+
+            const { data: existingTx, error: txLookupErr } = await supabase
+              .from("transactions")
+              .select("id")
+              .eq("transaction_id", txId)
+              .maybeSingle();
+
+            if (txLookupErr) {
+              console.warn("Aviso consultando transacción de taller/MLT en webhook:", txLookupErr);
+            } else if (existingTx) {
+              const { error: txUpdateErr } = await supabase
+                .from("transactions")
+                .update({
+                  status: "APPROVED",
+                  project: txProject,
+                  product: txProduct,
+                  raw_data: paymentData,
+                })
+                .eq("transaction_id", txId);
+              if (txUpdateErr) {
+                console.warn("Aviso actualizando transacción de taller/MLT en webhook:", txUpdateErr);
+              }
+            } else {
+              const { error: txInsertErr } = await supabase.from("transactions").insert([
+                {
+                  transaction_id: txId,
+                  reference: external_reference || `workshop-${txId}`,
+                  customer_email:
+                    String(regData.email || paymentData.payer?.email || "")
+                      .trim()
+                      .toLowerCase() || null,
+                  customer_name: String(regData.full_name || "").trim() || null,
+                  amount_in_cents: Math.round(
+                    Number(paymentData.transaction_amount ?? regData.amount ?? 0) * 100
+                  ),
+                  currency: String(paymentData.currency_id || "COP").toUpperCase(),
+                  payment_method_type: String(paymentData.payment_type_id || "CARD").toUpperCase(),
+                  payment_method_brand: String(
+                    paymentData.payment_method_id || "MERCADOPAGO"
+                  ).toUpperCase(),
+                  status: "APPROVED",
+                  project: txProject,
+                  product: txProduct,
+                  raw_data: paymentData,
+                },
+              ]);
+              if (txInsertErr) {
+                console.warn("Aviso insertando transacción de taller/MLT en webhook:", txInsertErr);
+              }
+            }
+          } catch (txSyncErr) {
+            console.warn("Aviso sincronizando transacción de taller/MLT en webhook:", txSyncErr);
+          }
 
           // 3. Send Web Push Notification
           try {
