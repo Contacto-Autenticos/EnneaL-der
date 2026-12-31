@@ -231,6 +231,12 @@ const Admin = () => {
     const [filterAffiliatesSearch, setFilterAffiliatesSearch] = useState('');
     const [filterAffiliatesStatus, setFilterAffiliatesStatus] = useState('');
     const [filterFascinantesSearch, setFilterFascinantesSearch] = useState('');
+    const [unifiedContacts, setUnifiedContacts] = useState([]);
+    const [loadingContacts, setLoadingContacts] = useState(false);
+    const [filterContactsSearch, setFilterContactsSearch] = useState('');
+    const [filterContactsType, setFilterContactsType] = useState('');
+    const [filterContactsOrigin, setFilterContactsOrigin] = useState('');
+    const [selectedContact, setSelectedContact] = useState(null);
     const [workshopToDelete, setWorkshopToDelete] = useState(null);
     const [deletingWorkshop, setDeletingWorkshop] = useState(false);
     const [duplicatesCleanupTarget, setDuplicatesCleanupTarget] = useState(null);
@@ -373,17 +379,37 @@ const Admin = () => {
             if (activeSection === 'diagnostico-financiero') {
                 fetchFinanzasResults();
             }
+            if (activeSection === 'clientes-leads') {
+                fetchUnifiedContacts();
+            }
         }
     }, [activeSection, isAuthenticated]);
 
     useEffect(() => {
-        if (!selectedFinanzasReport) return;
+        if (!selectedFinanzasReport && !selectedContact) return;
         const onKey = (e) => {
-            if (e.key === 'Escape') setSelectedFinanzasReport(null);
+            if (e.key === 'Escape') {
+                setSelectedFinanzasReport(null);
+                setSelectedContact(null);
+            }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [selectedFinanzasReport]);
+    }, [selectedFinanzasReport, selectedContact]);
+
+    const fetchUnifiedContacts = async () => {
+        setLoadingContacts(true);
+        try {
+            const { data, error } = await supabase.rpc('admin_get_unified_contacts');
+            if (error) throw error;
+            setUnifiedContacts(data || []);
+        } catch (error) {
+            console.error('Error fetching unified contacts:', error);
+            showAdminToast('No se pudo cargar el directorio de clientes y leads.', 'error');
+        } finally {
+            setLoadingContacts(false);
+        }
+    };
 
     const fetchFinanzasResults = async () => {
         setLoadingFinanzas(true);
@@ -592,6 +618,59 @@ const Admin = () => {
         const link = document.createElement('a');
         link.href = url;
         link.download = `Pagos_Transacciones_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+    };
+
+    const formatWhatsAppUrl = (phone) => {
+        const digits = String(phone || '').replace(/\D/g, '');
+        if (!digits) return '';
+        const normalized = digits.length === 10 ? `57${digits}` : digits;
+        return `https://wa.me/${normalized}`;
+    };
+
+    const handleDownloadContactsExcel = (rows) => {
+        const headers = [
+            'Nombre',
+            'Correo',
+            'Teléfono',
+            'Organización',
+            'Tipo',
+            'Total Pagado COP',
+            'Actividades',
+            'Participaciones',
+            'Primer Registro',
+            'Última Actividad',
+        ];
+        const csvLines = [headers.join(';')];
+        const fmtDate = (iso) => (iso
+            ? new Date(iso).toLocaleString('es-CO', {
+                day: '2-digit', month: '2-digit', year: 'numeric',
+                hour: '2-digit', minute: '2-digit',
+            })
+            : '');
+        rows.forEach((c) => {
+            const vals = [
+                c.full_name || '',
+                c.email || '',
+                c.phone || '',
+                c.organization || '',
+                c.is_customer ? 'Cliente' : 'Lead',
+                Number(c.total_paid_cop || 0),
+                Number(c.activities_count || 0),
+                Array.isArray(c.tags) ? c.tags.join(', ') : '',
+                fmtDate(c.first_seen_at),
+                fmtDate(c.last_activity_at),
+            ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+            csvLines.push(vals.join(';'));
+        });
+        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Clientes_y_Leads_Autenticos_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -1978,73 +2057,6 @@ const Admin = () => {
                     <div className="admin-nav-group-label">Diagnósticos y tests</div>
                     <button
                         type="button"
-                        title="Test 360"
-                        className={`admin-nav-item ${activeSection === 'test-360' ? 'active' : ''}`}
-                        onClick={() => selectSection('test-360')}
-                    >
-                        <Radar size={17} className="admin-nav-icon" />
-                        <span className="admin-nav-label">Test 360</span>
-                    </button>
-                    <button
-                        type="button"
-                        title="Empresarial"
-                        className={`admin-nav-item ${activeSection === 'diagnostico-empresarial' ? 'active' : ''}`}
-                        onClick={() => selectSection('diagnostico-empresarial')}
-                    >
-                        <Building2 size={17} className="admin-nav-icon" />
-                        <span className="admin-nav-label">Empresarial</span>
-                    </button>
-                    <button
-                        type="button"
-                        title="Financiero"
-                        className={`admin-nav-item ${activeSection === 'diagnostico-financiero' ? 'active' : ''}`}
-                        onClick={() => selectSection('diagnostico-financiero')}
-                    >
-                        <Wallet size={17} className="admin-nav-icon" />
-                        <span className="admin-nav-label">Financiero</span>
-                    </button>
-                    <button
-                        type="button"
-                        title="Liderazgo"
-                        className={`admin-nav-item ${activeSection === 'extraordinarios-liderazgo' ? 'active' : ''}`}
-                        onClick={() => selectSection('extraordinarios-liderazgo')}
-                    >
-                        <Award size={17} className="admin-nav-icon" />
-                        <span className="admin-nav-label">Liderazgo</span>
-                    </button>
-
-                    <button
-                        type="button"
-                        title="6 Dominios"
-                        className={`admin-nav-item ${isDominiosActive ? 'has-active' : ''} ${openGroup === 'dominios' ? 'is-open' : ''}`}
-                        aria-expanded={openGroup === 'dominios'}
-                        onClick={() => toggleAccordion('dominios')}
-                    >
-                        <Layers size={17} className="admin-nav-icon" />
-                        <span className="admin-nav-label">6 Dominios</span>
-                        <ChevronDown size={14} className="admin-nav-chevron" />
-                    </button>
-                    {(!isSidebarCollapsed || isMobileSidebarOpen) && openGroup === 'dominios' && (
-                        <div className="admin-nav-subitems">
-                            <button
-                                type="button"
-                                className={`admin-nav-subitem ${activeSection === 'fascinantes-registrados' ? 'active' : ''}`}
-                                onClick={() => selectSection('fascinantes-registrados')}
-                            >
-                                Resultados con registro
-                            </button>
-                            <button
-                                type="button"
-                                className={`admin-nav-subitem ${activeSection === 'fascinantes-anonimos' ? 'active' : ''}`}
-                                onClick={() => selectSection('fascinantes-anonimos')}
-                            >
-                                Resultados anónimos
-                            </button>
-                        </div>
-                    )}
-
-                    <button
-                        type="button"
                         title="Eneagrama"
                         className={`admin-nav-item ${isEneagramaActive ? 'has-active' : ''} ${openGroup === 'eneagrama' ? 'is-open' : ''}`}
                         aria-expanded={openGroup === 'eneagrama'}
@@ -2101,7 +2113,83 @@ const Admin = () => {
                         </div>
                     )}
 
+                    <button
+                        type="button"
+                        title="6 Dominios"
+                        className={`admin-nav-item ${isDominiosActive ? 'has-active' : ''} ${openGroup === 'dominios' ? 'is-open' : ''}`}
+                        aria-expanded={openGroup === 'dominios'}
+                        onClick={() => toggleAccordion('dominios')}
+                    >
+                        <Layers size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">6 Dominios</span>
+                        <ChevronDown size={14} className="admin-nav-chevron" />
+                    </button>
+                    {(!isSidebarCollapsed || isMobileSidebarOpen) && openGroup === 'dominios' && (
+                        <div className="admin-nav-subitems">
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'fascinantes-registrados' ? 'active' : ''}`}
+                                onClick={() => selectSection('fascinantes-registrados')}
+                            >
+                                Resultados con registro
+                            </button>
+                            <button
+                                type="button"
+                                className={`admin-nav-subitem ${activeSection === 'fascinantes-anonimos' ? 'active' : ''}`}
+                                onClick={() => selectSection('fascinantes-anonimos')}
+                            >
+                                Resultados anónimos
+                            </button>
+                        </div>
+                    )}
+
+                    <button
+                        type="button"
+                        title="Test 360"
+                        className={`admin-nav-item ${activeSection === 'test-360' ? 'active' : ''}`}
+                        onClick={() => selectSection('test-360')}
+                    >
+                        <Radar size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Test 360</span>
+                    </button>
+                    <button
+                        type="button"
+                        title="Liderazgo"
+                        className={`admin-nav-item ${activeSection === 'extraordinarios-liderazgo' ? 'active' : ''}`}
+                        onClick={() => selectSection('extraordinarios-liderazgo')}
+                    >
+                        <Award size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Liderazgo</span>
+                    </button>
+                    <button
+                        type="button"
+                        title="Financiero"
+                        className={`admin-nav-item ${activeSection === 'diagnostico-financiero' ? 'active' : ''}`}
+                        onClick={() => selectSection('diagnostico-financiero')}
+                    >
+                        <Wallet size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Financiero</span>
+                    </button>
+                    <button
+                        type="button"
+                        title="Empresarial"
+                        className={`admin-nav-item ${activeSection === 'diagnostico-empresarial' ? 'active' : ''}`}
+                        onClick={() => selectSection('diagnostico-empresarial')}
+                    >
+                        <Building2 size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Empresarial</span>
+                    </button>
+
                     <div className="admin-nav-group-label">Operación</div>
+                    <button
+                        type="button"
+                        title="Clientes y leads"
+                        className={`admin-nav-item ${activeSection === 'clientes-leads' ? 'active' : ''}`}
+                        onClick={() => selectSection('clientes-leads')}
+                    >
+                        <Users size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Clientes y leads</span>
+                    </button>
                     <button
                         type="button"
                         title="Accesos y descuentos"
@@ -5045,6 +5133,349 @@ const Admin = () => {
                     )
                 }
 
+                {/* ── SECTION: Clientes y leads ── */}
+                {activeSection === 'clientes-leads' && (() => {
+                    const getTagCategory = (tag, contact) => {
+                        const t = String(tag || '').toLowerCase();
+                        if (t.includes('mentor')) return 'mentoria';
+                        if (t.includes('academia')) return 'academia';
+                        if (t.includes('mlt')) return 'mlt';
+                        if (t.includes('haz que suceda') || t.includes('genuinos') || t.includes('workshop') || t.includes('taller')) return 'taller';
+                        if (Array.isArray(contact?.categories) && contact.categories.length === 1) return contact.categories[0];
+                        return 'test';
+                    };
+
+                    const originScoped = unifiedContacts.filter((c) => {
+                        if (!filterContactsOrigin) return true;
+                        return Array.isArray(c.categories) && c.categories.includes(filterContactsOrigin);
+                    });
+
+                    const customersCount = originScoped.filter((c) => c.is_customer).length;
+                    const leadsCount = originScoped.filter((c) => !c.is_customer).length;
+                    const withPhoneCount = originScoped.filter((c) => Boolean(c.phone)).length;
+                    const cutoff30 = Date.now() - (30 * 24 * 60 * 60 * 1000);
+                    const active30Count = originScoped.filter((c) => {
+                        if (!c.last_activity_at) return false;
+                        return new Date(c.last_activity_at).getTime() >= cutoff30;
+                    }).length;
+
+                    const qContact = filterContactsSearch.trim().toLowerCase();
+                    const filteredContacts = originScoped.filter((c) => {
+                        if (filterContactsType === 'cliente' && !c.is_customer) return false;
+                        if (filterContactsType === 'lead' && c.is_customer) return false;
+                        if (filterContactsType === 'whatsapp' && !c.phone) return false;
+                        if (!qContact) return true;
+                        const tagsText = Array.isArray(c.tags) ? c.tags.join(' ') : '';
+                        const haystack = `${c.full_name || ''} ${c.email || ''} ${c.phone || ''} ${c.organization || ''} ${tagsText}`.toLowerCase();
+                        return haystack.includes(qContact);
+                    });
+
+                    return (
+                    <div className="admin-section-stack">
+                        <div className="admin-kpi-grid admin-kpi-grid-4">
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon"><Users size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Contactos únicos</span>
+                                    <strong className="admin-kpi-value">{originScoped.length}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-green"><CheckCircle2 size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Clientes (con pago)</span>
+                                    <strong className="admin-kpi-value">{customersCount}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon admin-kpi-icon-amber"><Phone size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Con WhatsApp / teléfono</span>
+                                    <strong className="admin-kpi-value">{withPhoneCount}</strong>
+                                </div>
+                            </div>
+                            <div className="admin-kpi-card">
+                                <span className="admin-kpi-icon"><Clock size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Activos últimos 30 días</span>
+                                    <strong className="admin-kpi-value">{active30Count}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="admin-card">
+                            <div className="admin-card-header responses-header-flex">
+                                <div>
+                                    <h2><Users size={20} /> Clientes y leads</h2>
+                                    <p className="admin-section-subtitle">Directorio único por persona (tests, talleres, MLT y compras)</p>
+                                </div>
+                                <div className="header-actions-group">
+                                    <button
+                                        type="button"
+                                        className="admin-btn-gold-sm"
+                                        style={{ height: '36px' }}
+                                        disabled={filteredContacts.length === 0}
+                                        onClick={() => handleDownloadContactsExcel(filteredContacts)}
+                                        title="Exportar contactos filtrados a Excel (.csv)"
+                                    >
+                                        <Download size={15} /> Excel
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={fetchUnifiedContacts}
+                                        className="btn-refresh-boxed"
+                                        style={{ height: '36px' }}
+                                        disabled={loadingContacts}
+                                        title="Actualizar directorio"
+                                    >
+                                        <RefreshCw size={15} className={loadingContacts ? 'spinning' : ''} />
+                                    </button>
+                                    <span className="registros-badge">
+                                        {qContact || filterContactsType || filterContactsOrigin ? `${filteredContacts.length} / ${unifiedContacts.length}` : `${filteredContacts.length}`} personas
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="admin-toolbar">
+                                <div className="admin-search-box">
+                                    <Search size={15} />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar nombre, correo, teléfono o programa..."
+                                        value={filterContactsSearch}
+                                        onChange={(e) => setFilterContactsSearch(e.target.value)}
+                                    />
+                                    {filterContactsSearch && (
+                                        <button type="button" className="admin-search-clear" onClick={() => setFilterContactsSearch('')} aria-label="Limpiar búsqueda">
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                                <select
+                                    className="admin-compact-select"
+                                    value={filterContactsOrigin}
+                                    onChange={(e) => setFilterContactsOrigin(e.target.value)}
+                                    aria-label="Filtrar por origen"
+                                    style={{ maxWidth: '220px' }}
+                                >
+                                    <option value="">Todos los orígenes ({unifiedContacts.length})</option>
+                                    <option value="test">Tests y diagnósticos</option>
+                                    <option value="taller">Talleres</option>
+                                    <option value="mlt">MLT (Sesiones y Dirección)</option>
+                                    <option value="mentoria">Mentorías</option>
+                                    <option value="academia">Academia</option>
+                                </select>
+                                <div className="admin-filter-pills" role="group" aria-label="Filtrar por tipo de contacto">
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterContactsType === '' ? 'active' : ''}`}
+                                        onClick={() => setFilterContactsType('')}
+                                    >
+                                        Todos ({originScoped.length})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterContactsType === 'cliente' ? 'active' : ''}`}
+                                        onClick={() => setFilterContactsType('cliente')}
+                                    >
+                                        Clientes ({customersCount})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterContactsType === 'lead' ? 'active' : ''}`}
+                                        onClick={() => setFilterContactsType('lead')}
+                                    >
+                                        Leads ({leadsCount})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`admin-filter-pill ${filterContactsType === 'whatsapp' ? 'active' : ''}`}
+                                        onClick={() => setFilterContactsType('whatsapp')}
+                                    >
+                                        Con teléfono ({withPhoneCount})
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="codes-table-wrapper desktop-table-view admin-table-payments-fullheight">
+                                <table className="codes-table admin-table-codes admin-table-contacts">
+                                    <thead>
+                                        <tr>
+                                            <th>Contacto</th>
+                                            <th>Teléfono</th>
+                                            <th>Participaciones</th>
+                                            <th>Tipo</th>
+                                            <th>Última actividad</th>
+                                            <th style={{ textAlign: 'center' }}>Detalle</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {loadingContacts ? (
+                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '24px' }}>Cargando directorio...</td></tr>
+                                        ) : filteredContacts.length === 0 ? (
+                                            <tr><td colSpan="6" style={{ textAlign: 'center', padding: '24px' }}>No hay contactos que coincidan con el filtro.</td></tr>
+                                        ) : (
+                                            filteredContacts.map((c) => {
+                                                const tags = Array.isArray(c.tags) ? c.tags : [];
+                                                const visibleTags = tags.slice(0, 3);
+                                                const extraTags = tags.length - visibleTags.length;
+                                                const waUrl = formatWhatsAppUrl(c.phone);
+                                                return (
+                                                    <tr key={c.email}>
+                                                        <td>
+                                                            <div className="admin-person-cell">
+                                                                <span className="admin-person-name">{c.full_name || 'Sin nombre'}</span>
+                                                                <div className="admin-email-cell">
+                                                                    <span title={c.email}>{c.email}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-copy-inline"
+                                                                        title="Copiar correo"
+                                                                        onClick={() => {
+                                                                            navigator.clipboard.writeText(c.email);
+                                                                            setCopySuccess(`contact-${c.email}`);
+                                                                            setTimeout(() => setCopySuccess(''), 1800);
+                                                                        }}
+                                                                    >
+                                                                        {copySuccess === `contact-${c.email}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                    </button>
+                                                                </div>
+                                                                {c.organization && (
+                                                                    <span className="admin-contact-org">{c.organization}</span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            {waUrl ? (
+                                                                <a
+                                                                    href={waUrl}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="admin-contact-phone-link"
+                                                                    title="Abrir en WhatsApp"
+                                                                >
+                                                                    <Phone size={12} /> {c.phone}
+                                                                </a>
+                                                            ) : (
+                                                                <span className="admin-muted-dash">—</span>
+                                                            )}
+                                                        </td>
+                                                        <td>
+                                                            <div className="admin-contact-tags">
+                                                                {visibleTags.map((tag) => (
+                                                                    <span key={tag} className={`admin-contact-tag cat-${getTagCategory(tag, c)}`}>
+                                                                        {tag}
+                                                                    </span>
+                                                                ))}
+                                                                {extraTags > 0 && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-contact-tag is-more"
+                                                                        onClick={() => setSelectedContact(c)}
+                                                                        title={`Ver ${tags.length} participaciones`}
+                                                                    >
+                                                                        +{extraTags}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td>
+                                                            <div className="admin-origin-cell">
+                                                                <span className={`admin-status-dot-badge ${c.is_customer ? 'approved' : 'neutral'}`}>
+                                                                    <span className="dot" />
+                                                                    {c.is_customer ? 'Cliente' : 'Lead'}
+                                                                </span>
+                                                                {Number(c.total_paid_cop || 0) > 0 && (
+                                                                    <span className="admin-contact-paid-sum">
+                                                                        ${Number(c.total_paid_cop).toLocaleString('es-CO')}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ whiteSpace: 'nowrap' }}>
+                                                            <div className="admin-date-cell">
+                                                                <span>{c.last_activity_at ? new Date(c.last_activity_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}</span>
+                                                                <span className="admin-contact-org">{c.activities_count} {Number(c.activities_count) === 1 ? 'registro' : 'registros'}</span>
+                                                            </div>
+                                                        </td>
+                                                        <td style={{ textAlign: 'center' }}>
+                                                            <button
+                                                                type="button"
+                                                                className="admin-btn-history"
+                                                                onClick={() => setSelectedContact(c)}
+                                                            >
+                                                                Historial
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })
+                                        )}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div className="mobile-cards-list">
+                                {loadingContacts ? (
+                                    <div style={{ textAlign: 'center', padding: '20px' }}>Cargando directorio...</div>
+                                ) : filteredContacts.length === 0 ? (
+                                    <div style={{ textAlign: 'center', padding: '20px' }}>No hay contactos que coincidan con el filtro.</div>
+                                ) : (
+                                    filteredContacts.map((c) => {
+                                        const tags = Array.isArray(c.tags) ? c.tags : [];
+                                        const waUrl = formatWhatsAppUrl(c.phone);
+                                        return (
+                                            <div className="mobile-card" key={c.email}>
+                                                <div className="mobile-card-header">
+                                                    <span className={`admin-status-dot-badge ${c.is_customer ? 'approved' : 'neutral'}`}>
+                                                        <span className="dot" />
+                                                        {c.is_customer ? 'Cliente' : 'Lead'}
+                                                    </span>
+                                                    <span className="admin-contact-org">
+                                                        {c.last_activity_at ? new Date(c.last_activity_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
+                                                    </span>
+                                                </div>
+                                                <h4 className="mobile-card-name" style={{ margin: '8px 0 4px' }}>{c.full_name || 'Sin nombre'}</h4>
+                                                <div className="mobile-card-details-row">
+                                                    <div className="mobile-card-detail-item"><Mail size={13} /> <span>{c.email}</span></div>
+                                                </div>
+                                                {waUrl && (
+                                                    <div className="mobile-card-details-row">
+                                                        <a href={waUrl} target="_blank" rel="noopener noreferrer" className="admin-contact-phone-link">
+                                                            <Phone size={13} /> {c.phone}
+                                                        </a>
+                                                    </div>
+                                                )}
+                                                <div className="admin-contact-tags" style={{ marginTop: '8px', maxWidth: '100%' }}>
+                                                    {tags.slice(0, 4).map((tag) => (
+                                                        <span key={tag} className={`admin-contact-tag cat-${getTagCategory(tag, c)}`}>
+                                                            {tag}
+                                                        </span>
+                                                    ))}
+                                                    {tags.length > 4 && (
+                                                        <span className="admin-contact-tag is-more">+{tags.length - 4}</span>
+                                                    )}
+                                                </div>
+                                                <div className="mobile-card-actions" style={{ marginTop: '10px' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-history"
+                                                        style={{ width: '100%', justifyContent: 'center' }}
+                                                        onClick={() => setSelectedContact(c)}
+                                                    >
+                                                        Ver historial ({c.activities_count})
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                    );
+                })()}
+
                 {/* ── SECTION: Transacciones ── */}
                 {activeSection === 'transacciones' && (() => {
                     const normalizeTxStatus = (status) => {
@@ -6729,6 +7160,85 @@ const Admin = () => {
                     </div>
                 </div>
             )}
+            {/* ── MODAL: Historial de contacto (Clientes y leads) ── */}
+            {selectedContact && (
+                <div className="modal-overlay animate-fade-in" style={{ zIndex: 1140 }} onClick={() => setSelectedContact(null)}>
+                    <div className="admin-confirm-modal admin-contact-modal animate-slide-up" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Historial de contacto">
+                        <div className="admin-confirm-head" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                            <div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                    <h3 style={{ margin: 0 }}>{selectedContact.full_name || 'Sin nombre'}</h3>
+                                    <span className={`admin-status-dot-badge ${selectedContact.is_customer ? 'approved' : 'neutral'}`}>
+                                        <span className="dot" />
+                                        {selectedContact.is_customer ? 'Cliente' : 'Lead'}
+                                    </span>
+                                </div>
+                                <div className="admin-email-cell" style={{ marginTop: '4px' }}>
+                                    <span>{selectedContact.email}</span>
+                                    <button
+                                        type="button"
+                                        className="admin-copy-inline"
+                                        title="Copiar correo"
+                                        onClick={() => {
+                                            navigator.clipboard.writeText(selectedContact.email);
+                                            setCopySuccess(`modal-${selectedContact.email}`);
+                                            setTimeout(() => setCopySuccess(''), 1800);
+                                        }}
+                                    >
+                                        {copySuccess === `modal-${selectedContact.email}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                    </button>
+                                </div>
+                            </div>
+                            <button type="button" className="admin-search-clear" onClick={() => setSelectedContact(null)} aria-label="Cerrar historial">
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="admin-contact-meta-strip">
+                            {selectedContact.phone && (
+                                <a href={formatWhatsAppUrl(selectedContact.phone)} target="_blank" rel="noopener noreferrer" className="admin-contact-phone-link">
+                                    <Phone size={13} /> {selectedContact.phone}
+                                </a>
+                            )}
+                            {selectedContact.organization && (
+                                <span className="admin-contact-meta-item"><Building2 size={13} /> {selectedContact.organization}</span>
+                            )}
+                            {Number(selectedContact.total_paid_cop || 0) > 0 && (
+                                <span className="admin-contact-meta-item is-paid"><DollarSign size={13} /> ${Number(selectedContact.total_paid_cop).toLocaleString('es-CO')} COP</span>
+                            )}
+                        </div>
+
+                        <div className="admin-timeline-title">
+                            Historial de participaciones ({Array.isArray(selectedContact.history) ? selectedContact.history.length : 0})
+                        </div>
+                        <div className="admin-timeline-list">
+                            {(Array.isArray(selectedContact.history) ? selectedContact.history : []).map((ev, idx) => (
+                                <div className="admin-timeline-item" key={`${ev.label}-${ev.date || idx}-${idx}`}>
+                                    <div className="admin-timeline-left">
+                                        <span className={`admin-contact-tag cat-${ev.category || 'test'}`}>{ev.label}</span>
+                                        {ev.paid && <span className="admin-timeline-paid">Pagado</span>}
+                                    </div>
+                                    <span className="admin-timeline-date">
+                                        {ev.date
+                                            ? new Date(ev.date).toLocaleString('es-CO', {
+                                                day: '2-digit', month: '2-digit', year: 'numeric',
+                                                hour: '2-digit', minute: '2-digit',
+                                            })
+                                            : 'Sin fecha'}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className="admin-confirm-actions" style={{ marginTop: '14px' }}>
+                            <button type="button" className="admin-btn-gold-sm" style={{ padding: '8px 18px', height: 'auto' }} onClick={() => setSelectedContact(null)}>
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {/* ── MODAL: Confirmar eliminación genérica en Supabase ── */}
             {deleteTarget && (
                 <div className="modal-overlay animate-fade-in" style={{ zIndex: 1150 }} onClick={() => !deletingRecord && setDeleteTarget(null)}>
