@@ -254,9 +254,27 @@ const Admin = () => {
     };
 
     const handleConfirmDeleteRecord = async () => {
-        if (!deleteTarget?.table || !deleteTarget?.matchCol) return;
+        if (!deleteTarget) return;
+        if (!deleteTarget.rpcName && (!deleteTarget.table || !deleteTarget.matchCol)) return;
         setDeletingRecord(true);
         try {
+            if (deleteTarget.rpcName) {
+                const { data, error } = await supabase.rpc(deleteTarget.rpcName, deleteTarget.rpcParams || {});
+                if (error) throw error;
+                const deletedCount = Number(data?.deleted_total ?? 0);
+                if (deletedCount <= 0) {
+                    throw new Error('No se eliminó ningún registro en Supabase. Verifica tu sesión y permisos.');
+                }
+                if (typeof deleteTarget.onDeleted === 'function') {
+                    deleteTarget.onDeleted(data);
+                }
+                const msg = typeof deleteTarget.formatSuccess === 'function'
+                    ? deleteTarget.formatSuccess(data)
+                    : (deleteTarget.successMessage || 'Registro eliminado en Supabase.');
+                setDeleteTarget(null);
+                showAdminToast(msg, 'success');
+                return;
+            }
             if (Array.isArray(deleteTarget.secondaryDeletes)) {
                 for (const sec of deleteTarget.secondaryDeletes) {
                     const { error: secError } = await supabase
@@ -5170,6 +5188,31 @@ const Admin = () => {
                         return haystack.includes(qContact);
                     });
 
+                    const openDeleteContactModal = (c) => {
+                        const tagsList = Array.isArray(c.tags) && c.tags.length > 0 ? c.tags.join(', ') : 'Sin etiquetas';
+                        const paidText = Number(c.total_paid_cop || 0) > 0
+                            ? ` ($${Number(c.total_paid_cop).toLocaleString('es-CO')} COP)`
+                            : '';
+                        setDeleteTarget({
+                            rpcName: 'admin_delete_unified_contact',
+                            rpcParams: { p_email: c.email },
+                            title: 'Eliminar contacto y sus registros',
+                            details: [
+                                { label: 'Nombre', value: c.full_name || 'Sin nombre' },
+                                { label: 'Correo', value: c.email },
+                                { label: 'Registros asociados', value: `${c.activities_count} en: ${tagsList}` },
+                            ],
+                            warning: c.is_customer
+                                ? `ATENCIÓN: Este contacto es un CLIENTE con pagos registrados${paidText}. Se eliminarán permanentemente TODOS sus registros asociados (tests, talleres, pagos y sesiones) en Supabase.`
+                                : `Se eliminarán permanentemente los ${c.activities_count} registros asociados a este correo en todas las tablas origen de Supabase.`,
+                            formatSuccess: (res) => `Contacto "${c.full_name || c.email}" eliminado en Supabase (${res?.deleted_total || c.activities_count} registros).`,
+                            onDeleted: () => {
+                                setUnifiedContacts((prev) => prev.filter((item) => item.email !== c.email));
+                                setSelectedContact((prev) => (prev?.email === c.email ? null : prev));
+                            },
+                        });
+                    };
+
                     return (
                     <div className="admin-section-stack">
                         <div className="admin-kpi-grid admin-kpi-grid-4">
@@ -5306,7 +5349,7 @@ const Admin = () => {
                                             <th>Participaciones</th>
                                             <th>Tipo</th>
                                             <th>Última actividad</th>
-                                            <th style={{ textAlign: 'center' }}>Detalle</th>
+                                            <th style={{ textAlign: 'center' }}>Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -5399,13 +5442,24 @@ const Admin = () => {
                                                             </div>
                                                         </td>
                                                         <td style={{ textAlign: 'center' }}>
-                                                            <button
-                                                                type="button"
-                                                                className="admin-btn-history"
-                                                                onClick={() => setSelectedContact(c)}
-                                                            >
-                                                                Historial
-                                                            </button>
+                                                            <div className="admin-row-actions">
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-btn-history"
+                                                                    onClick={() => setSelectedContact(c)}
+                                                                >
+                                                                    Historial
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-btn-delete-icon"
+                                                                    title="Eliminar contacto y sus registros en Supabase"
+                                                                    aria-label={`Eliminar contacto ${c.full_name || c.email}`}
+                                                                    onClick={() => openDeleteContactModal(c)}
+                                                                >
+                                                                    <Trash2 size={15} />
+                                                                </button>
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 );
@@ -5456,14 +5510,24 @@ const Admin = () => {
                                                         <span className="admin-contact-tag is-more">+{tags.length - 4}</span>
                                                     )}
                                                 </div>
-                                                <div className="mobile-card-actions" style={{ marginTop: '10px' }}>
+                                                <div className="mobile-card-actions" style={{ marginTop: '10px', display: 'flex', gap: '8px', alignItems: 'center' }}>
                                                     <button
                                                         type="button"
                                                         className="admin-btn-history"
-                                                        style={{ width: '100%', justifyContent: 'center' }}
+                                                        style={{ flex: 1, justifyContent: 'center' }}
                                                         onClick={() => setSelectedContact(c)}
                                                     >
                                                         Ver historial ({c.activities_count})
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        style={{ width: '38px', height: '38px', flexShrink: 0 }}
+                                                        title="Eliminar contacto y sus registros en Supabase"
+                                                        aria-label={`Eliminar contacto ${c.full_name || c.email}`}
+                                                        onClick={() => openDeleteContactModal(c)}
+                                                    >
+                                                        <Trash2 size={15} />
                                                     </button>
                                                 </div>
                                             </div>

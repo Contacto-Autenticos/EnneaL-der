@@ -3424,10 +3424,10 @@
 
 @media (max-width: 1360px) {
     .admin-table-contacts .admin-contact-tags {
-        max-width: 195px;
+        max-width: 170px;
     }
     .admin-table-contacts .admin-email-cell span {
-        max-width: 155px;
+        max-width: 140px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
