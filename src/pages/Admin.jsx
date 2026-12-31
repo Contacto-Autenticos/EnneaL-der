@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { getEnesenciaMediaUrl } from '../config/mediaConfig';
 import { executiveKitData } from '../data/executiveKitInfo';
-import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, BarChart3, CreditCard, Calendar, Filter, Menu, User, Users, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2, ShieldCheck, AlertTriangle, ArrowRight, Lock, Loader2, Search, Compass, Layers, UserPlus, Wallet, Radar, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { RefreshCw, Plus, Key, ChevronDown, ChevronUp, Download, CheckCircle2, LogOut, Link, Copy, ExternalLink, BarChart2, BarChart3, CreditCard, Calendar, Filter, Menu, User, Users, X, Eye, EyeOff, Lightbulb, HelpCircle, Ticket, Home, Bell, Mail, Phone, MapPin, Tag, Clock, Trash2, Edit, DollarSign, Award, Target, Building2, ShieldCheck, AlertTriangle, ArrowRight, Lock, Loader2, Search, Compass, Layers, UserPlus, Wallet, Radar, PanelLeftClose, PanelLeftOpen, LayoutDashboard, Info, Sparkles } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
 import ExecutiveKitTemplate from '../components/ExecutiveKitTemplate';
 import FascinantesReportTemplate from '../components/FascinantesReportTemplate';
 import BusinessReportTemplate from '../components/BusinessReportTemplate';
 import {
-    ResponsiveContainer, BarChart, Bar, LineChart, Line,
+    ResponsiveContainer, ComposedChart, Bar, Line,
     XAxis, YAxis, CartesianGrid, Tooltip, Legend
 } from 'recharts';
 import { questions as staticQuestions } from '../data/questions';
@@ -57,7 +57,7 @@ const Admin = () => {
     const [loggingIn, setLoggingIn] = useState(false);
 
     // Dashboard State
-    const [activeSection, setActiveSection] = useState('clientes-leads');
+    const [activeSection, setActiveSection] = useState('dashboard');
     const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
     const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
     const [openGroup, setOpenGroup] = useState(null);
@@ -119,9 +119,7 @@ const Admin = () => {
     const isEneagramaActive = [
         'respuestas-inicial',
         'respuestas-avanzado',
-        'graficas',
-        'preguntas-inicial',
-        'preguntas-avanzado',
+        'preguntas-eneagrama',
         'plan',
     ].includes(activeSection);
     const isOperacionActive = activeSection === 'codigos' || activeSection === 'cupones' || activeSection === 'afiliados';
@@ -132,7 +130,8 @@ const Admin = () => {
     const [expandedInitialGroup, setExpandedInitialGroup] = useState(null);
     const [selectedType, setSelectedType] = useState('1');
     const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-    const [pdfSuccess, setPdfSuccess] = useState(false);
+    const [pdfSuccess, setPdfSuccess] = useState(null);
+    const [copiedPlanFile, setCopiedPlanFile] = useState('');
     const [copySuccess, setCopySuccess] = useState('');
     const [isTestModeActive, setIsTestModeActive] = useState(
         localStorage.getItem('hasPaidForKit') === 'true'
@@ -148,6 +147,8 @@ const Admin = () => {
     const [editingId, setEditingId] = useState(null);
     const [editValue, setEditValue] = useState('');
     const [savingId, setSavingId] = useState(null);
+    const [questionsTab, setQuestionsTab] = useState('base'); // 'base' | 'avanzado'
+    const [filterQuestionsSearch, setFilterQuestionsSearch] = useState('');
 
     // Coupons State
     const [coupons, setCoupons] = useState([]);
@@ -252,6 +253,10 @@ const Admin = () => {
     const [filterAffiliatesSearch, setFilterAffiliatesSearch] = useState('');
     const [filterAffiliatesStatus, setFilterAffiliatesStatus] = useState('');
     const [filterFascinantesSearch, setFilterFascinantesSearch] = useState('');
+    const [temperamentoResults, setTemperamentoResults] = useState([]);
+    const [loadingTemperamento, setLoadingTemperamento] = useState(false);
+    const [filterTemperamentoSearch, setFilterTemperamentoSearch] = useState('');
+    const [filterTemperamentoType, setFilterTemperamentoType] = useState('all');
     const [unifiedContacts, setUnifiedContacts] = useState([]);
     const [loadingContacts, setLoadingContacts] = useState(false);
     const [filterContactsSearch, setFilterContactsSearch] = useState('');
@@ -328,10 +333,10 @@ const Admin = () => {
         }
     };
 
-    // Chart State
-    const [chartPeriod, setChartPeriod] = useState('days7'); // 'days7' | 'week' | 'month' | 'year'
-    const [chartData, setChartData] = useState([]);
-    const [initialChartData, setInitialChartData] = useState([]);
+    // Dashboard State
+    const [chartPeriod, setChartPeriod] = useState('month'); // 'days7' | 'days30' | 'month' | 'year'
+    const [dashboardModule, setDashboardModule] = useState('all');
+    const [loadingDashboard, setLoadingDashboard] = useState(false);
 
     useEffect(() => {
         let mounted = true;
@@ -418,7 +423,19 @@ const Admin = () => {
             if (activeSection === 'diagnostico-financiero') {
                 fetchFinanzasResults();
             }
+            if (activeSection === 'temperamento') {
+                fetchTemperamentoResults();
+            }
             if (activeSection === 'clientes-leads') {
+                fetchUnifiedContacts();
+            }
+            if (activeSection === 'dashboard') {
+                fetchWorkshopRegistrations();
+                fetchFascinantesResults();
+                fetchLiderazgoResults();
+                fetchBusinessResults();
+                fetchFinanzasResults();
+                fetchTemperamentoResults();
                 fetchUnifiedContacts();
             }
         }
@@ -881,56 +898,167 @@ const Admin = () => {
         }
     };
 
-    // Build chart data from testResponses whenever period changes
-    useEffect(() => {
-        buildChartData(testResponses, chartPeriod, setChartData);
-    }, [testResponses, chartPeriod]);
+    const fetchTemperamentoResults = async () => {
+        setLoadingTemperamento(true);
+        try {
+            const { data, error } = await supabase
+                .from('temperamento_results')
+                .select('*')
+                .order('created_at', { ascending: false });
+            if (error) throw error;
+            setTemperamentoResults(data || []);
+        } catch (err) {
+            console.error('Error fetching temperamento results:', err);
+        } finally {
+            setLoadingTemperamento(false);
+        }
+    };
 
-    useEffect(() => {
-        buildChartData(initialResponses, chartPeriod, setInitialChartData);
-    }, [initialResponses, chartPeriod]);
-
-    const buildChartData = (responses, period, setter) => {
-        const counts = {};
-        const now = new Date();
-
-        // Initialize slots if days7
-        if (period === 'days7') {
-            const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-            for (let i = 6; i >= 0; i--) {
-                const d = new Date(now);
-                d.setDate(now.getDate() - i);
-                const key = `${days[d.getDay()]} ${d.getDate()}`;
-                counts[key] = 0;
+    const computeTemperamentoCounts = (userAnswers) => {
+        const counts = { S: 0, F: 0, C: 0, M: 0 };
+        if (userAnswers && typeof userAnswers === 'object') {
+            for (let i = 1; i <= 9; i++) {
+                const ans = userAnswers[String(i)];
+                if (ans === 'A') counts.S++;
+                else if (ans === 'B') counts.F++;
+                else if (ans === 'C') counts.C++;
+                else if (ans === 'D') counts.M++;
             }
         }
+        return { ...counts, hadTieBreaker: Boolean(userAnswers?.['10']) };
+    };
 
-        (responses || []).forEach(r => {
-            const d = new Date(r.created_at);
-            let key;
-            if (period === 'days7') {
-                const diffDays = Math.floor((now - d) / 86400000);
-                if (diffDays > 6) return;
-                const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-                key = `${days[d.getDay()]} ${d.getDate()}`;
-                if (!(key in counts)) return; // Should not happen with pre-init
-            }
-            else if (period === 'week') {
-                const startOfYear = new Date(d.getFullYear(), 0, 1);
-                const weekNum = Math.ceil(((d - startOfYear) / 86400000 + startOfYear.getDay() + 1) / 7);
-                key = `Sem ${weekNum} ${d.getFullYear()}`;
-            } else if (period === 'month') {
-                const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-                key = `${months[d.getMonth()]} ${d.getFullYear()}`;
-            } else {
-                key = String(d.getFullYear());
-            }
-            counts[key] = (counts[key] || 0) + 1;
+    const handleDownloadTemperamentoExcel = (rows) => {
+        const esc = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const headers = ['Nombre', 'Correo', 'Teléfono', 'Fecha de nacimiento', 'Temperamento', 'Sanguíneo', 'Flemático', 'Colérico', 'Melancólico', 'Desempate', 'Fecha'];
+        const csvRows = [headers.map(esc).join(',')];
+        rows.forEach((r) => {
+            const c = computeTemperamentoCounts(r.user_answers);
+            const dateTxt = r.created_at ? new Date(r.created_at).toLocaleString('es-CO') : '';
+            csvRows.push([
+                esc(formatPersonName(r.full_name, 'Sin nombre')),
+                esc(r.email || ''),
+                esc(r.phone || ''),
+                esc(r.birth_date || ''),
+                esc(r.temperamento || ''),
+                c.S,
+                c.F,
+                c.C,
+                c.M,
+                esc(c.hadTieBreaker ? 'Sí' : 'No'),
+                esc(dateTxt),
+            ].join(','));
         });
-        const sorted = Object.entries(counts)
-            .map(([label, usuarios]) => ({ label, usuarios }))
-            .slice(-12);
-        setter(sorted);
+        const blob = new Blob([`\uFEFF${csvRows.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `Reporte_Temperamento_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    };
+
+    const refreshDashboardData = async () => {
+        setLoadingDashboard(true);
+        try {
+            await Promise.all([
+                fetchTestResponses(),
+                fetchInitialResponses(),
+                fetchTransactions(),
+                fetchWorkshopRegistrations(),
+                fetchFascinantesResults(),
+                fetchLiderazgoResults(),
+                fetchBusinessResults(),
+                fetchFinanzasResults(),
+                fetchTemperamentoResults(),
+                fetchUnifiedContacts(),
+            ]);
+        } finally {
+            setLoadingDashboard(false);
+        }
+    };
+
+    const computeActivitySeries = (items, period) => {
+        const now = new Date();
+        const monthsShort = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+        const daysShort = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+        const buckets = new Map();
+
+        if (period === 'days7') {
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(now);
+                d.setHours(0, 0, 0, 0);
+                d.setDate(d.getDate() - i);
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                buckets.set(key, { label: `${daysShort[d.getDay()]} ${d.getDate()}`, registros: 0 });
+            }
+            (items || []).forEach((r) => {
+                if (!r?.created_at) return;
+                const d = new Date(r.created_at);
+                if (Number.isNaN(d.getTime())) return;
+                const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                if (buckets.has(key)) buckets.get(key).registros += 1;
+            });
+            return Array.from(buckets.values());
+        }
+
+        if (period === 'days30') {
+            const labels = [];
+            for (let b = 5; b >= 0; b--) {
+                const end = new Date(now);
+                end.setHours(23, 59, 59, 999);
+                end.setDate(end.getDate() - (b * 5));
+                const start = new Date(end);
+                start.setDate(start.getDate() - 4);
+                start.setHours(0, 0, 0, 0);
+                labels.push({
+                    startMs: start.getTime(),
+                    endMs: end.getTime(),
+                    label: `${start.getDate()}/${start.getMonth() + 1}–${end.getDate()}/${end.getMonth() + 1}`,
+                    registros: 0,
+                });
+            }
+            (items || []).forEach((r) => {
+                if (!r?.created_at) return;
+                const ms = new Date(r.created_at).getTime();
+                if (Number.isNaN(ms)) return;
+                const hit = labels.find((bk) => ms >= bk.startMs && ms <= bk.endMs);
+                if (hit) hit.registros += 1;
+            });
+            return labels.map(({ label, registros }) => ({ label, registros }));
+        }
+
+        if (period === 'month') {
+            (items || []).forEach((r) => {
+                if (!r?.created_at) return;
+                const d = new Date(r.created_at);
+                if (Number.isNaN(d.getTime())) return;
+                const sortKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+                if (!buckets.has(sortKey)) {
+                    buckets.set(sortKey, { label: `${monthsShort[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`, registros: 0 });
+                }
+                buckets.get(sortKey).registros += 1;
+            });
+            return Array.from(buckets.entries())
+                .sort((a, b) => a[0].localeCompare(b[0]))
+                .slice(-12)
+                .map(([, val]) => val);
+        }
+
+        // year
+        (items || []).forEach((r) => {
+            if (!r?.created_at) return;
+            const d = new Date(r.created_at);
+            if (Number.isNaN(d.getTime())) return;
+            const y = String(d.getFullYear());
+            if (!buckets.has(y)) buckets.set(y, { label: y, registros: 0 });
+            buckets.get(y).registros += 1;
+        });
+        return Array.from(buckets.entries())
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .map(([, val]) => val);
     };
 
     const fetchAllQuestions = async () => {
@@ -1477,13 +1605,16 @@ const Admin = () => {
 
     const initialGroupsOrder = ['A', 'B', 'C', 'X', 'Y', 'Z', 'special'];
 
-    const handleDownloadPdf = async () => {
+    const handleDownloadPdf = async (targetType) => {
         const kitRoot = document.getElementById('admin-hidden-kit-printable');
         if (!kitRoot || isGeneratingPdf) return;
 
+        const typeStr = String(targetType || selectedType);
+
         try {
+            setSelectedType(typeStr);
             setIsGeneratingPdf(true);
-            setPdfSuccess(false);
+            setPdfSuccess(null);
 
             // Make it visible but off-screen for html2canvas to work properly
             kitRoot.style.display = 'block';
@@ -1492,7 +1623,7 @@ const Admin = () => {
             kitRoot.style.top = '0';
 
             // Wait a moment for React to render the component fully with the new selectedType
-            await new Promise(resolve => setTimeout(resolve, 500));
+            await new Promise(resolve => setTimeout(resolve, 550));
 
             const pages = kitRoot.querySelectorAll('.kit-page');
             const pdf = new jsPDF('p', 'mm', 'a4');
@@ -1510,10 +1641,10 @@ const Admin = () => {
                 pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
             }
 
-            pdf.save(`Plan-de-Accion-Eneatipo-${selectedType}.pdf`);
-            setPdfSuccess(true);
+            pdf.save(`Plan-de-Accion-Eneatipo-${typeStr}.pdf`);
+            setPdfSuccess(typeStr);
 
-            setTimeout(() => setPdfSuccess(false), 3000);
+            setTimeout(() => setPdfSuccess(null), 3000);
 
         } catch (error) {
             console.error('Error generating Executive Kit PDF:', error);
@@ -2093,6 +2224,16 @@ const Admin = () => {
                 </div>
 
                 <nav className="admin-sidebar-nav" aria-label="Menú principal">
+                    <button
+                        type="button"
+                        title="Dashboard"
+                        className={`admin-nav-item admin-nav-dashboard ${activeSection === 'dashboard' ? 'active' : ''}`}
+                        onClick={() => selectSection('dashboard')}
+                    >
+                        <LayoutDashboard size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Dashboard</span>
+                    </button>
+
                     <div className="admin-nav-group-label">Diagnósticos y tests</div>
                     <button
                         type="button"
@@ -2123,24 +2264,10 @@ const Admin = () => {
                             </button>
                             <button
                                 type="button"
-                                className={`admin-nav-subitem ${activeSection === 'graficas' ? 'active' : ''}`}
-                                onClick={() => selectSection('graficas')}
+                                className={`admin-nav-subitem ${activeSection === 'preguntas-eneagrama' ? 'active' : ''}`}
+                                onClick={() => selectSection('preguntas-eneagrama')}
                             >
-                                Métricas y gráficas
-                            </button>
-                            <button
-                                type="button"
-                                className={`admin-nav-subitem ${activeSection === 'preguntas-inicial' ? 'active' : ''}`}
-                                onClick={() => selectSection('preguntas-inicial')}
-                            >
-                                Preguntas test base
-                            </button>
-                            <button
-                                type="button"
-                                className={`admin-nav-subitem ${activeSection === 'preguntas-avanzado' ? 'active' : ''}`}
-                                onClick={() => selectSection('preguntas-avanzado')}
-                            >
-                                Preguntas avanzado
+                                Preguntas
                             </button>
                             <button
                                 type="button"
@@ -2199,6 +2326,15 @@ const Admin = () => {
                     >
                         <Award size={17} className="admin-nav-icon" />
                         <span className="admin-nav-label">Liderazgo</span>
+                    </button>
+                    <button
+                        type="button"
+                        title="Temperamento"
+                        className={`admin-nav-item ${activeSection === 'temperamento' ? 'active' : ''}`}
+                        onClick={() => selectSection('temperamento')}
+                    >
+                        <Sparkles size={17} className="admin-nav-icon" />
+                        <span className="admin-nav-label">Temperamento</span>
                     </button>
                     <button
                         type="button"
@@ -2795,6 +2931,286 @@ const Admin = () => {
                                         )}
                                     </div>
                                 ))
+                            )}
+                        </div>
+                    </div>
+                    );
+                })()}
+
+                {/* ── SECTION: Test de Temperamento ── */}
+                {activeSection === 'temperamento' && (() => {
+                    const normTemp = (val) => String(val || '')
+                        .normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g, '')
+                        .toLowerCase()
+                        .trim();
+
+                    const countsByType = {
+                        sanguineo: 0,
+                        colerico: 0,
+                        melancolico: 0,
+                        flematico: 0,
+                    };
+                    temperamentoResults.forEach((r) => {
+                        const k = normTemp(r.temperamento);
+                        if (countsByType[k] !== undefined) countsByType[k]++;
+                    });
+
+                    const qTemp = filterTemperamentoSearch.trim().toLowerCase();
+                    const filteredTemp = temperamentoResults.filter((r) => {
+                        if (filterTemperamentoType !== 'all' && normTemp(r.temperamento) !== filterTemperamentoType) {
+                            return false;
+                        }
+                        if (!qTemp) return true;
+                        const haystack = `${r.full_name || ''} ${r.email || ''} ${r.phone || ''} ${r.temperamento || ''}`.toLowerCase();
+                        return haystack.includes(qTemp);
+                    });
+
+                    const getTempBadgeClass = (val) => {
+                        const k = normTemp(val);
+                        if (k === 'sanguineo') return 'temp-sanguineo';
+                        if (k === 'colerico') return 'temp-colerico';
+                        if (k === 'melancolico') return 'temp-melancolico';
+                        if (k === 'flematico') return 'temp-flematico';
+                        return '';
+                    };
+
+                    return (
+                    <div className="admin-card">
+                        <div className="admin-card-header responses-header-flex">
+                            <div>
+                                <h2><Sparkles size={20} /> Resultados · Test de Temperamento</h2>
+                                <p className="admin-section-subtitle">Perfil natural de temperamento y distribución de respuestas</p>
+                            </div>
+                            <div className="header-actions-group">
+                                <button
+                                    type="button"
+                                    onClick={() => handleDownloadTemperamentoExcel(filteredTemp)}
+                                    className="admin-btn-gold-sm"
+                                    style={{ height: '38px' }}
+                                    disabled={filteredTemp.length === 0}
+                                >
+                                    <Download size={16} /> Excel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={fetchTemperamentoResults}
+                                    className="btn-refresh-boxed"
+                                    disabled={loadingTemperamento}
+                                    title="Actualizar"
+                                >
+                                    <RefreshCw size={16} className={loadingTemperamento ? 'spinning' : ''} />
+                                </button>
+                                <span className="registros-badge">{filteredTemp.length} registros</span>
+                            </div>
+                        </div>
+
+                        <div className="admin-toolbar" style={{ flexWrap: 'wrap', gap: '10px' }}>
+                            <div className="admin-search-box" style={{ flex: '1 1 260px' }}>
+                                <Search size={15} />
+                                <input
+                                    type="text"
+                                    placeholder="Buscar por nombre, correo o teléfono..."
+                                    value={filterTemperamentoSearch}
+                                    onChange={(e) => setFilterTemperamentoSearch(e.target.value)}
+                                />
+                                {filterTemperamentoSearch && (
+                                    <button type="button" className="admin-search-clear" onClick={() => setFilterTemperamentoSearch('')} aria-label="Limpiar búsqueda">
+                                        <X size={14} />
+                                    </button>
+                                )}
+                            </div>
+                            <div className="admin-filter-pills" role="group" aria-label="Filtrar por temperamento">
+                                {[
+                                    { id: 'all', label: `Todos (${temperamentoResults.length})` },
+                                    { id: 'sanguineo', label: `Sanguíneo (${countsByType.sanguineo})` },
+                                    { id: 'colerico', label: `Colérico (${countsByType.colerico})` },
+                                    { id: 'melancolico', label: `Melancólico (${countsByType.melancolico})` },
+                                    { id: 'flematico', label: `Flemático (${countsByType.flematico})` },
+                                ].map((pill) => (
+                                    <button
+                                        key={pill.id}
+                                        type="button"
+                                        className={`admin-filter-pill ${filterTemperamentoType === pill.id ? 'active' : ''}`}
+                                        onClick={() => setFilterTemperamentoType(pill.id)}
+                                    >
+                                        {pill.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="codes-table-wrapper desktop-table-view admin-table-fullheight">
+                            <table className="codes-table">
+                                <thead>
+                                    <tr>
+                                        <th className="admin-num-col">#</th>
+                                        <th>Participante</th>
+                                        <th>Teléfono</th>
+                                        <th style={{ textAlign: 'center' }}>Temperamento</th>
+                                        <th style={{ textAlign: 'center' }}>Distribución</th>
+                                        <th>Fecha</th>
+                                        <th style={{ textAlign: 'center', width: '58px' }}>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {loadingTemperamento ? (
+                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>Cargando resultados de temperamento...</td></tr>
+                                    ) : filteredTemp.length === 0 ? (
+                                        <tr><td colSpan="7" style={{ textAlign: 'center', padding: '40px' }}>No se han encontrado resultados.</td></tr>
+                                    ) : (
+                                        filteredTemp.map((r, index) => {
+                                            const waHref = buildWhatsAppHref(r.phone);
+                                            const dist = computeTemperamentoCounts(r.user_answers);
+                                            const created = r.created_at ? new Date(r.created_at) : null;
+                                            return (
+                                            <tr key={r.id}>
+                                                <td className="admin-num-col">#{filteredTemp.length - index}</td>
+                                                <td>
+                                                    <div className="admin-person-cell">
+                                                        <span className="admin-person-name">{formatPersonName(r.full_name, 'Sin nombre')}</span>
+                                                        <div className="admin-email-cell">
+                                                            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>{r.email || '-'}</span>
+                                                            {r.email && (
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-copy-inline"
+                                                                    title="Copiar correo"
+                                                                    onClick={() => {
+                                                                        navigator.clipboard.writeText(r.email);
+                                                                        setCopySuccess(`temp-${r.id}`);
+                                                                        setTimeout(() => setCopySuccess(''), 1800);
+                                                                    }}
+                                                                >
+                                                                    {copySuccess === `temp-${r.id}` ? <CheckCircle2 size={12} color="#10b981" /> : <Copy size={12} />}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {waHref ? (
+                                                        <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" title="Abrir WhatsApp">
+                                                            <Phone size={13} /> {r.phone}
+                                                        </a>
+                                                    ) : (r.phone || '-')}
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <span className={`admin-temp-badge ${getTempBadgeClass(r.temperamento)}`}>
+                                                        {r.temperamento || 'Sin dato'}
+                                                    </span>
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <div className="admin-temp-dist-wrap">
+                                                        <span className="admin-temp-dist" title="Sanguíneo · Flemático · Colérico · Melancólico">
+                                                            S:{dist.S} · F:{dist.F} · C:{dist.C} · M:{dist.M}
+                                                        </span>
+                                                        {dist.hadTieBreaker && (
+                                                            <span className="admin-temp-tie" title="Incluyó pregunta 10 de desempate">Desempate</span>
+                                                        )}
+                                                    </div>
+                                                </td>
+                                                <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem', color: '#334155' }}>
+                                                    {created ? (
+                                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '1px' }}>
+                                                            <span>{created.toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                                                            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                                                                {created.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
+                                                            </span>
+                                                        </div>
+                                                    ) : '-'}
+                                                </td>
+                                                <td style={{ textAlign: 'center' }}>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-btn-delete-icon"
+                                                        title="Eliminar registro en Supabase"
+                                                        aria-label={`Eliminar resultado de temperamento de ${r.full_name || r.email}`}
+                                                        onClick={() => setDeleteTarget({
+                                                            table: 'temperamento_results',
+                                                            matchCol: 'id',
+                                                            matchVal: r.id,
+                                                            title: 'Eliminar resultado de temperamento',
+                                                            details: [
+                                                                { label: 'Nombre', value: formatPersonName(r.full_name, 'Sin nombre') },
+                                                                { label: 'Correo', value: r.email || '-' },
+                                                                { label: 'Temperamento', value: r.temperamento || '-' },
+                                                            ],
+                                                            successMessage: `Resultado de temperamento de "${formatPersonName(r.full_name, r.email)}" eliminado en Supabase.`,
+                                                            onDeleted: () => setTemperamentoResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                        })}
+                                                    >
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            );
+                                        })
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div className="mobile-cards-list">
+                            {loadingTemperamento ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>Cargando resultados...</div>
+                            ) : filteredTemp.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>No se han encontrado resultados.</div>
+                            ) : (
+                                filteredTemp.map((r) => {
+                                    const dist = computeTemperamentoCounts(r.user_answers);
+                                    const waHref = buildWhatsAppHref(r.phone);
+                                    return (
+                                    <div className="mobile-card" key={r.id}>
+                                        <div className="mobile-card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <span className={`admin-temp-badge ${getTempBadgeClass(r.temperamento)}`}>
+                                                {r.temperamento || 'Sin dato'}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                className="admin-btn-delete-icon"
+                                                title="Eliminar registro en Supabase"
+                                                aria-label={`Eliminar resultado de temperamento de ${r.full_name || r.email}`}
+                                                onClick={() => setDeleteTarget({
+                                                    table: 'temperamento_results',
+                                                    matchCol: 'id',
+                                                    matchVal: r.id,
+                                                    title: 'Eliminar resultado de temperamento',
+                                                    details: [
+                                                        { label: 'Nombre', value: formatPersonName(r.full_name, 'Sin nombre') },
+                                                        { label: 'Correo', value: r.email || '-' },
+                                                        { label: 'Temperamento', value: r.temperamento || '-' },
+                                                    ],
+                                                    successMessage: `Resultado de temperamento de "${formatPersonName(r.full_name, r.email)}" eliminado en Supabase.`,
+                                                    onDeleted: () => setTemperamentoResults((prev) => prev.filter((item) => item.id !== r.id)),
+                                                })}
+                                            >
+                                                <Trash2 size={15} />
+                                            </button>
+                                        </div>
+                                        <div style={{ fontWeight: 700, color: '#002d44', marginTop: '8px' }}>
+                                            {formatPersonName(r.full_name, 'Sin nombre')}
+                                        </div>
+                                        <div style={{ fontSize: '0.8rem', color: '#64748b', marginBottom: '6px' }}>{r.email || '-'}</div>
+                                        {waHref ? (
+                                            <a href={waHref} target="_blank" rel="noopener noreferrer" className="admin-phone-link" style={{ marginBottom: '8px', display: 'inline-flex' }}>
+                                                <Phone size={13} /> {r.phone}
+                                            </a>
+                                        ) : r.phone ? (
+                                            <div style={{ fontSize: '0.8rem', color: '#334155', marginBottom: '8px' }}>{r.phone}</div>
+                                        ) : null}
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px solid #f1f5f9' }}>
+                                            <div className="admin-temp-dist-wrap">
+                                                <span className="admin-temp-dist">S:{dist.S} · F:{dist.F} · C:{dist.C} · M:{dist.M}</span>
+                                                {dist.hadTieBreaker && <span className="admin-temp-tie">Desempate</span>}
+                                            </div>
+                                            <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                                                {r.created_at ? new Date(r.created_at).toLocaleDateString('es-CO') : '-'}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    );
+                                })
                             )}
                         </div>
                     </div>
@@ -3765,75 +4181,134 @@ const Admin = () => {
 
                 {/* ── SECTION: Plan de Acción ── */}
                 {activeSection === 'plan' && (
-                    <>
-                        <div className="admin-card">
-                            <div className="admin-card-header">
-                                <h2><Download size={20} /> Generador Plan de acción</h2>
-                            </div>
-                            <div className="pdf-generator-section">
-                                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
-                                    Descarga el PDF completo para cualquier eneatipo.
-                                </p>
-                                <div className="form-group-admin" style={{ marginBottom: '15px' }}>
-                                    <label htmlFor="type-select">Selecciona el Eneatipo:</label>
-                                    <select id="type-select" className="select-admin" value={selectedType}
-                                        onChange={(e) => setSelectedType(e.target.value)} disabled={isGeneratingPdf}>
-                                        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                                            <option key={num} value={num.toString()}>Eneatipo {num}</option>
-                                        ))}
-                                    </select>
+                    <div className="admin-section-stack">
+                        <div className="admin-card admin-plan-card-shell">
+                            <div className="admin-plan-head">
+                                <div>
+                                    <h2><Download size={20} /> Plan de acción · Eneagrama</h2>
+                                    <p className="admin-section-subtitle">
+                                        Genera, descarga y consulta los PDFs del plan de acción por eneatipo
+                                    </p>
                                 </div>
-                                <button className="btn-download-pdf" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
-                                    {isGeneratingPdf ? <RefreshCw size={18} className="spinning" /> :
-                                        pdfSuccess ? <CheckCircle2 size={18} color="#4ade80" /> : <Download size={18} />}
-                                    {isGeneratingPdf ? ' Generando...' : pdfSuccess ? ' ¡Listo!' : ' Descargar PDF'}
-                                </button>
+                                <span className="registros-badge">9 eneatipos · Cloudflare R2</span>
                             </div>
 
-                            <div className="pdf-static-manager">
-                                <h3 style={{ marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <Download size={18} /> Pdfs estáticos para descarga del usuario
-                                </h3>
-                                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
-                                    Los archivos PDF estáticos se sirven actualmente desde el bucket dedicado <code style={{ background: '#f0f0f0', padding: '2px 6px', borderRadius: '4px', color: '#002d44' }}>enesencia-media</code> en Cloudflare R2 (sin consumo de ancho de banda). Si regeneras algún PDF aquí, súbelo con el mismo nombre a ese bucket para actualizar la descarga de los usuarios.
-                                </p>
-                                <div className="static-pdfs-grid">
-                                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(num => (
-                                        <div key={num} className="static-pdf-card">
-                                            <div className="static-pdf-info">
-                                                <span className="pdf-type-badge">Tipo {num}</span>
-                                                <span className="pdf-filename">Plan-de-Accion-Eneatipo-{num}.pdf</span>
+                            <div className="admin-plan-r2-note">
+                                <Info size={15} className="admin-plan-r2-icon" aria-hidden="true" />
+                                <span>
+                                    Los archivos publicados se sirven desde el bucket <code>enesencia-media</code> en Cloudflare R2 (sin consumo de ancho de banda). Si regeneras algún PDF, súbelo con el mismo nombre exacto para actualizar la descarga del usuario.
+                                </span>
+                            </div>
+
+                            <div className="admin-plan-grid">
+                                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => {
+                                    const typeStr = String(num);
+                                    const kit = executiveKitData[typeStr] || {};
+                                    const roleLabel = formatPersonName(kit.roleName, `Eneatipo ${num}`);
+                                    const filename = `Plan-de-Accion-Eneatipo-${num}.pdf`;
+                                    const isThisGenerating = isGeneratingPdf && selectedType === typeStr;
+                                    const isThisSuccess = pdfSuccess === typeStr;
+                                    const isCopied = copiedPlanFile === filename;
+
+                                    return (
+                                        <div key={num} className="admin-plan-item">
+                                            <div className="admin-plan-item-top">
+                                                <div className="admin-plan-item-head">
+                                                    <span className="admin-plan-badge">Tipo {num}</span>
+                                                    <span className="admin-plan-role">{roleLabel}</span>
+                                                </div>
+                                                {kit.tagline && (
+                                                    <p className="admin-plan-tagline">{kit.tagline}</p>
+                                                )}
                                             </div>
-                                            <button
-                                                className="btn-ver-static"
-                                                onClick={() => window.open(getEnesenciaMediaUrl(`pdfs/Plan-de-Accion-Eneatipo-${num}.pdf`), '_blank')}
-                                                title="Ver PDF guardado actualmente en el servidor"
-                                            >
-                                                <ExternalLink size={16} /> Ver actual
-                                            </button>
+
+                                            <div className="admin-plan-file" title={filename}>
+                                                <span className="admin-plan-filename">{filename}</span>
+                                                <button
+                                                    type="button"
+                                                    className={`admin-plan-copy-btn ${isCopied ? 'is-copied' : ''}`}
+                                                    onClick={() => {
+                                                        try {
+                                                            navigator.clipboard?.writeText(filename);
+                                                        } catch {
+                                                            // ignore clipboard unavailability
+                                                        }
+                                                        setCopiedPlanFile(filename);
+                                                        setTimeout(() => {
+                                                            setCopiedPlanFile((prev) => (prev === filename ? '' : prev));
+                                                        }, 2000);
+                                                    }}
+                                                    title={isCopied ? 'Nombre copiado' : 'Copiar nombre de archivo'}
+                                                    aria-label={`Copiar ${filename}`}
+                                                >
+                                                    {isCopied ? <CheckCircle2 size={14} /> : <Copy size={14} />}
+                                                </button>
+                                            </div>
+
+                                            <div className="admin-plan-actions">
+                                                <button
+                                                    type="button"
+                                                    className="admin-plan-btn-view"
+                                                    onClick={() => window.open(getEnesenciaMediaUrl(`pdfs/${filename}`), '_blank', 'noopener,noreferrer')}
+                                                    title="Abrir el PDF publicado actualmente en Cloudflare R2"
+                                                >
+                                                    <ExternalLink size={14} />
+                                                    <span>Ver actual</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className={`admin-plan-btn-gen ${isThisSuccess ? 'is-success' : ''}`}
+                                                    onClick={() => handleDownloadPdf(typeStr)}
+                                                    disabled={isGeneratingPdf}
+                                                    title={`Regenerar y descargar ${filename}`}
+                                                >
+                                                    {isThisGenerating ? (
+                                                        <RefreshCw size={14} className="spinning" />
+                                                    ) : isThisSuccess ? (
+                                                        <CheckCircle2 size={14} />
+                                                    ) : (
+                                                        <Download size={14} />
+                                                    )}
+                                                    <span>
+                                                        {isThisGenerating ? 'Generando...' : isThisSuccess ? '¡Listo!' : 'Generar PDF'}
+                                                    </span>
+                                                </button>
+                                            </div>
                                         </div>
-                                    ))}
-                                </div>
+                                    );
+                                })}
                             </div>
                         </div>
 
-                        {/* ── SECTION: Modo de Prueba (Global) ── */}
-                        <div className="admin-card" style={{ marginTop: '20px' }}>
-                            <div className="admin-card-header">
-                                <h2><Eye size={20} /> Modo de prueba: Visualización de recuadros</h2>
+                        {/* ── Modo de prueba (local al navegador) ── */}
+                        <div className="admin-card admin-plan-test-card">
+                            <div className="admin-plan-head">
+                                <div>
+                                    <h2><Eye size={20} /> Modo de prueba · Resultados</h2>
+                                    <p className="admin-section-subtitle">
+                                        Controla qué recuadros se muestran en la página de resultados únicamente en <strong>este navegador</strong>.
+                                    </p>
+                                </div>
                             </div>
-                            <div style={{ padding: '20px' }}>
-                                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-light)', marginBottom: '15px' }}>
-                                    Activa o desactiva estos recuadros para probar su visualización en la página de resultados de <strong>este navegador</strong>.
-                                </p>
-                                <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
+
+                            <div className="admin-plan-toggles-grid">
+                                <div className="admin-plan-toggle-item">
+                                    <div className="admin-plan-toggle-copy">
+                                        <div className="admin-plan-toggle-title-row">
+                                            <strong>Plan de Acción</strong>
+                                            <span className={`admin-status-dot-badge ${isTestModeActive ? 'approved' : 'neutral'}`}>
+                                                <span className="dot" />
+                                                {isTestModeActive ? 'Visible' : 'Oculto'}
+                                            </span>
+                                        </div>
+                                        <p>Muestra el bloque de descarga del Plan de Acción en resultados sin requerir pago.</p>
+                                    </div>
                                     <button
-                                        className={`btn-generate`}
-                                        style={{
-                                            background: isTestModeActive ? '#dc2626' : 'linear-gradient(135deg, var(--color-primary) 0%, #b89b2d 100%)',
-                                            flex: '1',
-                                            minWidth: '250px'
-                                        }}
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={isTestModeActive}
+                                        aria-label="Mostrar Plan de Acción"
+                                        className={`admin-toggle-switch ${isTestModeActive ? 'is-on' : ''}`}
                                         onClick={() => {
                                             if (isTestModeActive) {
                                                 localStorage.removeItem('hasPaidForKit');
@@ -3844,20 +4319,27 @@ const Admin = () => {
                                             }
                                         }}
                                     >
-                                        {isTestModeActive ? (
-                                            <><EyeOff size={18} /> Ocultar Plan de Acción</>
-                                        ) : (
-                                            <><Eye size={18} /> Mostrar Plan de Acción</>
-                                        )}
+                                        <span className="admin-toggle-thumb" />
                                     </button>
+                                </div>
 
+                                <div className="admin-plan-toggle-item">
+                                    <div className="admin-plan-toggle-copy">
+                                        <div className="admin-plan-toggle-title-row">
+                                            <strong>Programa Avanzado</strong>
+                                            <span className={`admin-status-dot-badge ${isProgramTestActive ? 'approved' : 'neutral'}`}>
+                                                <span className="dot" />
+                                                {isProgramTestActive ? 'Visible' : 'Oculto'}
+                                            </span>
+                                        </div>
+                                        <p>Muestra la invitación al Programa Avanzado en la página de resultados.</p>
+                                    </div>
                                     <button
-                                        className={`btn-generate`}
-                                        style={{
-                                            background: !isProgramTestActive ? 'linear-gradient(135deg, var(--color-primary) 0%, #b89b2d 100%)' : '#dc2626',
-                                            flex: '1',
-                                            minWidth: '250px'
-                                        }}
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={isProgramTestActive}
+                                        aria-label="Mostrar Programa Avanzado"
+                                        className={`admin-toggle-switch ${isProgramTestActive ? 'is-on' : ''}`}
                                         onClick={() => {
                                             if (isProgramTestActive) {
                                                 localStorage.setItem('hideAdvancedProgram', 'true');
@@ -3868,16 +4350,12 @@ const Admin = () => {
                                             }
                                         }}
                                     >
-                                        {isProgramTestActive ? (
-                                            <><EyeOff size={18} /> Ocultar Programa Avanzado</>
-                                        ) : (
-                                            <><Eye size={18} /> Mostrar Programa Avanzado</>
-                                        )}
+                                        <span className="admin-toggle-thumb" />
                                     </button>
                                 </div>
                             </div>
                         </div>
-                    </>
+                    </div>
                 )}
 
                 {/* ── SECTION: Compartir ── */}
@@ -3948,132 +4426,182 @@ const Admin = () => {
                     );
                 })()}
 
-                {/* ── SECTION: Preguntas Test Inicial ── */}
-                {
-                    activeSection === 'preguntas-inicial' && (
-                        <div className="admin-card">
-                            <div className="admin-card-header responses-header-flex">
-                                <h2><HelpCircle size={20} /> Preguntas test base</h2>
-                                <div className="header-actions-group">
-                                    <span className="registros-badge">
-                                        {adminQuestions.length} activas
-                                    </span>
-                                </div>
-                            </div>
-                            <div className="questions-list">
-                                {loadingQuestions ? (
-                                    <p style={{ padding: '20px', textAlign: 'center' }}>Cargando preguntas...</p>
-                                ) : (
-                                    initialGroupsOrder.map(groupKey => {
-                                        const groupQ = groupedInitialQuestions[groupKey] || [];
-                                        const isExpanded = expandedInitialGroup === groupKey;
-                                        return (
-                                            <div key={groupKey} className="question-group">
-                                                <div className={`question-group-header ${isExpanded ? 'active' : ''}`}
-                                                    onClick={() => toggleInitialGroup(groupKey)}>
-                                                    <span>{initialGroupLabels[groupKey]} ({groupQ.length})</span>
-                                                    {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                                                </div>
-                                                <div className={`question-group-content ${isExpanded ? 'expanded' : ''}`}>
-                                                    {groupQ.map(q => (
-                                                        <div key={q.id} className="question-item">
-                                                            <div className="question-item-top">
-                                                                <span className="q-id" style={{ fontSize: '0.85rem' }}>{q.id}.</span>
-                                                                {editingId === q.id ? (
-                                                                    <textarea className="edit-q-textarea" value={editValue}
-                                                                        onChange={(e) => setEditValue(e.target.value)} autoFocus />
-                                                                ) : (
-                                                                    <span className="q-text" style={{ fontSize: '0.85rem' }}>{q.text}</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="q-actions" style={{ marginTop: '10px' }}>
-                                                                {editingId === q.id ? (
-                                                                    <>
-                                                                        <button onClick={() => handleSaveQuestion(q.id)} className="btn-save-q"
-                                                                            disabled={savingId === q.id}>
-                                                                            {savingId === q.id ? '...' : 'Guardar'}
-                                                                        </button>
-                                                                        <button onClick={() => setEditingId(null)} className="btn-cancel-q">Cancelar</button>
-                                                                    </>
-                                                                ) : (
-                                                                    <button onClick={() => handleEditStart(q.id, q.text)} className="btn-edit-q">Editar</button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                )}
-                            </div>
-                        </div>
-                    )
-                }
+                {/* ── SECTION: Preguntas · Eneagrama (Base y Avanzado) ── */}
+                {activeSection === 'preguntas-eneagrama' && (() => {
+                    const isAdvancedTab = questionsTab === 'avanzado';
+                    const qSearch = filterQuestionsSearch.trim().toLowerCase();
+                    const activeTotal = isAdvancedTab ? adminAdvancedQuestions.length : adminQuestions.length;
 
-                {/* ── SECTION: Preguntas Test Avanzado ── */}
-                {
-                    activeSection === 'preguntas-avanzado' && (
+                    const baseGroups = initialGroupsOrder.map((groupKey) => ({
+                        key: groupKey,
+                        label: initialGroupLabels[groupKey],
+                        items: groupedInitialQuestions[groupKey] || [],
+                        expanded: expandedInitialGroup === groupKey,
+                        toggle: () => toggleInitialGroup(groupKey),
+                    }));
+
+                    const advGroups = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((typeNum) => {
+                        const typeStr = typeNum.toString();
+                        return {
+                            key: typeStr,
+                            label: `Eneatipo ${typeStr}`,
+                            items: groupedAdvancedQuestions[typeStr] || [],
+                            expanded: expandedGroup === typeStr,
+                            toggle: () => toggleGroup(typeStr),
+                        };
+                    });
+
+                    const rawGroups = isAdvancedTab ? advGroups : baseGroups;
+                    const visibleGroups = rawGroups
+                        .map((g) => {
+                            if (!qSearch) return g;
+                            const filteredItems = g.items.filter(
+                                (q) =>
+                                    String(q.id).toLowerCase().includes(qSearch) ||
+                                    String(q.text || '').toLowerCase().includes(qSearch)
+                            );
+                            return { ...g, items: filteredItems, expanded: true };
+                        })
+                        .filter((g) => !qSearch || g.items.length > 0);
+
+                    const matchedTotal = visibleGroups.reduce((acc, g) => acc + g.items.length, 0);
+
+                    return (
                         <div className="admin-card">
                             <div className="admin-card-header responses-header-flex">
-                                <h2><HelpCircle size={20} /> Preguntas test avanzado</h2>
+                                <div>
+                                    <h2><HelpCircle size={20} /> Preguntas · Eneagrama</h2>
+                                    <p className="admin-section-subtitle">Edición de enunciados del test base y test avanzado</p>
+                                </div>
                                 <div className="header-actions-group">
+                                    <button
+                                        type="button"
+                                        onClick={fetchAllQuestions}
+                                        className="btn-refresh-boxed"
+                                        style={{ height: '36px' }}
+                                        disabled={loadingQuestions}
+                                        title="Actualizar preguntas"
+                                    >
+                                        <RefreshCw size={15} className={loadingQuestions ? 'spinning' : ''} />
+                                    </button>
                                     <span className="registros-badge">
-                                        {adminAdvancedQuestions.length} activas
+                                        {qSearch ? `${matchedTotal} / ${activeTotal}` : `${activeTotal}`} activas
                                     </span>
                                 </div>
                             </div>
-                            <div className="questions-list">
+
+                            <div className="admin-toolbar">
+                                <div className="admin-filter-pills" role="tablist" aria-label="Banco de preguntas">
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={!isAdvancedTab}
+                                        className={`admin-filter-pill ${!isAdvancedTab ? 'active' : ''}`}
+                                        onClick={() => { setQuestionsTab('base'); setEditingId(null); }}
+                                    >
+                                        Test base ({adminQuestions.length})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={isAdvancedTab}
+                                        className={`admin-filter-pill ${isAdvancedTab ? 'active' : ''}`}
+                                        onClick={() => { setQuestionsTab('avanzado'); setEditingId(null); }}
+                                    >
+                                        Test avanzado ({adminAdvancedQuestions.length})
+                                    </button>
+                                </div>
+                                <div className="admin-search-box">
+                                    <Search size={15} />
+                                    <input
+                                        type="text"
+                                        placeholder="Buscar pregunta por texto o número..."
+                                        value={filterQuestionsSearch}
+                                        onChange={(e) => setFilterQuestionsSearch(e.target.value)}
+                                    />
+                                    {filterQuestionsSearch && (
+                                        <button
+                                            type="button"
+                                            className="admin-search-clear"
+                                            onClick={() => setFilterQuestionsSearch('')}
+                                            aria-label="Limpiar búsqueda"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div className="questions-list admin-questions-fullheight">
                                 {loadingQuestions ? (
                                     <p style={{ padding: '20px', textAlign: 'center' }}>Cargando preguntas...</p>
+                                ) : visibleGroups.length === 0 ? (
+                                    <p style={{ padding: '24px', textAlign: 'center', color: '#64748b' }}>
+                                        No se encontraron preguntas que coincidan con la búsqueda.
+                                    </p>
                                 ) : (
-                                    [1, 2, 3, 4, 5, 6, 7, 8, 9].map(typeNum => {
-                                        const typeStr = typeNum.toString();
-                                        const groupQ = groupedAdvancedQuestions[typeStr] || [];
-                                        const isExpanded = expandedGroup === typeStr;
-                                        return (
-                                            <div key={typeStr} className="question-group">
-                                                <div className={`question-group-header ${isExpanded ? 'active' : ''}`}
-                                                    onClick={() => toggleGroup(typeStr)}>
-                                                    <span>Eneatipo {typeStr} ({groupQ.length})</span>
-                                                    {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                                    visibleGroups.map((group) => (
+                                        <div key={`${questionsTab}-${group.key}`} className={`question-group ${group.expanded ? 'is-expanded' : ''}`}>
+                                            <div
+                                                className={`question-group-header ${group.expanded ? 'active' : ''}`}
+                                                onClick={group.toggle}
+                                            >
+                                                <div className="admin-q-header-left">
+                                                    <span>{group.label}</span>
                                                 </div>
-                                                <div className={`question-group-content ${isExpanded ? 'expanded' : ''}`}>
-                                                    {groupQ.map(q => (
-                                                        <div key={q.id} className="question-item">
-                                                            <div className="question-item-top">
-                                                                <span className="q-id" style={{ fontSize: '0.85rem' }}>{q.id}.</span>
-                                                                {editingId === q.id ? (
-                                                                    <textarea className="edit-q-textarea" value={editValue}
-                                                                        onChange={(e) => setEditValue(e.target.value)} autoFocus />
-                                                                ) : (
-                                                                    <span className="q-text" style={{ fontSize: '0.85rem' }}>{q.text}</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="q-actions" style={{ marginTop: '10px' }}>
-                                                                {editingId === q.id ? (
-                                                                    <>
-                                                                        <button onClick={() => handleSaveQuestion(q.id, true)} className="btn-save-q"
-                                                                            disabled={savingId === q.id}>
-                                                                            {savingId === q.id ? '...' : 'Guardar'}
-                                                                        </button>
-                                                                        <button onClick={() => setEditingId(null)} className="btn-cancel-q">Cancelar</button>
-                                                                    </>
-                                                                ) : (
-                                                                    <button onClick={() => handleEditStart(q.id, q.text)} className="btn-edit-q">Editar</button>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    ))}
+                                                <div className="admin-q-header-right">
+                                                    <span className="admin-q-count-pill">
+                                                        {group.items.length} {group.items.length === 1 ? 'pregunta' : 'preguntas'}
+                                                    </span>
+                                                    {group.expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
                                                 </div>
                                             </div>
-                                        );
-                                    })
+                                            <div className={`question-group-content ${group.expanded ? 'expanded' : ''}`}>
+                                                {group.items.map((q) => (
+                                                    <div key={q.id} className="question-item">
+                                                        <div className="question-item-top">
+                                                            <span className="q-id" style={{ fontSize: '0.85rem' }}>{q.id}.</span>
+                                                            {editingId === q.id ? (
+                                                                <textarea
+                                                                    className="edit-q-textarea"
+                                                                    value={editValue}
+                                                                    onChange={(e) => setEditValue(e.target.value)}
+                                                                    autoFocus
+                                                                />
+                                                            ) : (
+                                                                <span className="q-text" style={{ fontSize: '0.85rem' }}>{q.text}</span>
+                                                            )}
+                                                        </div>
+                                                        <div className="q-actions">
+                                                            {editingId === q.id ? (
+                                                                <>
+                                                                    <button
+                                                                        onClick={() => handleSaveQuestion(q.id, isAdvancedTab)}
+                                                                        className="btn-save-q"
+                                                                        disabled={savingId === q.id}
+                                                                    >
+                                                                        {savingId === q.id ? '...' : 'Guardar'}
+                                                                    </button>
+                                                                    <button onClick={() => setEditingId(null)} className="btn-cancel-q">
+                                                                        Cancelar
+                                                                    </button>
+                                                                </>
+                                                            ) : (
+                                                                <button onClick={() => handleEditStart(q.id, q.text)} className="btn-edit-q">
+                                                                    Editar
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))
                                 )}
                             </div>
                         </div>
-                    )
-                }
+                    );
+                })()}
 
                 {/* ── SECTION: Respuestas Avanzado ── */}
                 {
@@ -4998,179 +5526,473 @@ const Admin = () => {
                     );
                 })()}
 
-                {/* ── SECTION: Gráficas ── */}
-                {
-                    activeSection === 'graficas' && (
-                        <div className="charts-main-container">
-                            {/* ── PRIMERA GRÁFICA: TEST INICIAL ── */}
-                            <div className="admin-card chart-card">
-                                <div className="admin-card-header responses-header-flex">
-                                    <h2><BarChart2 size={22} /> Actividad test base</h2>
-                                    <div className="header-actions-group">
-                                        <span className="registros-badge">{initialResponses.length} registros totales</span>
+                {/* ── SECTION: Dashboard General ── */}
+                {activeSection === 'dashboard' && (() => {
+                    const approvedTxs = transactions.filter((t) => {
+                        const s = (t.status || '').toUpperCase();
+                        return s === 'APPROVED' || s === 'PAID';
+                    });
+                    const pendingTxs = transactions.filter((t) => {
+                        const s = (t.status || '').toUpperCase();
+                        return s === 'PENDING' || s === 'IN_PROCESS';
+                    });
+                    const totalApprovedCop = approvedTxs.reduce((acc, t) => acc + (Number(t.amount_in_cents || 0) / 100), 0);
+                    const pendingCop = pendingTxs.reduce((acc, t) => acc + (Number(t.amount_in_cents || 0) / 100), 0);
+                    const avgTicketCop = approvedTxs.length > 0 ? Math.round(totalApprovedCop / approvedTxs.length) : 0;
+                    const approvalRatePct = transactions.length > 0 ? Math.round((approvedTxs.length / transactions.length) * 100) : 0;
+                    const recentTxs = transactions.slice(0, 3);
+                    const customersCount = unifiedContacts.filter((c) => c.is_customer).length;
+                    const withPhoneCount = unifiedContacts.filter((c) => Boolean(c.phone)).length;
+
+                    const mltEvents = workshopRegistrations.filter((w) => (w.workshop_name || '').toLowerCase().includes('mlt'));
+                    const hqsEvents = workshopRegistrations.filter((w) => !(w.workshop_name || '').toLowerCase().includes('mlt'));
+
+                    const totalTestsAll =
+                        initialResponses.length +
+                        testResponses.length +
+                        fascinantesResults.length +
+                        liderazgoResults.length +
+                        businessResults.length +
+                        finanzasResults.length +
+                        temperamentoResults.length;
+
+                    const moduleSources = {
+                        all: [
+                            ...initialResponses,
+                            ...testResponses,
+                            ...fascinantesResults,
+                            ...liderazgoResults,
+                            ...businessResults,
+                            ...finanzasResults,
+                            ...temperamentoResults,
+                            ...workshopRegistrations,
+                        ],
+                        eneagrama_base: initialResponses,
+                        eneagrama_adv: testResponses,
+                        dominios: fascinantesResults,
+                        liderazgo: liderazgoResults,
+                        temperamento: temperamentoResults,
+                        eventos: workshopRegistrations,
+                    };
+
+                    const series = computeActivitySeries(moduleSources[dashboardModule] || [], chartPeriod);
+                    const seriesTotal = series.reduce((acc, d) => acc + d.registros, 0);
+                    const seriesAvg = series.length > 0 ? (seriesTotal / series.length).toFixed(1) : '0.0';
+                    const seriesPeak = series.length > 0 ? Math.max(...series.map((d) => d.registros)) : 0;
+
+                    const testPalette = ['#002d44', '#0e415c', '#1e5875', '#32708f', '#4e88a6', '#6fa1bb', '#94bbd0'];
+                    const eventPalette = ['#c4a124', '#ddbe3d'];
+                    let testColorIdx = 0;
+                    let eventColorIdx = 0;
+                    const volumeItems = [
+                        { key: 'liderazgo', label: 'Test de Liderazgo', count: liderazgoResults.length, section: 'extraordinarios-liderazgo', group: 'test' },
+                        { key: 'eneagrama_base', label: 'Eneagrama · Base', count: initialResponses.length, section: 'respuestas-inicial', group: 'test' },
+                        { key: 'dominios', label: '6 Dominios', count: fascinantesResults.length, section: 'fascinantes-registrados', group: 'test' },
+                        { key: 'temperamento', label: 'Test de Temperamento', count: temperamentoResults.length, section: 'temperamento', group: 'test' },
+                        { key: 'hqs', label: 'Talleres (HQS y otros)', count: hqsEvents.length, section: 'inscripciones', group: 'event' },
+                        { key: 'mlt', label: 'Sesiones / MLT', count: mltEvents.length, section: 'sesiones-info', group: 'event' },
+                        { key: 'eneagrama_adv', label: 'Eneagrama · Avanzado', count: testResponses.length, section: 'respuestas-avanzado', group: 'test' },
+                        { key: 'empresarial', label: 'Diagnóstico Empresarial', count: businessResults.length, section: 'diagnostico-empresarial', group: 'test' },
+                        { key: 'financiero', label: 'Diagnóstico Financiero', count: finanzasResults.length, section: 'diagnostico-financiero', group: 'test' },
+                    ]
+                        .sort((a, b) => b.count - a.count)
+                        .map((item) => ({
+                            ...item,
+                            color: item.group === 'event'
+                                ? eventPalette[Math.min(eventColorIdx++, eventPalette.length - 1)]
+                                : testPalette[Math.min(testColorIdx++, testPalette.length - 1)],
+                        }));
+                    const maxVolume = Math.max(1, ...volumeItems.map((i) => i.count));
+                    const sumVolume = Math.max(1, volumeItems.reduce((acc, i) => acc + i.count, 0));
+
+                    const projectBuckets = {
+                        enesencia: { label: 'Enesencia', cls: 'proj-enesencia', amount: 0, count: 0 },
+                        mentorias: { label: 'Mentorías', cls: 'proj-mentorias', amount: 0, count: 0 },
+                        academia: { label: 'Academia', cls: 'proj-academia', amount: 0, count: 0 },
+                        mlt: { label: 'MLT', cls: 'proj-mlt', amount: 0, count: 0 },
+                        talleres: { label: 'Talleres', cls: 'proj-talleres', amount: 0, count: 0 },
+                    };
+                    approvedTxs.forEach((tr) => {
+                        const o = resolveTxOrigin(tr);
+                        const k = projectBuckets[o.projectKey] ? o.projectKey : 'enesencia';
+                        projectBuckets[k].amount += Number(tr.amount_in_cents || 0) / 100;
+                        projectBuckets[k].count += 1;
+                    });
+                    const revenueRows = Object.entries(projectBuckets)
+                        .map(([key, val]) => ({ key, ...val }))
+                        .sort((a, b) => b.amount - a.amount);
+                    const maxRev = Math.max(1, ...revenueRows.map((r) => r.amount));
+
+                    const recentContacts = unifiedContacts.slice(0, 6);
+
+                    const renderMetricTip = (title, body) => (
+                        <span className="admin-metric-tip" role="tooltip">
+                            <span className="admin-metric-tip-title">{title}</span>
+                            <span className="admin-metric-tip-body">{body}</span>
+                        </span>
+                    );
+
+                    return (
+                    <div className="admin-section-stack">
+                        <div className="admin-dash-header">
+                            <div>
+                                <h2><LayoutDashboard size={21} /> Dashboard general</h2>
+                                <p className="admin-section-subtitle">Pulso consolidado de tests, eventos, contactos y recaudo</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={refreshDashboardData}
+                                className="btn-refresh-boxed"
+                                style={{ height: '38px', padding: '0 14px', width: 'auto', gap: '7px', fontSize: '0.82rem', fontWeight: 600 }}
+                                disabled={loadingDashboard}
+                                title="Actualizar métricas"
+                            >
+                                <RefreshCw size={15} className={loadingDashboard ? 'spinning' : ''} />
+                                <span>Actualizar</span>
+                            </button>
+                        </div>
+
+                        {/* Bloque 1: 4 KPIs ejecutivos */}
+                        <div className="admin-kpi-grid admin-kpi-grid-4">
+                            <button type="button" className="admin-kpi-card is-clickable admin-has-tip tip-bottom tip-align-left" onClick={() => selectSection('transacciones')}>
+                                <Info size={12} className="admin-tip-hint" aria-hidden="true" />
+                                <span className="admin-kpi-icon admin-kpi-icon-green"><DollarSign size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Recaudo aprobado</span>
+                                    <strong className="admin-kpi-value">${totalApprovedCop.toLocaleString('es-CO')}</strong>
+                                    <span className="admin-kpi-sub">{approvedTxs.length} pagos aprobados</span>
+                                </div>
+                                {renderMetricTip(
+                                    'Recaudo aprobado',
+                                    'Suma en COP de todas las transacciones con estado aprobado o pagado en la tabla centralizada de pagos (Enesencia, Mentorías, Academia, MLT y Talleres).'
+                                )}
+                            </button>
+                            <button type="button" className="admin-kpi-card is-clickable admin-has-tip tip-bottom" onClick={() => selectSection('clientes-leads')}>
+                                <Info size={12} className="admin-tip-hint" aria-hidden="true" />
+                                <span className="admin-kpi-icon"><Users size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Contactos únicos</span>
+                                    <strong className="admin-kpi-value">{unifiedContacts.length}</strong>
+                                    <span className="admin-kpi-sub">{customersCount} clientes · {withPhoneCount} con WhatsApp</span>
+                                </div>
+                                {renderMetricTip(
+                                    'Contactos únicos',
+                                    'Total de personas distintas registradas por correo en toda la plataforma. Distingue clientes (con pago aprobado) y contactos con WhatsApp.'
+                                )}
+                            </button>
+                            <div className="admin-kpi-card admin-has-tip tip-bottom" tabIndex={0}>
+                                <Info size={12} className="admin-tip-hint" aria-hidden="true" />
+                                <span className="admin-kpi-icon admin-kpi-icon-amber"><BarChart2 size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Tests y diagnósticos</span>
+                                    <strong className="admin-kpi-value">{totalTestsAll}</strong>
+                                    <span className="admin-kpi-sub">7 instrumentos activos</span>
+                                </div>
+                                {renderMetricTip(
+                                    'Tests y diagnósticos',
+                                    'Total acumulado de respuestas completadas sumando Eneagrama (base y avanzado), 6 Dominios, Test de Liderazgo, Temperamento, Diagnóstico Empresarial y Financiero.'
+                                )}
+                            </div>
+                            <button type="button" className="admin-kpi-card is-clickable admin-has-tip tip-bottom tip-align-right" onClick={() => selectSection('inscripciones')}>
+                                <Info size={12} className="admin-tip-hint" aria-hidden="true" />
+                                <span className="admin-kpi-icon"><Calendar size={18} /></span>
+                                <div>
+                                    <span className="admin-kpi-label">Eventos y sesiones</span>
+                                    <strong className="admin-kpi-value">{workshopRegistrations.length}</strong>
+                                    <span className="admin-kpi-sub">{hqsEvents.length} talleres · {mltEvents.length} MLT</span>
+                                </div>
+                                {renderMetricTip(
+                                    'Eventos y sesiones',
+                                    'Total de inscripciones registradas en talleres (Haz que Suceda y otros) y sesiones informativas de MLT.'
+                                )}
+                            </button>
+                        </div>
+
+                        {/* Bloque 2: 2 gráficas lado a lado */}
+                        <div className="admin-dash-grid-2">
+                            <div className="admin-card admin-dash-card">
+                                <div className="admin-dash-card-head">
+                                    <div>
+                                        <h3>Evolución de actividad</h3>
+                                        <p className="admin-dash-card-sub">Registros y participaciones en el tiempo</p>
+                                    </div>
+                                    <select
+                                        className="admin-compact-select"
+                                        aria-label="Filtrar módulo"
+                                        value={dashboardModule}
+                                        onChange={(e) => setDashboardModule(e.target.value)}
+                                        style={{ maxWidth: '190px', height: '34px', fontSize: '0.8rem' }}
+                                    >
+                                        <option value="all">Toda la plataforma</option>
+                                        <option value="eneagrama_base">Eneagrama · Test base</option>
+                                        <option value="eneagrama_adv">Eneagrama · Avanzado</option>
+                                        <option value="dominios">6 Dominios</option>
+                                        <option value="liderazgo">Test de Liderazgo</option>
+                                        <option value="temperamento">Test de Temperamento</option>
+                                        <option value="eventos">Eventos y MLT</option>
+                                    </select>
+                                </div>
+
+                                <div className="admin-dash-controls">
+                                    <div className="admin-filter-pills" role="group" aria-label="Período de la gráfica">
+                                        {[
+                                            { id: 'days7', label: '7 días' },
+                                            { id: 'days30', label: '30 días' },
+                                            { id: 'month', label: 'Meses' },
+                                            { id: 'year', label: 'Años' },
+                                        ].map((p) => (
+                                            <button
+                                                key={p.id}
+                                                type="button"
+                                                className={`admin-filter-pill ${chartPeriod === p.id ? 'active' : ''}`}
+                                                onClick={() => setChartPeriod(p.id)}
+                                            >
+                                                {p.label}
+                                            </button>
+                                        ))}
                                     </div>
                                 </div>
 
-                                <div className="chart-period-tabs">
-                                    {[
-                                        { id: 'days7', label: '7 días' },
-                                        { id: 'month', label: 'Meses' },
-                                        { id: 'year', label: 'Años' }
-                                    ].map(p => (
-                                        <button
-                                            key={p.id}
-                                            className={`chart-period-btn ${chartPeriod === p.id ? 'active' : ''}`}
-                                            onClick={() => setChartPeriod(p.id)}
-                                        >
-                                            {p.label}
-                                        </button>
-                                    ))}
-                                </div>
-
-                                <div className="chart-wrapper">
-                                    {initialChartData.length === 0 ? (
-                                        <div style={{ textAlign: 'center', padding: '60px 0', color: '#9ca3af' }}>
-                                            No hay datos de sesiones para mostrar.
-                                        </div>
+                                <div className="admin-dash-chart-wrap">
+                                    {series.length === 0 ? (
+                                        <div className="admin-dash-empty">Sin datos registrados para este módulo.</div>
                                     ) : (
-                                        <ResponsiveContainer width="100%" height={400}>
-                                            <BarChart data={initialChartData} margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
+                                        <ResponsiveContainer width="100%" height={245}>
+                                            <ComposedChart data={series} margin={{ top: 10, right: 12, left: -16, bottom: 4 }}>
                                                 <defs>
-                                                    <linearGradient id="barGradientInitial" x1="0" y1="0" x2="0" y2="1">
-                                                        <stop offset="0%" stopColor="#b89b2d" />
-                                                        <stop offset="100%" stopColor="#8c7a22" />
+                                                    <linearGradient id="dashBarGrad" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stopColor="#ddbe3d" />
+                                                        <stop offset="100%" stopColor="#b89b2d" />
                                                     </linearGradient>
                                                 </defs>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                                                <XAxis
-                                                    dataKey="label"
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    tick={{ fill: '#666', fontSize: 13, dy: 10 }}
-                                                    height={60}
-                                                />
-                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#666', fontSize: 11 }} allowDecimals={false} />
+                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(15,23,42,0.06)" />
+                                                <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} />
+                                                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11 }} allowDecimals={false} />
                                                 <Tooltip
-                                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '12px' }}
-                                                    cursor={{ fill: 'rgba(0,0,0,0.02)' }}
+                                                    contentStyle={{ borderRadius: '10px', border: '1px solid #e2e8f0', boxShadow: '0 8px 20px rgba(0,45,68,0.08)', fontSize: '0.82rem' }}
+                                                    cursor={{ fill: 'rgba(221,190,61,0.08)' }}
                                                 />
-                                                <Legend verticalAlign="top" align="center" iconType="rect" wrapperStyle={{ paddingBottom: '20px' }} />
-                                                <Bar
-                                                    name="Usuarios"
-                                                    dataKey="usuarios"
-                                                    fill="url(#barGradientInitial)"
-                                                    radius={[6, 6, 0, 0]}
-                                                    barSize={45}
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="usuarios"
-                                                    stroke="#002d44"
-                                                    strokeWidth={3}
-                                                    dot={{ fill: '#002d44', strokeWidth: 2, r: 4 }}
-                                                    activeDot={{ r: 6 }}
-                                                    name="Tendencia"
-                                                />
-                                            </BarChart>
+                                                <Legend iconType="circle" wrapperStyle={{ fontSize: '0.76rem', paddingTop: '6px' }} />
+                                                <Bar name="Registros" dataKey="registros" fill="url(#dashBarGrad)" radius={[5, 5, 0, 0]} maxBarSize={36} />
+                                                <Line type="monotone" name="Tendencia" dataKey="registros" stroke="#002d44" strokeWidth={2.5} dot={{ fill: '#002d44', r: 3 }} activeDot={{ r: 5 }} />
+                                            </ComposedChart>
                                         </ResponsiveContainer>
                                     )}
                                 </div>
 
-                                {initialChartData.length > 0 && (
-                                    <div className="chart-metrics">
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{initialChartData.reduce((acc, curr) => acc + curr.usuarios, 0)}</div>
-                                            <div className="chart-metric-label">TOTAL SESIONES</div>
-                                        </div>
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{(initialChartData.reduce((acc, curr) => acc + curr.usuarios, 0) / initialChartData.length).toFixed(1)}</div>
-                                            <div className="chart-metric-label">PROMEDIO / PERÍODO</div>
-                                        </div>
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{Math.max(...initialChartData.map(d => d.usuarios))}</div>
-                                            <div className="chart-metric-label">MÁXIMO</div>
-                                        </div>
+                                <div className="admin-dash-stats-strip">
+                                    <div className="admin-has-tip tip-top tip-align-left" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Total período</span>
+                                        <strong>{seriesTotal}</strong>
+                                        {renderMetricTip(
+                                            'Total período',
+                                            'Cantidad total de registros del módulo seleccionado acumulados dentro del rango de tiempo visible en la gráfica.'
+                                        )}
                                     </div>
-                                )}
+                                    <div className="admin-has-tip tip-top" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Promedio</span>
+                                        <strong>{seriesAvg}</strong>
+                                        {renderMetricTip(
+                                            'Promedio',
+                                            'Media de registros por cada barra del período seleccionado (por día, mes o año según el filtro activo).'
+                                        )}
+                                    </div>
+                                    <div className="admin-has-tip tip-top tip-align-right" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Pico máximo</span>
+                                        <strong>{seriesPeak}</strong>
+                                        {renderMetricTip(
+                                            'Pico máximo',
+                                            'Mayor número de registros alcanzados en un solo intervalo dentro del período mostrado.'
+                                        )}
+                                    </div>
+                                </div>
                             </div>
 
-                            {/* ── SEGUNDA GRÁFICA: TEST AVANZADO ── */}
-                            <div className="admin-card chart-card" style={{ marginTop: '30px' }}>
-                                <div className="admin-card-header responses-header-flex">
-                                    <h2><BarChart2 size={22} /> Actividad test avanzado</h2>
-                                    <div className="header-actions-group">
-                                        <span className="registros-badge">{testResponses.length} registros totales</span>
+                            <div className="admin-card admin-dash-card">
+                                <div className="admin-dash-card-head">
+                                    <div>
+                                        <h3>Volumen por programa</h3>
+                                        <p className="admin-dash-card-sub">Haz clic en un programa para ir directo a su tabla</p>
                                     </div>
+                                    <span className="registros-badge">{sumVolume === 1 && volumeItems.every((v) => v.count === 0) ? 0 : volumeItems.reduce((a, i) => a + i.count, 0)} total</span>
                                 </div>
-
-                                <div className="chart-wrapper">
-                                    {chartData.length === 0 ? (
-                                        <div style={{ textAlign: 'center', padding: '60px 0', color: '#9ca3af' }}>
-                                            No hay datos suficientes para mostrar la gráfica.
-                                        </div>
-                                    ) : (
-                                        <ResponsiveContainer width="100%" height={400}>
-                                            <BarChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 20 }}>
-                                                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(0,0,0,0.05)" />
-                                                <XAxis
-                                                    dataKey="label"
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    tick={{ fill: '#666', fontSize: 13, dy: 10 }}
-                                                    height={60}
-                                                />
-                                                <YAxis
-                                                    axisLine={false}
-                                                    tickLine={false}
-                                                    tick={{ fill: '#666', fontSize: 11 }}
-                                                    allowDecimals={false}
-                                                />
-                                                <Tooltip
-                                                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', padding: '12px' }}
-                                                    cursor={{ fill: 'rgba(0,0,0,0.02)' }}
-                                                />
-                                                <Legend verticalAlign="top" align="center" iconType="rect" wrapperStyle={{ paddingBottom: '20px' }} />
-                                                <Bar
-                                                    name="Usuarios"
-                                                    dataKey="usuarios"
-                                                    fill="#002d44"
-                                                    radius={[6, 6, 0, 0]}
-                                                    barSize={45}
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="usuarios"
-                                                    stroke="#ddbe3d"
-                                                    strokeWidth={3}
-                                                    dot={{ fill: '#ddbe3d', strokeWidth: 2, r: 4 }}
-                                                    activeDot={{ r: 6 }}
-                                                    name="Tendencia"
-                                                />
-                                            </BarChart>
-                                        </ResponsiveContainer>
-                                    )}
+                                <div className="admin-dash-bar-list">
+                                    {volumeItems.map((item) => {
+                                        const pctWidth = item.count > 0 ? Math.max(4, Math.round((item.count / maxVolume) * 100)) : 0;
+                                        const pctShare = item.count > 0 ? Math.round((item.count / sumVolume) * 100) : 0;
+                                        return (
+                                            <button
+                                                key={item.key}
+                                                type="button"
+                                                className="admin-dash-bar-row"
+                                                onClick={() => selectSection(item.section)}
+                                            >
+                                                <div className="admin-dash-bar-meta">
+                                                    <span className="admin-dash-bar-label">{item.label}</span>
+                                                    <span className="admin-dash-bar-val"><strong>{item.count}</strong> · {pctShare}%</span>
+                                                </div>
+                                                <div className="admin-dash-bar-track">
+                                                    <div className="admin-dash-bar-fill" style={{ width: `${pctWidth}%`, backgroundColor: item.color }} />
+                                                </div>
+                                            </button>
+                                        );
+                                    })}
                                 </div>
-
-                                {chartData.length > 0 && (
-                                    <div className="chart-metrics">
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{chartData.reduce((acc, curr) => acc + curr.usuarios, 0)}</div>
-                                            <div className="chart-metric-label">TOTAL USUARIOS</div>
-                                        </div>
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{(chartData.reduce((acc, curr) => acc + curr.usuarios, 0) / chartData.length).toFixed(1)}</div>
-                                            <div className="chart-metric-label">PROMEDIO / PERÍODO</div>
-                                        </div>
-                                        <div className="chart-metric-card">
-                                            <div className="chart-metric-value">{Math.max(...chartData.map(d => d.usuarios))}</div>
-                                            <div className="chart-metric-label">MÁXIMO</div>
-                                        </div>
-                                    </div>
-                                )}
                             </div>
                         </div>
-                    )
-                }
+
+                        {/* Bloque 3: Recaudo por proyecto + Actividad reciente */}
+                        <div className="admin-dash-grid-2">
+                            <div className="admin-card admin-dash-card">
+                                <div className="admin-dash-card-head">
+                                    <div>
+                                        <h3>Recaudo por proyecto</h3>
+                                        <p className="admin-dash-card-sub">Pagos aprobados en la tabla centralizada</p>
+                                    </div>
+                                    <button type="button" className="admin-dash-link-btn" onClick={() => selectSection('transacciones')}>
+                                        Ver pagos <ArrowRight size={14} />
+                                    </button>
+                                </div>
+                                <div className="admin-dash-bar-list">
+                                    {revenueRows.map((row) => {
+                                        const pctWidth = row.amount > 0 ? Math.max(4, Math.round((row.amount / maxRev) * 100)) : 0;
+                                        return (
+                                            <div className="admin-dash-rev-row" key={row.key}>
+                                                <div className="admin-dash-bar-meta">
+                                                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                                                        <span className={`admin-project-badge ${row.cls}`}>{row.label}</span>
+                                                        <span className="admin-contact-org">{row.count} {row.count === 1 ? 'pago' : 'pagos'}</span>
+                                                    </div>
+                                                    <strong className="admin-dash-rev-val">${row.amount.toLocaleString('es-CO')}</strong>
+                                                </div>
+                                                <div className="admin-dash-bar-track">
+                                                    <div className="admin-dash-bar-fill is-money" style={{ width: `${pctWidth}%` }} />
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+
+                                <div className="admin-dash-stats-strip admin-dash-money-strip">
+                                    <div className="admin-has-tip tip-top tip-align-left" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Tasa de aprobación</span>
+                                        <strong className="is-money-val">{approvalRatePct}%</strong>
+                                        {renderMetricTip(
+                                            'Tasa de aprobación',
+                                            'Porcentaje de transacciones aprobadas frente al total de intentos registrados (aprobados, pendientes y rechazados).'
+                                        )}
+                                    </div>
+                                    <div className="admin-has-tip tip-top" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Ticket promedio</span>
+                                        <strong>${avgTicketCop.toLocaleString('es-CO')}</strong>
+                                        {renderMetricTip(
+                                            'Ticket promedio',
+                                            'Valor promedio en COP de cada pago aprobado (total recaudado dividido entre la cantidad de pagos aprobados).'
+                                        )}
+                                    </div>
+                                    <div className="admin-has-tip tip-top tip-align-right" tabIndex={0}>
+                                        <Info size={11} className="admin-tip-hint" aria-hidden="true" />
+                                        <span>Pendientes ({pendingTxs.length})</span>
+                                        <strong className={pendingTxs.length > 0 ? 'is-pending-val' : ''}>${pendingCop.toLocaleString('es-CO')}</strong>
+                                        {renderMetricTip(
+                                            `Pendientes (${pendingTxs.length})`,
+                                            'Monto total en COP y cantidad de intentos de pago aún en proceso o sin confirmar por la pasarela (no se suman al recaudo aprobado).'
+                                        )}
+                                    </div>
+                                </div>
+
+                                {recentTxs.length > 0 && (
+                                    <div className="admin-dash-sublist">
+                                        <div className="admin-dash-sublist-title">Últimos movimientos</div>
+                                        {recentTxs.map((tr) => {
+                                            const s = (tr.status || '').toUpperCase();
+                                            const st = (s === 'APPROVED' || s === 'PAID')
+                                                ? { label: 'Pagada', cls: 'approved' }
+                                                : (s === 'PENDING' || s === 'IN_PROCESS')
+                                                    ? { label: 'Pendiente', cls: 'pending' }
+                                                    : { label: 'Rechazada', cls: 'expired' };
+                                            const origin = resolveTxOrigin(tr);
+                                            const amount = Number(tr.amount_in_cents || 0) / 100;
+                                            return (
+                                                <button
+                                                    key={tr.id}
+                                                    type="button"
+                                                    className="admin-dash-tx-row"
+                                                    onClick={() => selectSection('transacciones')}
+                                                >
+                                                    <div className="admin-dash-tx-left">
+                                                        <span className="admin-person-name">{formatPersonName(tr.customer_name, 'Sin nombre')}</span>
+                                                        <span className={`admin-project-badge ${origin.projectClass}`}>{origin.projectLabel}</span>
+                                                    </div>
+                                                    <div className="admin-dash-tx-right">
+                                                        <span className={`admin-status-dot-badge ${st.cls}`}>
+                                                            <span className="dot" />
+                                                            {st.label}
+                                                        </span>
+                                                        <strong className="admin-dash-rev-val">${amount.toLocaleString('es-CO')}</strong>
+                                                    </div>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="admin-card admin-dash-card">
+                                <div className="admin-dash-card-head">
+                                    <div>
+                                        <h3>Actividad reciente</h3>
+                                        <p className="admin-dash-card-sub">Últimas personas registradas o actualizadas</p>
+                                    </div>
+                                    <button type="button" className="admin-dash-link-btn" onClick={() => selectSection('clientes-leads')}>
+                                        Ver directorio <ArrowRight size={14} />
+                                    </button>
+                                </div>
+                                <div className="admin-dash-recent-list">
+                                    {loadingContacts && recentContacts.length === 0 ? (
+                                        <div className="admin-dash-empty">Cargando actividad...</div>
+                                    ) : recentContacts.length === 0 ? (
+                                        <div className="admin-dash-empty">Aún no hay contactos registrados.</div>
+                                    ) : (
+                                        recentContacts.map((c) => (
+                                            <button
+                                                key={c.email}
+                                                type="button"
+                                                className="admin-dash-recent-row"
+                                                onClick={() => setSelectedContact(c)}
+                                            >
+                                                <div className="admin-dash-recent-main">
+                                                    <span className="admin-person-name">{formatPersonName(c.full_name, 'Sin nombre')}</span>
+                                                    <span className="admin-contact-org">{c.email}</span>
+                                                    <div className="admin-contact-tags" style={{ marginTop: '3px', maxWidth: '100%' }}>
+                                                        {(Array.isArray(c.tags) ? c.tags.slice(0, 2) : []).map((t) => (
+                                                            <span key={t} className="admin-contact-tag cat-test">{t}</span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                                <div className="admin-dash-recent-right">
+                                                    <span className={`admin-status-dot-badge ${c.is_customer ? 'approved' : 'neutral'}`}>
+                                                        <span className="dot" />
+                                                        {c.is_customer ? 'Cliente' : 'Lead'}
+                                                    </span>
+                                                    <span className="admin-contact-org">
+                                                        {c.last_activity_at ? new Date(c.last_activity_at).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
+                                                    </span>
+                                                </div>
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    );
+                })()}
 
                 {/* ── SECTION: Clientes y leads ── */}
                 {activeSection === 'clientes-leads' && (() => {

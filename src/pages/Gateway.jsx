@@ -9,7 +9,6 @@ import {
   Award,
   Radar,
   Layers,
-  Flame,
   ChevronRight,
   ShieldCheck,
   Sparkles,
@@ -70,7 +69,7 @@ const PERSONAL_ITEMS = [
   {
     title: 'Temperamento',
     desc: 'Tendencias naturales de conducta',
-    icon: Flame,
+    icon: Sparkles,
     to: '/test-temperamento-intro',
   },
 ];
